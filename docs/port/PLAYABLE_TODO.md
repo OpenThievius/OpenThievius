@@ -12,16 +12,16 @@ OFF. A no-input headless run using the local decomp build ELF reaches the
 expected no-card save-file prompt; the first eight boot presents are black,
 so those early frames alone do not indicate a black-screen hang. I then
 repeated the Cross test with the checksum-verified extracted retail ELF
-(`/home/reaper/Code/sly1-decomp/baserom/us/SCUS_971.98`, SHA-256
+(`locally built US ELF`, SHA-256
 `d4ba3ce30047ffb2a825ef13d37a48c4df63aa57977157a194f66bd0b859796c`) and
-the ISO at `/home/reaper/Documents/PS2Games/Sly1/`. That run reaches Paris
+the ISO at `local Sly 1 disc directory/`. That run reaches Paris
 and saves after-world frames. The
 scene has a blue sky, but the buildings are largely gray, the foreground roof
 is badly stretched, and Sly is in a rigid pose. This reproduces the current
 native renderer failures rather than a startup failure. The bounded runs
 ended at their planned timeouts and left no launcher process. Captures and
-logs are under `/home/reaper/sly/native-as-is-20261128/` and
-`/home/reaper/sly/native-retail-elf-20261128/`. Repeating the Cross run with
+logs are under `local-artifacts/native-as-is-20261128/` and
+`local-artifacts/native-retail-elf-20261128/`. Repeating the Cross run with
 the original retail ELF confirms the same malformed Paris output; using the
 decomp checkout's `build/us` ELF was not the cause.
 
@@ -45,7 +45,7 @@ complete draw state. The probe made no pixel changes, and its temporary code
 was removed. Do not add guessed GS defaults or route gameplay through VU1 to
 make the adapter appear complete. Keep using Sly1-NX's validated algorithms
 when native game structures provide their required inputs. Trace and captures:
-`/home/reaper/sly/native-nx-state-capture-20261128/`.
+`local-artifacts/native-nx-state-capture-20261128/`.
 
 **Current native VU progress (2026-11-29):** A trace of VU1 entry `0x110`
 matched the US retail microcode upload hash `1AE4A8D6` and Sly1-NX's `Particles`
@@ -58,24 +58,24 @@ limit at PC `0x28c` (VI8=145, VI9=1). Keep that limit finite until the loop
 counters and work size are understood. The host32 build succeeds with 194/194
 Sly units and 86/86 port backfills; the link frontier remains 790/791. This is
 runtime progress, not a playable or visual milestone. Traces are under
-`/home/reaper/sly/native-vu110-efu-20261129/` and
-`/home/reaper/sly/native-vu26d-budget-20261129/`.
+`local-artifacts/native-vu110-efu-20261129/` and
+`local-artifacts/native-vu26d-budget-20261129/`.
 
 The earlier exact-signature handler at entry `0x318` also completes the
 `MatrixAt14` program rather than exhausting its interpreter budget. It remains
 isolated in port runtime code and applies only to the six matching uploaded
 instruction words. The prior capture still shows the malformed Paris roof and
 distorted Sly; see
-`/home/reaper/sly/native-vu318-handler-20261128/frame-07.png`.
+`local-artifacts/native-vu318-handler-20261128/frame-07.png`.
 
 The active host32 cache uses the refreshed decomp `91de6fc6`, native OpenGL
 ON, and VU NDC OFF. The rebuilt launcher reaches Paris world `0x870cf0` after
 one process-local Cross press and renders a native OpenGL frame. It remains
 non-playable: a large roof dominates the foreground and Sly's mesh is visibly
 broken. The latest baseline is
-`/home/reaper/sly/native-resume-20261128/frame-07.png`; the Sly-only skin
+`local-artifacts/native-resume-20261128/frame-07.png`; the Sly-only skin
 comparison is
-`/home/reaper/sly/native-skin-refresh-20261128/frame-07.png`.
+`local-artifacts/native-skin-refresh-20261128/frame-07.png`.
 
 **Player skinning default recheck (2026-11-28):** a fresh source audit found
 the port-only host skin adapter had become unconditional in the working tree,
@@ -83,7 +83,7 @@ although earlier captures and this plan keep it diagnostic-only pending a
 validated pose. Restored the `OPENRAC_SLY_WORLD_SKIN=1` gate. The rebuilt
 host32 target succeeds (194/194 Sly units, 86/86 port backfills; frontier
 790/791). A hidden run with the switch unset reached Paris and captured
-`/home/reaper/sly/native-skin-default-recheck-20261128/frame-07.png`; no host
+`local-artifacts/native-skin-default-recheck-20261128/frame-07.png`; no host
 skin applications were logged. The distorted roof remains, and this capture
 alone does not validate the player's pose. Keep skinning opt-in until the
 captured palette mapping is checked against the ordered native draw inputs.
@@ -96,7 +96,7 @@ per scene pass. Its image differs from the previous capture at about 0.21% of
 pixels, consistent with slight scene motion between runs. The roof, broken Sly
 mesh, and gray architecture remain. This removes repeated buffer uploads but
 does not establish an FPS improvement. Build and capture:
-`/home/reaper/sly/native-batched-upload-20261128/`.
+`local-artifacts/native-batched-upload-20261128/`.
 
 The exact source of the roof was remeasured on this build: unskinned mesh
 `0x00a13300`, request `0x005e4a80`, owner `0x00a80820`, part `0x00bcb4d0`.
@@ -119,8 +119,8 @@ empty selection as proof that VU0 stubs explain the scene colors. Next, capture
 the VU1 lighting parameters for a known lit mesh and reproduce sly1-nx's
 validated lighting formula in the native OpenGL path, keeping all changes
 port-only. Do not add a global tint. Details and captures:
-[`SLY_GRAPHICS_HANDOFF.md`](SLY_GRAPHICS_HANDOFF.md#native-opengl-world-color-and-light-selection-2026-11-28),
-`/home/reaper/sly/native-light-collector-20261128/`.
+[`SLY_GRAPHICS_HANDOFF_ARCHIVE.md`](SLY_GRAPHICS_HANDOFF_ARCHIVE.md#native-opengl-world-color-and-light-selection-2026-11-28),
+`local-artifacts/native-light-collector-20261128/`.
 
 **Earlier callback-ABI check (2026-11-28; superseded below):** the host generator now routes
 attachment callbacks with EE-style signatures through typed i386 shims in the
@@ -131,7 +131,7 @@ capture still shows the foreground roof wedge and distorted Sly. That run's
 attachment trace reported non-finite final matrices, but the recheck below did
 not reproduce them. Treat the old NaN report as unresolved historical output,
 not as the current pose diagnosis. Evidence:
-`/home/reaper/sly/native-attachment-shim-20261128/`.
+`local-artifacts/native-attachment-shim-20261128/`.
 
 **Pose trace recheck (2026-11-28):** a fresh 15-second hidden launch with
 `OPENRAC_TRACE_ATTACH_COMPOSE=1` sampled Sly's attachment owner
@@ -142,9 +142,9 @@ not reproduced, so do not continue adding callback shims or treat NaNs as the
 current pose cause. The trace itself was also reading 16 floats from 4-float
 position vectors and 12-float rotation matrices; its port-only dump lengths are
 now corrected. The fresh trace is
-`/home/reaper/sly/native-attachment-compose-fixed-20261129/run.log`. A new
+`local-artifacts/native-attachment-compose-fixed-20261129/run.log`. A new
 native OpenGL frame still has the foreground roof wedge and a visibly distorted
-Sly model: `/home/reaper/sly/native-current-frame-20261129/frame-07.png`.
+Sly model: `local-artifacts/native-current-frame-20261129/frame-07.png`.
 Next, compare a matched skinned draw's source vertices, bone indices/weights,
 palette matrices, and final host-skinned positions against the game's ordered
 native draw input. Keep the visual path on OpenGL and keep changes in the port.
@@ -156,7 +156,7 @@ The morph adapter ran for a separate source `0x00a11500`, so it is not the
 missing Sly animation path. The normalized frame difference was 0.000368
 (about 0.037%), consistent with slight scene motion; it did not visibly
 improve Sly. Keep morphing opt-in. Evidence:
-`/home/reaper/sly/native-player-morph-20261129/`.
+`local-artifacts/native-player-morph-20261129/`.
 
 The Nov 28 exact-source capture still isolates the same wedge, showing other
 source meshes are not required to produce it. The projected row-vector
@@ -164,7 +164,7 @@ transform agrees with the decomp's `Vu0::Transform` convention, but the
 uploaded 27-vertex strip still extends to NDC x `3.8841`. Preserve both
 possibilities: malformed strip input or an incorrect source placement/camera
 input. Do not change default scale, culling, or placement from the isolated
-image. Capture: `/home/reaper/sly/native-roof-source-request-20261128/`.
+image. Capture: `local-artifacts/native-roof-source-request-20261128/`.
 
 The source-layout trace for mesh `0x00a13300` is still missing. The port-only
 `OPENRAC_TRACE_SLY_STRIP_LAYOUT=1` hook can record its mesh-header offsets and
@@ -188,14 +188,14 @@ establish the ordered vertex/triangle sequence produced for source
 `0x00a13300`, then compare it with the native OpenGL stream. The row-vector
 convention is supported; a frame-matched reference is still needed before
 changing placement. Captures are recorded in
-[`SLY_GRAPHICS_HANDOFF.md`](SLY_GRAPHICS_HANDOFF.md#test-the-dominant-roof-strip-topology-2026-11-28).
+[`SLY_GRAPHICS_HANDOFF_ARCHIVE.md`](SLY_GRAPHICS_HANDOFF_ARCHIVE.md#test-the-dominant-roof-strip-topology-2026-11-28).
 
 A bounded hidden input audit reached the Paris world and verified that
 process-local Up+Right arrived at the game pad (`held=0x0030`) and was later
 released. The player-motion trace filled its cap before the injected movement,
 so this does not yet prove responsive gameplay. Extend that trace or sample
 player position after the input interval. Capture:
-`/home/reaper/sly/native-input-audit2-20261128/`.
+`local-artifacts/native-input-audit2-20261128/`.
 
 **Input follow-up (2026-11-28):** Comparing the native libpad adapter with
 [sly1-nx's pad implementation](https://github.com/SlyC00per/sly1-nx/blob/2a7524a47c6fdbf1584469c7d33aaa7731bed17c/port/platform/pad.cpp)
@@ -210,8 +210,8 @@ unchanged. The same trace shows `g_padRouting=0`, `g_padSelectFlags=0x6`, and
 `ControlPlayer` receiving `g_blankPadRecord`, so player movement is still not
 verified. The flag combination is consistent with a bound entry queue; inspect
 its live index and pending entry before changing or clearing that lock. Logs:
-`/home/reaper/sly/native-pad-handshake2-20261128/run.log` and
-`/home/reaper/sly/native-pad-routing-20261128/run.log`.
+`local-artifacts/native-pad-handshake2-20261128/run.log` and
+`local-artifacts/native-pad-routing-20261128/run.log`.
 
 A longer hidden run now identifies that queue as index 5, kind 6, target object
 2435. Sly walks toward the target (position changed from about
@@ -224,8 +224,8 @@ processing inside the native launcher; the displayed scene still uses native
 OpenGL, and no PS2 emulator was used. Do not raise the VU budget as a blind
 workaround. Trace the submitted packet to distinguish valid heavy work from bad
 input, then continue the queue/input trace separately. Log and captured native
-frame: `/home/reaper/sly/native-pad-playability-20261128/run.log` and
-`/home/reaper/sly/native-pad-playability-20261128/frame-07.png`.
+frame: `local-artifacts/native-pad-playability-20261128/run.log` and
+`local-artifacts/native-pad-playability-20261128/frame-07.png`.
 
 The native OpenGL path now applies weighted bone transforms for meshes whose
 bone and weight counts match. A focused trace of the Paris player confirmed
@@ -234,7 +234,7 @@ capture changes Sly from a straight T-pose to a bent standing pose. Invalid
 or mismatched skin inputs are skipped rather than truncated. Sly and the
 scene still need work; this is a port-only improvement, not a playable
 milestone. Evidence and next steps are in
-[`SLY_GRAPHICS_HANDOFF.md`](SLY_GRAPHICS_HANDOFF.md#native-opengl-and-sly1-nx-follow-up-2026-11-28).
+[`SLY_GRAPHICS_HANDOFF_ARCHIVE.md`](SLY_GRAPHICS_HANDOFF_ARCHIVE.md#native-opengl-and-sly1-nx-follow-up-2026-11-28).
 
 The sly1-nx skinning notes informed the native OpenGL weighted transform and
 the palette/input trace used to validate it for the Paris player. The native
@@ -255,7 +255,7 @@ changed. A bounded native run shows the probe about 40 units below the center
 and the corresponding forces down to single digits; the horizontal velocity
 spike is gone. The native OpenGL capture still shows a malformed roof and Sly
 in a T-pose, so this is not a playability pass. Latest capture and logs:
-`/home/reaper/sly/native-player-motion-fixed-20261122/`.
+`local-artifacts/native-player-motion-fixed-20261122/`.
 
 **sly1-nx reference:** its maintainer-approved renderer research identifies
 high-value checks for this exact stage: player skinning/bone-palette flow for
@@ -281,7 +281,7 @@ Vertical-scale recheck: a hidden native OpenGL capture with
 `OPENRAC_SLY_WORLD_SCREEN_TO_CLIP_Y_SCALE=1` doubles projected height relative
 to the default `0.5`; Sly and nearby roofs grow, but the large roof and broken
 character remain. This is not a renderer fix. Retain the default two-field
-mapping; see [`SLY_GRAPHICS_HANDOFF.md`](SLY_GRAPHICS_HANDOFF.md#recheck-full-frame-vertical-scale-2026-11-22).
+mapping; see [`SLY_GRAPHICS_HANDOFF_HISTORY.md`](SLY_GRAPHICS_HANDOFF_HISTORY.md#recheck-full-frame-vertical-scale-2026-11-22).
 
 **Automatic camera sweep:** a hidden run with `OPENRAC_TRACE_CAMERA=1` reached
 UI state 3 and advanced from camera position `(-4129.6, 9129.7, 104.2)` at game
@@ -316,7 +316,7 @@ roof-shaped artifact described below.
 Draw counts overlap, later draws may overwrite them, and separate captures
 are not frame-matched; these bounds do not establish the final visible owner
 or expected retail coverage. Probe logs:
-`/home/reaper/sly/native-gl-pixel-bounds-20261122/`.
+`local-artifacts/native-gl-pixel-bounds-20261122/`.
 
 **Latest native OpenGL investigation:** a fresh hidden host32 run reached
 Paris gameplay with the native world renderer enabled and VU NDC renderer
@@ -327,8 +327,8 @@ coordinates and native placements are plausible. This does not explain the
 open gaps in the full frame. Next identify the draws at visible roof/facade
 gaps and determine whether they are absent from the native mesh snapshot or
 rejected/occluded after submission. Capture and traces:
-`/home/reaper/sly/native-gl-facade-neighbors-20261122/`. Details are in
-[`SLY_GRAPHICS_HANDOFF.md`](SLY_GRAPHICS_HANDOFF.md#trace-native-facade-neighbor-submissions-2026-11-22).
+`local-artifacts/native-gl-facade-neighbors-20261122/`. Details are in
+[`SLY_GRAPHICS_HANDOFF_HISTORY.md`](SLY_GRAPHICS_HANDOFF_HISTORY.md#trace-native-facade-neighbor-submissions-2026-11-22).
 
 The per-model camera-plane cull is now independently bypassable for native
 OpenGL diagnosis with `OPENRAC_NATIVE_IGNORE_MODEL_PLANE_CULL=1`; default
@@ -337,7 +337,7 @@ surfaces when bypassed, so culling contributes to incomplete coverage. The
 roof distortion and larger scene gaps remain. Captures were not frame-locked,
 so their pixel-count difference is only indicative; don't change default
 culling from this alone. Captures:
-`/home/reaper/sly/native-gl-plane-cull-20261122/`.
+`local-artifacts/native-gl-plane-cull-20261122/`.
 
 The native OpenGL screen-to-clip horizontal factor is now separately adjustable
 with `OPENRAC_SLY_WORLD_SCREEN_TO_CLIP_X_SCALE` (default `1.0`, preserving the
@@ -348,7 +348,7 @@ is still malformed. `UpdateCameraProjection` in the decomp uses the 640/4096
 screen scale, which supports the default conversion factor; treat the reduced
 factor only as a stress test. Retain the current default and investigate the
 submitted geometry and placement. Captures are not frame-matched. Details:
-[`SLY_GRAPHICS_HANDOFF.md`](SLY_GRAPHICS_HANDOFF.md#native-opengl-horizontal-screen-scale-check-2026-11-22).
+[`SLY_GRAPHICS_HANDOFF_ARCHIVE.md`](SLY_GRAPHICS_HANDOFF_ARCHIVE.md#native-opengl-horizontal-screen-scale-check-2026-11-22).
 
 An opt-in native OpenGL diagnostic now captures color and depth at the same
 world pass. The 309,860/691,200 depth-writing pixels (44.8%) do not measure all
@@ -361,7 +361,7 @@ pixel-level native OpenGL draw attribution that retains the normal alpha and
 depth rules, then determine which draws color that region before changing
 geometry, scene submission or transforms. Keep this work on the native OpenGL
 renderer; the PlayStation VU renderer is not the target. See
-[`SLY_GRAPHICS_HANDOFF.md`](SLY_GRAPHICS_HANDOFF.md#native-opengl-depth-occupancy-check-2026-11-22).
+[`SLY_GRAPHICS_HANDOFF_ARCHIVE.md`](SLY_GRAPHICS_HANDOFF_ARCHIVE.md#native-opengl-depth-occupancy-check-2026-11-22).
 
 A native OpenGL draw-ID image maps visible fragments back to submitted meshes.
 The previously reported 100x80 sample `(x=200..299, y=420..499)` was mislabeled
@@ -372,7 +372,7 @@ building source `0x00a14110`. The area-mask bypass adds nearby mesh IDs around
 some edges. These captures do not establish whether the backdrop-only region
 should contain a building, and draw-ID colors bypass blending, so they do not
 prove the normal color pass visibly contributes there. Draw-ID captures and
-maps are under `/home/reaper/sly/native-gl-gap-audit-20261122/`.
+maps are under `local-artifacts/native-gl-gap-audit-20261122/`.
 
 **Current priority: native OpenGL roof distortion.** Keep the PlayStation VU
 renderer out of this work; the goal is to make existing native OpenGL
@@ -401,7 +401,7 @@ fault. Do not route graphics through the PlayStation VU renderer or alter
 decomp-matched functions; any correction belongs in the port-only native
 renderer. The diagnostic now records per-draw pixel bounds, NDC bounds, local
 vertex bounds and model translation together. Captures are under
-`/home/reaper/sly/native-gl-roof-attribution-20261122/`.
+`local-artifacts/native-gl-roof-attribution-20261122/`.
 
 **New gameplay-state finding (2026-11-22):** the automatic movement seen after
 the menu driver releases input is the active entry queue, not controller input.
@@ -449,7 +449,7 @@ The native OpenGL renderer also now honors TEX1.MMIN for single-level texture
 filtering; the facade's TEX1 `0x61` requests linear minification, which the old
 path ignored. A fresh native OpenGL capture still has distorted geometry, so
 this sampling correction is not a playable milestone. Details and captures:
-[`SLY_GRAPHICS_HANDOFF.md`](SLY_GRAPHICS_HANDOFF.md#identify-the-native-opengl-facade-source-2026-11-22).
+[`SLY_GRAPHICS_HANDOFF_HISTORY.md`](SLY_GRAPHICS_HANDOFF_HISTORY.md#identify-the-native-opengl-facade-source-2026-11-22).
 
 Keep the graphics investigation on the **native OpenGL renderer**. Do not
 switch world rendering to the PlayStation VU path. The earlier alpha/blend
@@ -502,8 +502,8 @@ real visual advance, but the objects are detached and badly composed, some
 surfaces are untextured, and the game is not playable. Continue with camera,
 transform and scene assembly in the native OpenGL path; do not route world
 rendering through the PlayStation VU renderer. Log and captures:
-`/home/reaper/sly/native-updated-decomp-20261122/chained-frame-backfill.log`
-and `/home/reaper/sly/native-updated-decomp-20261122/chained-frame-capture/`.
+`local-artifacts/native-updated-decomp-20261122/chained-frame-backfill.log`
+and `local-artifacts/native-updated-decomp-20261122/chained-frame-capture/`.
 
 The native OpenGL path now receives the camera area mask from a corrected,
 port-only value-tree backfill. The previous backfill followed the tree's
@@ -537,7 +537,7 @@ with `clip_y_sign=-1`. It still shows disconnected facades and no confirmed
 playable character, so this fixes the vertical orientation only. Next
 investigate the missing scene continuity and player composition. Default
 capture:
-`/home/reaper/sly/native-yflip-ab-20261122/default-fixed/sly1-native-frame-63.ppm`;
+`local-artifacts/native-yflip-ab-20261122/default-fixed/sly1-native-frame-63.ppm`;
 reference frames are `/tmp/sly-reference-yflip/reference30.png` and
 `/tmp/sly-reference-yflip/reference38.png`.
 
@@ -560,7 +560,7 @@ Y-origin correction is recorded in the current checkpoint above. Next compare
 stable building draw transforms with the shared camera and their source
 geometry. The run reached Paris world `0x870cf0`, UI state 3, and skipped three
 requests. Capture and log:
-`/home/reaper/sly/native-quad4-check/backdrop-skip-current/`. See
+`local-artifacts/native-quad4-check/backdrop-skip-current/`. See
 [`SLY_GRAPHICS_HANDOFF.md`](SLY_GRAPHICS_HANDOFF.md) for detail.
 
 An isolated native OpenGL A/B check rejected the idea that request
@@ -570,10 +570,10 @@ four-reference splitting collapses it to a thin line. The diagnostic code was
 removed after the comparison, and ordinary GL triangle-strip submission is
 unchanged. This is evidence against that split heuristic for this draw, not a
 complete explanation of the fragmented level. Images and logs are in
-`/home/reaper/sly/native-quad4-check/`. A clean rebuild with the diagnostic
+`local-artifacts/native-quad4-check/`. A clean rebuild with the diagnostic
 removed produced a full-scene capture with textured façades and the player
 target visible, but major detached geometry remains:
-`/home/reaper/sly/native-quad4-check/full-scene/sly1-native-frame-00.ppm`.
+`local-artifacts/native-quad4-check/full-scene/sly1-native-frame-00.ppm`.
 The same scene remains at host presents 220–223 (`page=255`, `ui=3`,
 `world_draws=165`), so this is a stable native framebuffer result rather than
 a one-frame transition. Earlier Paris traces reported 312–315 world draws;
@@ -1406,7 +1406,7 @@ separately. Do not present this as playable or relax GIF validation. Next
 correlate one mesh's ordered `VertexRefs`, selected `FrameSource` and matrix
 with the VU scratch qwords and final GIF packet, using the now-confirmed entry
 filter; keep any corrective code in port backfills. Trace details are in the
-[graphics handoff](SLY_GRAPHICS_HANDOFF_HISTORY.md#finish-helper-vu-trace-2026-11-21).
+[graphics handoff](SLY_GRAPHICS_HANDOFF_HISTORY.md#runtime-vu-helper-coverage-2026-11-21).
 Evidence: `/tmp/sly-vu-entry2-helper-filter-20261121.log`,
 `/tmp/sly-vu-finish-helper-state-20261121.log`,
 `/tmp/sly-world-points-solid-overlay-20261121.log`, and
@@ -1931,7 +1931,7 @@ black PPM frames under `/tmp/sly-stack-dma-frames-20261121/`,
 saturation under tracing), `/tmp/sly-present-queue-20261121.log` (active
 present loop draining packets), and `/tmp/sly-reference-20261106-contact.png`
 (sampled video frames). The latest run used
-`/home/reaper/Documents/PS2Games/Sly1/Sly Cooper and the Thievius Raccoonus (USA).iso`
+`local US retail ISO`
 and the cached US ELF `build/port/extracted/boot/SCUS_971.98`. The test driver
 is opt-in and did not use the desktop window.
 
@@ -2227,7 +2227,7 @@ Evidence: [graphics handoff](SLY_GRAPHICS_HANDOFF.md),
 `/tmp/sly-player-bones-20261120.log`; refreshed foreground trace details are
 recorded in the handoff above. The refreshed handoff also confirms the
 launcher config points to
-`/home/reaper/Documents/PS2Games/Sly1/Sly Cooper and the Thievius Raccoonus (USA).iso`.
+`local US retail ISO`.
 I fetched `sly1-decomp`'s `origin/master`; it remains at `8f7a85a3` with a clean
 checkout, so no newer matched source is available for this renderer slice.
 
@@ -2579,7 +2579,7 @@ The first delta trace compared request/source pairs and produced false churn
 because request addresses are reused. It was corrected to compare per-source
 mesh counts, include the submitted world address, and reset the comparison
 only when that address changes. The replacement counter stayed at zero. Logs are in
-`/home/reaper/sly/native-quad4-check/draw-delta/`. Continue with native
+`local-artifacts/native-quad4-check/draw-delta/`. Continue with native
 OpenGL: trace model collection inputs around the 315-to-165 change at the
 save-prompt transition, then compare a stable published mesh snapshot with its
 rasterized result. Do not switch to the PlayStation VU renderer. No matched
@@ -2596,11 +2596,11 @@ the clip volume and all 135 draw bounds intersecting it. Later, the draw count
 stays at 165 while intersecting meshes fall to 114. This confirms the native
 OpenGL pass is rasterizing a substantial textured scene, but the saved frame
 still shows detached building sections and a dark empty foreground:
-`/home/reaper/sly/native-quad4-check/post-transition/frame.png`.
+`local-artifacts/native-quad4-check/post-transition/frame.png`.
 
 The separate 64x64 player render target is not blank. Its captured texture
 contains a character silhouette:
-`/home/reaper/sly/native-quad4-check/post-transition/target-24c0-upscaled.png`.
+`local-artifacts/native-quad4-check/post-transition/target-24c0-upscaled.png`.
 The generic NDC bounds probe reports that target outside the normal screen
 clip volume, so those numbers cannot be used to infer target visibility. Keep
 the next check on native OpenGL scene-mesh inputs and per-draw geometry,
@@ -2613,7 +2613,7 @@ its 512-source report. A gameplay capture confirms that the lower screen is
 filled by textured dark ground/background geometry, while the bright building
 facades remain suspended above it; this is a spatial alignment/scene assembly
 problem, not an absence of submitted geometry or textures. The frame is
-`/home/reaper/sly/native-quad4-check/gl-coverage-post-transition/sly1-native-frame-63.png`;
+`local-artifacts/native-quad4-check/gl-coverage-post-transition/sly1-native-frame-63.png`;
 the matching coverage log is `.../run3.log`. Continue validating native
 OpenGL per-draw vertices, camera/projection inputs, and the placement of ground
 and structures. Do not add a VU renderer or change matched game functions.
@@ -2625,14 +2625,14 @@ A new live camera trace projects the tracked player to approximately NDC
 This makes camera framing a concrete comparison target, but does not prove the
 off-center placement is wrong. Inspect the current rotation and camera target
 behavior before changing camera or scene transforms. Trace and frame:
-`/home/reaper/sly/native-quad4-check/camera-target-audit/`.
+`local-artifacts/native-quad4-check/camera-target-audit/`.
 
 Paired native OpenGL gameplay captures compared the default full-frame Y scale
 with `OPENRAC_SLY_WORLD_SCREEN_TO_CLIP_Y_SCALE=1`. Full Y scale enlarges and
 top-clips the building faces but leaves the starry backdrop and missing
 foreground. Keep the default 0.5 mapping; it is not the scene-layout fix.
 Continue with individual draw geometry and placement. Evidence:
-`/home/reaper/sly/native-quad4-check/y-scale-ab/`.
+`local-artifacts/native-quad4-check/y-scale-ab/`.
 
 ## Per-present texture correction (2026-11-17, 12:45 CET)
 
@@ -2864,8 +2864,8 @@ flicker in the presented desktop window. The unfiltered post-input log also
 contains a qword-469 invalid-tag rejection, but this run does not tie that
 record to the target kind-0 Sly mesh, so use the graphics handoff for that
 investigation. Images and logs:
-`/home/reaper/sly/sly-client-check-20261117b/contact.png`,
-`/home/reaper/sly/sly-client-postcontinue-check-20261117b/contact.png`, and
+`local-artifacts/sly-client-check-20261117b/contact.png`,
+`local-artifacts/sly-client-postcontinue-check-20261117b/contact.png`, and
 `/tmp/sly-client-postcontinue-check-20261117b-2.log`.
 
 **Fresh default-client verification (2026-11-17, 08:21 CET; supersedes the
@@ -2875,11 +2875,11 @@ captured eight later hidden frames after native frame 500. They all show the
 complete no-memory-card prompt. The short white dash at the left edge remains
 visible. The sampled frames do not show a whole-screen flicker; the Continue
 highlight changes slightly between samples. Capture contact sheet:
-`/home/reaper/sly/sly-default-client-contact-20261117.png`; final frame:
-`/home/reaper/sly/sly-default-client-check-frame-20261117.png`. A separate
+`local-artifacts/sly-default-client-contact-20261117.png`; final frame:
+`local-artifacts/sly-default-client-check-frame-20261117.png`. A separate
 default-build run with one process-local Cross at frame 300 still shows a
 black post-Continue frame:
-`/home/reaper/sly/sly-default-postcontinue-frame-20261117.png`. This is the
+`local-artifacts/sly-default-postcontinue-frame-20261117.png`. This is the
 known post-Continue failure, not a regression in the startup prompt. The first
 eight frames immediately after process launch were black before the later
 prompt frames; do not use those early frames as the settled startup result.
@@ -2891,12 +2891,12 @@ the previous source-mesh-only key conflated different strip instances. The
 bounded trace records 32 successful packet-address submissions with no lookup
 miss in that logged sample. The resulting post-Continue frame is still only a
 flat gray ground and horizon, without a recognizable level:
-`/home/reaper/sly/sly-packet-key-check-frame-20261117.png`; trace:
-`/home/reaper/sly/sly-packet-key-check-20261117.log`. Solid-color mode shows a
+`local-artifacts/sly-packet-key-check-frame-20261117.png`; trace:
+`local-artifacts/sly-packet-key-check-20261117.log`. Solid-color mode shows a
 single teal full-cover mesh; skipping that mesh leaves only a teal horizon
 against black sky. Captures:
-`/home/reaper/sly/sly-packet-key-solid-check-frame-20261117.png` and
-`/home/reaper/sly/sly-packet-key-skip-check-frame-20261117.png`. This confirms
+`local-artifacts/sly-packet-key-solid-check-frame-20261117.png` and
+`local-artifacts/sly-packet-key-skip-check-frame-20261117.png`. This confirms
 the key collision was one adapter error, but the renderer still does not
 produce the other recognizable world geometry. The default option stays OFF,
 and no matched decompilation source was changed.
@@ -2907,10 +2907,10 @@ captured `/tmp/sly-current-visible-postcross-20261117.png`. The visible frame
 is black after Continue; there is no new playable output. A fresh foreground
 check at 07:44 CET again showed the complete startup prompt, but also showed
 the short white dash at the left edge (about 12 by 3 pixels in the captured
-window): `/home/reaper/sly/sly-fresh-client-check-20261117.png`. This is the
+window): `local-artifacts/sly-fresh-client-check-20261117.png`. This is the
 known unresolved artifact, so the earlier statement that there was no visual
 regression was too broad. A new process-local Cross run again produced a black
-post-Continue frame: `/home/reaper/sly/sly-fresh-postcontinue-check-20261117.png`.
+post-Continue frame: `local-artifacts/sly-fresh-postcontinue-check-20261117.png`.
 These still images confirm the prompt-to-black transition and the dash, but do
 not establish whether the user's reported flicker occurs during the run. The
 launcher was stopped after each bounded check.
@@ -4324,7 +4324,7 @@ graphics. Log: `/tmp/sly-wave22-screen-init-asm-10s.log`.
 
 **Decomp refresh (2026-11-11):** canonical `sly1-decomp` master advanced from
 `55d39f28` to `4c574846` (Wave 22, merged as PR #115); the clean local
-checkout at `/home/reaper/sly/sly1-decomp` is fast-forwarded to this commit.
+checkout at `configured sibling sly1-decomp checkout` is fast-forwarded to this commit.
 The US report now lists 4,760/4,807 matched functions and 93.25% of code
 bytes. Wave 22 newly matches `func_001B55C0` (triangle animator slot 4) and
 `func_001536C8` (`AddActiveSetItem`), and expands state-walker C. Hostgen
@@ -4353,7 +4353,7 @@ yet. Log: `/tmp/sly-aa5a0-exactasm-10s.log`.
 decomp, `master` remains `55d39f28` and open Wave 21 is `4097b806` (PR #114).
 Wave 21 changes 82 files, mostly declarations, signatures, and generated
 reports; it adds no new function on the current graphics path. The build cache
-uses canonical `master` C from `/home/reaper/sly/sly1-decomp` and US retail
+uses canonical `master` C from `configured sibling sly1-decomp checkout` and US retail
 assembly from the separate wave-16 checkout.
 
 The initialization callback table in port-only `func_00185B38` was invoking
@@ -4402,7 +4402,7 @@ master for matched C and the separate local fork for retail assembly. The
 recent rework adds useful collision, placed-object, and player code; night21
 mainly corrects types/signatures and matches one more helper. It adds no newly
 matched function on the current strip-render path. A separate local fork checkout at
-`/home/reaper/Code/sly1-decomp` is older (`e1b39f16`, wave 16) but has useful C
+`configured sly1-decomp checkout` is older (`e1b39f16`, wave 16) but has useful C
 definitions for three reached VIF/GIF packet-word writers. Their port-only
 backfills replaced no-op stubs.
 
@@ -4516,7 +4516,7 @@ hosted by this port: the current C hostgen staging step cannot parse their
 updated C++ headers and falls back to retail assembly for them. At that first
 refresh point, the build linked 725 translated functions, 257 retail assembly translations,
 2 stubs, and 3,925 functions without C across 265 generated C units. The source
-snapshot is `/tmp/sly1-decomp-55d39f28`; `/home/reaper/sly/sly1-decomp` is now
+snapshot is `/tmp/sly1-decomp-55d39f28`; `configured sibling sly1-decomp checkout` is now
 fast-forwarded to `55d39f28` and clean. Build:
 `build/port/canonical-55d39f28`.
 
@@ -4774,7 +4774,7 @@ decomp. Keep working in this port repository; keep any functional replacement
 C in `hand/native_c/` and registered in `hand/backfills.tsv`.
 
 Fresh repository review: 2026-11-07. The current local decomp input is
-`e1b39f1` from `/home/reaper/Code/sly1-decomp`, and CMake uses that checkout
+`e1b39f1` from `configured sly1-decomp checkout`, and CMake uses that checkout
 for matched C and retail assembly. Current hostgen reports 192 units, 2,044
 translated C functions, 230 retail-assembly translations, and zero stubs. The
 native launcher runs through Splash and the main update loop, but remains at
@@ -5379,7 +5379,7 @@ The bounded native trace command used for this checkpoint is:
 ```sh
 OPENRAC_TRACE_LOADER=1 OPENRAC_STARTUP_TRACE=1 timeout 10s build/port/sly1_native \
   build/port/extracted/boot/SCUS_971.98 \
-  '/home/reaper/pcsx2/Games/Sly Cooper and the Thievius Raccoonus (USA).iso'
+  'local US retail ISO'
 ```
 
 It runs the native launcher, not an emulator. The latest captured output is
@@ -5797,7 +5797,7 @@ Reproduce with:
 ```sh
 OPENRAC_BOOT_LEVEL=0x0100 OPENRAC_STARTUP_TRACE=1 OPENRAC_TRACE_LOADER=1 \
 timeout 12s build/port/sly1_native build/port/extracted/boot/SCUS_971.98 \
-  '/home/reaper/pcsx2/Games/Sly Cooper and the Thievius Raccoonus (USA).iso'
+  'local US retail ISO'
 ```
 
 The latest machine-local trace is `/tmp/sly-native-value-list-probe.log`. No
@@ -5870,7 +5870,7 @@ considered working. The complete direct-level trace is
 ```sh
 OPENRAC_BOOT_LEVEL=0x0100 OPENRAC_STARTUP_TRACE=1 OPENRAC_TRACE_LOADER=1 \
 timeout 12s build/port/sly1_native build/port/extracted/boot/SCUS_971.98 \
-  '/home/reaper/pcsx2/Games/Sly Cooper and the Thievius Raccoonus (USA).iso'
+  'local US retail ISO'
 ```
 
 Next tasks:
@@ -6429,7 +6429,7 @@ definitions in `origin/codex/us-small-functions` do not cover this call path.
 Resume by checking the trace and exact translated/decomp assembly for the
 listed readers, then make one evidence-backed port-only correction, rebuild,
 and run the native launcher with a bounded timeout. Native launcher runs are
-authorized; do not use an emulator or edit `/home/reaper/Code/sly1-decomp`.
+authorized; do not use an emulator or edit `configured sly1-decomp checkout`.
 
 **Frame-list fault follow-up (2026-11-07):** Exact NTSC-U assembly for
 `func_0011ECB8` calls `func_00182ED8` only when `func_0011ECA0(mode)` returns a
@@ -6481,7 +6481,7 @@ calls into `func_001662A8` produce no geometry. Decomp checkout remains at
 functional replacements in the port's `hand/native_c/` and retain displaced
 prototypes/backfills under `hand/reference_c/`. Native launcher runs are
 authorized; do not use an emulator or modify
-`/home/reaper/Code/sly1-decomp`.
+`configured sly1-decomp checkout`.
 
 **Direct-load SIF continuation (2026-11-07):** The first fresh
 `OPENRAC_BOOT_LEVEL=0x0100` run reached resource sector 867214, then stalled
@@ -6529,7 +6529,7 @@ The font-trace helper now bounds-checks its stage-limit table and accepts the
 additional trace IDs through 98. Latest build succeeds with 2,037 C
 translations, 218 US assembly translations, zero stubs, and 202 generated C
 units linked. The work is on branch `wip/native-sly-port`. All backfills and
-diagnostic replacements are port-only; `/home/reaper/Code/sly1-decomp` is
+diagnostic replacements are port-only; `configured sly1-decomp checkout` is
 untouched. This is still not playable; continue with the scene-data/render
 submission path and preserve the default Splash-to-title transition as a
 separate blocker.
@@ -6764,7 +6764,7 @@ presentation path. Log: `/tmp/sly-native-ui-callbacks-ready.log` (transient).
 See `RESTART_CHECKPOINT.md` for the restart sequence and detailed readings.
 
 **Canonical decomp recheck (superseded by `9eb87599`, 2026-11-11):** The configured checkout at
-`/home/reaper/Code/sly1-decomp` remains clean at `e1b39f1`, and its
+`configured sly1-decomp checkout` remains clean at `e1b39f1`, and its
 `ReaperOfVeriod` remote had no new commits. Canonical
 `OpenThievius/sly1-decomp` is at `cf97578`; the temporary read-only checkout is
 `/tmp/sly1-decomp-latest`. It adds `src/main/movie_player.cpp` with the Sly

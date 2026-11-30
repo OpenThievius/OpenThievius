@@ -392,7 +392,7 @@ types/signatures and reports and matches one active-set collision helper. The
 changed `file_15F678.cpp` confirms the strip descriptor and packet relocation
 flow, but adds no newly matched function on this render path. The port-hostgen
 frontend still cannot compile the relevant full C++ unit. A separate local
-fork checkout (`/home/reaper/Code/sly1-decomp`, `e1b39f16`, wave 16) contains C
+fork checkout (`configured sly1-decomp checkout`, `e1b39f16`, wave 16) contains C
 definitions for the small packet writers `func_001EE3F0`, `func_001EE420`, and
 `func_001EE498`; their behavior remains backfilled only in the port's
 `native_c/display_packets.c`.

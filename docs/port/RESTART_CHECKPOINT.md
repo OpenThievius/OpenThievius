@@ -171,8 +171,8 @@ record does not establish that it belongs to Sly's target kind-0 lit-mesh path;
 see the graphics handoff before treating it as causal. Both bounded runs ended
 at timeout (137), not a confirmed guest crash, and no launcher remains. The
 rebuilt executable's compile completed with the existing warnings. Captures
-and logs are under `/home/reaper/sly/sly-client-check-20261117b/`,
-`/home/reaper/sly/sly-client-postcontinue-check-20261117b/`, and
+and logs are under `local-artifacts/sly-client-check-20261117b/`,
+`local-artifacts/sly-client-postcontinue-check-20261117b/`, and
 `/tmp/sly-client-check-20261117b.log`.
 
 The model-part diagnostic did not emit its expected model-part records even
@@ -829,12 +829,12 @@ still report zero vertices and image uploads. Log:
 `/tmp/sly-wip-notifier-final-12s-20261112.log`.
 
 Work in
-`/home/reaper/sly/OpenThievius` on branch
+`OpenThievius checkout` on branch
 `wip/native-sly-port`. The user wants frequent commits and pushes. Keep the
 direct host32 behavior backfills under `port/game/sly1-us/native/`; keep
 hostgen backfills and matched-source overrides under `hand/native_c/` and
 `hand/overrides_c/` with their registry entries. Keep every replacement out
-of `/home/reaper/sly/sly1-decomp`. Use the direct compiled host32 path for
+of `configured sibling sly1-decomp checkout`. Use the direct compiled host32 path for
 port progress; the experimental guest-runtime launcher is not the
 no-emulation target.
 
@@ -842,7 +842,7 @@ no-emulation target.
 
 The latest native build uses an immutable Wave 32 source snapshot at
 `build/port/decomp-source-wave32/` (upstream `86682dd`, PR #123); the sibling
-`/home/reaper/sly/sly1-decomp` checkout was left untouched. The exact US
+`configured sibling sly1-decomp checkout` checkout was left untouched. The exact US
 assembly source remains the older `wave24` snapshot because upstream no longer
 ships that assembly tree. Build command:
 `cmake --build build/port --target port_native -j2`.
@@ -912,7 +912,7 @@ in `src/main/collider_span.cpp`. Hostgen includes it in the refreshed source,
 which can help collision/gameplay later but does not address the current render
 path. The current direct GIF trace shows display setup packets and point draws,
 but no image upload packets. Full renderer traces can be captured with:
-`timeout 15s env OPENRAC_STARTUP_TRACE=1 OPENRAC_GIF_TRACE=1 OPENRAC_BOOT_LEVEL=0x0100 build/port/sly1_native build/port/extracted/boot/SCUS_971.98 '/home/reaper/pcsx2/Games/Sly Cooper and the Thievius Raccoonus (USA).iso'`.
+`timeout 15s env OPENRAC_STARTUP_TRACE=1 OPENRAC_GIF_TRACE=1 OPENRAC_BOOT_LEVEL=0x0100 build/port/sly1_native build/port/extracted/boot/SCUS_971.98 'local US retail ISO'`.
 
 Latest logs: `/tmp/sly-wave32-normal-15s-20261112.log` and
 `/tmp/sly-gif-startup-20261112.log`; direct renderer decode:
@@ -1016,7 +1016,7 @@ Next inspect the render-frame list headers and pool initialization reached by
 the forced-level load. Keep the fix in the separate port-only resource loader;
 do not alter decomp C, the retail model reader, or the retail heap bound.
 
-The local sibling checkout `/home/reaper/sly/sly1-decomp` remains untouched at
+The local sibling checkout `configured sibling sly1-decomp checkout` remains untouched at
 `bfc74817`. Canonical upstream master is `674b40e` (PR #122, Wave 29), staged
 read-only at `/tmp/sly1-decomp-674b40e-source`. The native build uses this C
 source and the existing exact US assembly snapshot at
@@ -1059,7 +1059,7 @@ on `wip/native-sly-port`.
 Build: `cmake --build build/port --target port_native -j2`. The older
 checkpoint notes below are chronological and are superseded by this summary.
 
-Canonical `/home/reaper/sly/sly1-decomp` is clean on `master` at `bfc74817`
+Canonical `configured sibling sly1-decomp checkout` is clean on `master` at `bfc74817`
 (Wave 24, PR #117), tracking `origin/master`. Wave 24 adds 410 readable names
 and project-owned assembly macros; the US match report is unchanged at
 4,760/4,807 functions and 93.25% of code bytes. No new matching function body
@@ -1134,7 +1134,7 @@ The class-`0x57` CountdownNotifier stays at state 0 with a null `+0x338` timer
 gate and zero timer; its graph remains on the unarmed `0x261` self-edge. Log:
 `/tmp/sly-font-layout-init-asm-15s.log`.
 
-Canonical `/home/reaper/sly/sly1-decomp` is clean on `master` at `d56e797c`
+Canonical `configured sibling sly1-decomp checkout` is clean on `master` at `d56e797c`
 (Wave 23, PR #116), tracking `origin/master`. Wave 23 adds no matched
 functions: the US report remains 4,760/4,807 functions and 93.25% matched code.
 It adds compiler-investigation notes and near-match re-scores; notably,
@@ -1154,7 +1154,7 @@ but all 37 UI objects remain mode 0 and there are still zero vertices, image
 tags, or submitted GIF chains. Log:
 `/tmp/sly-wave22-screen-init-asm-10s.log`.
 
-Canonical `/home/reaper/sly/sly1-decomp` was fetched and fast-forwarded to
+Canonical `configured sibling sly1-decomp checkout` was fetched and fast-forwarded to
 `4c574846` (Wave 22, PR #115); it is clean and tracks `origin/master`. The US
 report lists 4,760/4,807 matched functions and 93.25% matched code. Wave 22
 matches triangle animator callback `func_001B55C0` and active-set helper
@@ -1177,9 +1177,9 @@ submissions, so the screen remains black. Log:
 `/tmp/sly-aa5a0-exactasm-10s.log`. Keep the two formatter replacements in the
 port's `hand/native_c` directory until matching upstream C is hostable.
 
-Decomp checkouts: `/home/reaper/sly/sly1-decomp` is clean on `master` at
+Decomp checkouts: `configured sibling sly1-decomp checkout` is clean on `master` at
 `55d39f28`; public `origin/night21` (`4097b806`) is open as PR #114. The other local clone,
-`/home/reaper/Code/sly1-decomp`, is a fork at `e1b39f16` from wave 16 and is
+`configured sly1-decomp checkout`, is a fork at `e1b39f16` from wave 16 and is
 older overall; it was useful only to read the C definitions of three small
 packet writers. None of these decomp checkouts was modified.
 
@@ -1366,13 +1366,13 @@ Splash-to-title/state transition and trace which class draw callbacks run.
 ## Canonical decomp refresh checkpoint (2026-11-11)
 
 Canonical `OpenThievius/sly1-decomp` master is `55d39f28` (PR #113), fast-forwarded
-2026-11-11 in `/home/reaper/sly/sly1-decomp`; that checkout is clean and at
+2026-11-11 in `configured sibling sly1-decomp checkout`; that checkout is clean and at
 `55d39f28`. Upstream reports 4,758/4,807 NTSC-U functions matched (98.98% by
 function count, 93.11% of code, and 94.56% of data). Since `f36f43ee`, nine
 functions were matched in collision, object interpolation, and player physics
 code. A detached source worktree is `/tmp/sly1-decomp-55d39f28`. The isolated
 build at `build/port/canonical-55d39f28` uses this source and the older
-`/home/reaper/Code/sly1-decomp` checkout only for US retail assembly. The
+`configured sly1-decomp checkout` checkout only for US retail assembly. The
 hostgen C frontend cannot parse several refreshed C++ units and falls back to
 assembly for their new definitions; at that first refresh point,
 linked coverage is 725 translated functions, 257 selected assembly functions,
@@ -1495,7 +1495,7 @@ screen elements remain hidden. The decomp checkout is unchanged.
   retail body before treating this patch as complete.
 
 - Previous pushed baseline: `67afef0 fix(sly1): restore retail resource service tail`.
-- Decomp remote check: fetching `/home/reaper/Code/sly1-decomp` found no new
+- Decomp remote check: fetching `configured sly1-decomp checkout` found no new
   commits; local `master` and `origin/master` remain `e1b39f1`.
 - A 35-second native-only launch advances guest time to about 17 seconds but
   remains at frame state `0,3,0`, with menu page `-1` and no visible text.
@@ -1512,7 +1512,7 @@ screen elements remain hidden. The decomp checkout is unchanged.
 - Latest pushed commit at this update: `a115f82 docs(sly1): preserve resource watchpoint findings`.
 - The checkout was clean and matched `origin/wip/native-sly-port` when this
   update was written.
-- The local decomp checkout `/home/reaper/Code/sly1-decomp` was fetched and
+- The local decomp checkout `configured sly1-decomp checkout` was fetched and
   checked: clean `master` at `e1b39f1 feat(us): match small function batch`;
   the routines relevant to the current object/render investigation were still
   in progress there.
@@ -1549,7 +1549,7 @@ start. This ties the watched image payload to the direct-level resource
 reader; the later DMA trace identifies its format, but not the render-list
 consumer. The
 retail C for `func_001DBA38` is in
-`/home/reaper/Code/sly1-decomp/src/main/001D8000.cpp` around line 206: it reads
+`configured decomp source file` around line 206: it reads
 `D_00275720` bytes into `D_00275718` after advancing the reader by `0x10`.
 All three 512-byte payloads were confirmed in the decoded resources: level
 `0x0100` at `0x4d0470`, `0x4d0670`, `0x4d0870`, and Splash `0x0002` at
@@ -1609,7 +1609,7 @@ Native launcher command used for the direct-level probe:
 ```sh
 OPENRAC_BOOT_LEVEL=0x0100 build/port/sly1_native \
   build/port/extracted/boot/SCUS_971.98 \
-  '/home/reaper/pcsx2/Games/Sly Cooper and the Thievius Raccoonus (USA).iso'
+  'local US retail ISO'
 ```
 
 The native window opening successfully is not a playable or visible milestone.
@@ -1665,7 +1665,7 @@ This section supersedes earlier "resume here" notes where they conflict. The
 active branch is `wip/native-sly-port`, currently at pushed commit `dfd8d48`
 (`debug(sly1): correct startup thread trace labels`); the checkout was clean
 and no build or launcher process was active when this checkpoint was written.
-The decomp checkout `/home/reaper/Code/sly1-decomp` was fetched and remains at
+The decomp checkout `configured sly1-decomp checkout` was fetched and remains at
 `e1b39f1`; it has no new code to consume. User asked for frequent commits and
 pushes. The game still opens to a black screen and is not playable.
 
@@ -1726,13 +1726,13 @@ diagnostic flag is opt-in; regular launches do not print the inventory.
 
 ### Canonical decomp recheck (superseded 2026-11-11)
 
-The previous check used an outdated fork at `/home/reaper/Code/sly1-decomp`
+The previous check used an outdated fork at `configured sly1-decomp checkout`
 and missed the active sibling checkout. The default sibling at
-`/home/reaper/sly/sly1-decomp` has now been fast-forwarded, without source
+`configured sibling sly1-decomp checkout` has now been fast-forwarded, without source
 edits, from PR #81 to canonical `d534006` (PR #102, Nov 9). It is clean on
 `master`. Its current report has matching C for 4,667/4,807 NTSC-U functions
 (85.76% of code bytes). Note: `build/port/CMakeCache.txt` remains configured
-to `/home/reaper/Code/sly1-decomp` at `e1b39f1`; the latest successful native
+to `configured sly1-decomp checkout` at `e1b39f1`; the latest successful native
 build therefore still uses that older input until hostgen can consume the
 reworked units.
 
@@ -1779,7 +1779,7 @@ without crashing; no emulator was used.
 ### Canonical source integration update (2026-11-11)
 
 The latest upstream Sly decomp master is `9eb87599` (PR #110), fetched from
-`OpenThievius/sly1-decomp` after the local `/home/reaper/sly/sly1-decomp`
+`OpenThievius/sly1-decomp` after the local `configured sibling sly1-decomp checkout`
 checkout was found 317 commits behind. A detached snapshot is available at
 `/tmp/sly1-decomp-9eb87599`; the decomp checkout was not edited. Its README
 reports 4,747 of 4,807 US functions matched (98.75% by function count; 92.49%
@@ -1818,7 +1818,7 @@ not the second collision-mesh read. Latest native log:
 ```sh
 cmake -S port -B build/port/canonical-fresh \
   -DOPENTHIEVIUS_SOURCE_SLY1=/tmp/sly1-decomp-9eb87599 \
-  -DOPENTHIEVIUS_ASM_SOURCE_SLY1=/home/reaper/Code/sly1-decomp \
+  -DOPENTHIEVIUS_ASM_SOURCE_SLY1=configured sly1-decomp checkout \
   -DCMAKE_BUILD_TYPE=Debug
 cmake --build build/port/canonical-fresh --target port_native -j2
 ```
@@ -1858,7 +1858,7 @@ cmake --build build/port --target port_native -j2
 
 The native launcher accepts the extracted US ELF and disc image; the known
 paths are `build/port/extracted/boot/SCUS_971.98` and
-`/home/reaper/pcsx2/Games/Sly Cooper and the Thievius Raccoonus (USA).iso`.
+`local US retail ISO`.
 Native launches are authorized. Do not use PCSX2 or another emulator.
 
 ## Notifier lookup follow-up (2026-11-11)
@@ -1961,7 +1961,7 @@ remains black; no graphics or playable state has been reached.
 ### Upstream decomp refresh (2026-11-11)
 
 Fetched canonical `OpenThievius/sly1-decomp` master `782e2899` (PR #121).
-The working checkout `/home/reaper/sly/sly1-decomp` remains read-only at
+The working checkout `configured sibling sly1-decomp checkout` remains read-only at
 `bfc74817`; only its remote tracking ref changed. The latest clean source
 snapshot is `/tmp/sly1-decomp-782e2899-source`. Waves 25–27 added readable
 names, five `.data` labels, shared type/declaration cleanup, and classification

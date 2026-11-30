@@ -117,7 +117,7 @@ one. Its capture changes Sly from the straight T-pose to a bent standing pose.
 The character is still small and the scene is malformed, so this only resolves
 the observed unskinned pose for valid inputs; it does not claim the overall
 model or level rendering is correct. The capture and raw palette trace are
-under `/home/reaper/sly/native-skin-audit-20261128/`.
+under `local-artifacts/native-skin-audit-20261128/`.
 
 For destination alpha, sly1-nx documents a GS alpha mask where the high bit
 of framebuffer alpha is read by later shadow/dark-volume draws. It reports
@@ -186,7 +186,7 @@ subsystem is next in the playable path. They are not all immediate work.
 
 ## Decomp checkpoint (2026-11-28)
 
-The sibling `/home/reaper/sly/sly1-decomp` checkout is now at upstream
+The sibling `configured sibling sly1-decomp checkout` checkout is now at upstream
 `91de6fc6` (2026-11-26), clean and in sync with `origin/master`. The US
 progress report remains 4,807/4,807 functions and 100% code bytes, with no
 functions lacking C. The report explicitly warns that this is not host
