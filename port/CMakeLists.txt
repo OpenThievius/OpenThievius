@@ -200,6 +200,11 @@ add_library(sly1_port_runtime STATIC
     platform/pad.cpp
     platform/window.cpp
     sly1/build_info.cpp)
+
+# Asset-free end-to-end check of the actual GIF decoder, OpenGL direct renderer,
+# and framebuffer readback. It uses SDL's offscreen driver and Mesa in CI.
+add_executable(port_renderer_e2e tests/renderer_e2e.cpp)
+target_link_libraries(port_renderer_e2e PRIVATE sly1_port_runtime)
 add_custom_command(
     OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/renderer_shaders.h ${CMAKE_CURRENT_BINARY_DIR}/renderer_shaders.cpp
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/embed_renderer_shaders.py

@@ -1204,18 +1204,18 @@ def trace_turning_mesh_hook_use(text, label):
         + "    sly1_native_motion_hook = (unsigned int)self->hook;\n"
         + "    sly1_native_motion_entry_other = (unsigned int)other;\n"
         + "    sly1_native_motion_entry_self_id = (unsigned int)self->id;\n"
-        + "    sly1_native_motion_entry_other_id = (unsigned int)other->id;\n"
+        + "    sly1_native_motion_entry_other_id = other != 0 ? (unsigned int)other->id : 0;\n"
         + "    sly1_native_motion_entry_self_vertices = (unsigned int)self->mesh.vertCount;\n"
-        + "    sly1_native_motion_entry_other_vertices = (unsigned int)other->mesh.vertCount;\n"
+        + "    sly1_native_motion_entry_other_vertices = other != 0 ? (unsigned int)other->mesh.vertCount : 0;\n"
         + "    sly1_native_motion_entry_self_desc = (unsigned int)self->desc;\n"
-        + "    sly1_native_motion_entry_other_desc = (unsigned int)other->desc;\n"
+        + "    sly1_native_motion_entry_other_desc = other != 0 ? (unsigned int)other->desc : 0;\n"
         + "    sly1_native_motion_entry_all = (unsigned int)all;\n"
         + "    sly1_native_motion_entry_self_faces = (unsigned int)self->mesh.faces;\n"
         + "    sly1_native_motion_entry_self_face_count = (unsigned int)self->mesh.faceCount;\n"
         + "    sly1_native_motion_entry_self_vert_ptr = (unsigned int)self->mesh.verts;\n"
         + "    sly1_native_motion_entry_self_copy_count = (unsigned int)self->meshCopy.vertCount;\n"
-        + "    sly1_native_motion_entry_other_faces = (unsigned int)other->mesh.faces;\n"
-        + "    sly1_native_motion_entry_other_face_count = (unsigned int)other->mesh.faceCount;\n"
+        + "    sly1_native_motion_entry_other_faces = other != 0 ? (unsigned int)other->mesh.faces : 0;\n"
+        + "    sly1_native_motion_entry_other_face_count = other != 0 ? (unsigned int)other->mesh.faceCount : 0;\n"
         + "    sly1_native_motion_entry_return = (unsigned int)__builtin_return_address(0);\n"
         + "    if (self->hook != 0) {\n"
         + "        unsigned int* motion = (unsigned int*)self->hook;\n"
@@ -5936,46 +5936,41 @@ static void sly1_host_CombineChildPoseRotations(ChildPoseSource* self, f32 t, Ma
         adapted = normalize_uncached_ee_cpu_pointers(adapted, rel.as_posix())
         if rel.as_posix() == "main/main_loop.cpp":
             # The console's vblank paces RunMainLoop. SDL drives that display
-            # cadence on another host thread, so pace the guest loop too; the
-            # old host wait was incorrectly injected only by trace builds.
-            wait_hook = 'extern "C" void sly1_native_host32_wait_frame(void);\n'
-            if wait_hook not in adapted:
-                adapted = wait_hook + adapted
+            # cadence on another host thread, so pace the guest loop too. The
+            # direct-level test boot and frame counter are runtime behavior,
+            # not trace instrumentation, and must also run in normal builds.
+            for declaration in (
+                    'extern "C" void sly1_native_host32_wait_frame(void);\n',
+                    'extern "C" void sly1_native_force_level_boot(unsigned int);\n',
+                    'extern "C" unsigned int sly1_native_menu_page_and_state(void);\n'):
+                if declaration not in adapted:
+                    adapted = declaration + adapted
+            if '#include "element_stack.h"\n' not in adapted:
+                adapted = '#include "element_stack.h"\n' + adapted
+            loop = "    while (1) {"
+            if adapted.count(loop) != 1:
+                raise RuntimeError("expected one RunMainLoop frame loop")
+            adapted = adapted.replace(
+                loop,
+                loop + "\n        sly1_native_force_level_boot("
+                "(unsigned int)(g_currentWorld != 0 && "
+                "((sly1_native_menu_page_and_state() >> 8) & 0xFFu) == 3u && "
+                "g_elementStack.state == 3 && "
+                "g_elementStack.count == 1 && g_elementStack.resumeState == -1));",
+                1)
             frame_end = "        g_frameCount++;"
             paced_frame_end = frame_end + "\n        sly1_native_host32_wait_frame();"
             if adapted.count(frame_end) != 1:
                 raise RuntimeError("expected one RunMainLoop frame boundary")
             adapted = adapted.replace(frame_end, paced_frame_end, 1)
+            if not (args.trace_main_loop or args.trace_functions):
+                frame_counter_hook = (
+                    'extern "C" void sly1_native_host32_note_frame(void);\n')
+                adapted = frame_counter_hook + adapted
+                adapted = adapted.replace(
+                    frame_end,
+                    frame_end + "\n        sly1_native_host32_note_frame();", 1)
         if rel.as_posix() == "main/on_off_object.cpp":
-            # Opt-in forced-level boot for the SDL build: the port backfill's
-            # sly1_native_boot_level_key shortcut is not linked here (decomp C
-            # func_001E4EA8 wins). Reproduce it at the top of RunPendingWorldLoad:
-            # once, if a level key was requested, find the catalog entry whose
-            # +0x20 word is that key and queue it for the retail loader.
-            boot_hook = (
-                'extern "C" u32 sly1_native_boot_level_key_for_sdl(void);\n'
-                'extern "C" u32 sly1_keyed_entries_for_sdl(void);\n')
-            adapted = boot_hook + adapted
-            needle = ("void RunPendingWorldLoad(WorldLoadRequest* self)\n{\n"
-                      "    KeyId key;\n    WorldKeyBlock blob;")
-            replacement = (
-                "void RunPendingWorldLoad(WorldLoadRequest* self)\n{\n"
-                "    KeyId key;\n    WorldKeyBlock blob;\n"
-                "    if (self->key == 0) {\n"
-                "        const u32 wanted = sly1_native_boot_level_key_for_sdl();\n"
-                "        const u32 table = sly1_keyed_entries_for_sdl();\n"
-                "        if (wanted != 0 && table != 0) {\n"
-                "            for (u32 bi = 0; bi < 46u; ++bi) {\n"
-                "                u8* e = (u8*)table + bi * 0x2Cu;\n"
-                "                if (*(u32*)(e + 0x20u) == wanted) {\n"
-                "                    *(WorldKeyBlock**)&self->key = (WorldKeyBlock*)e;\n"
-                "                    break;\n"
-                "                }\n"
-                "            }\n"
-                "        }\n"
-                "    }")
-            if adapted.count(needle) == 1:
-                adapted = adapted.replace(needle, replacement, 1)
             # Opt-in stage markers inside RunPendingWorldLoad to find where the
             # forced load stalls (game thread stuck at world=0).
             adapted = ('extern "C" void sly1_native_world_load_stage(u32);\n') + adapted

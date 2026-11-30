@@ -3567,6 +3567,14 @@ extern "C" int sly1_native_host32_main(int argc, char** argv) {
         return 1;
     }
     unsigned trace_frames = 0;
+    unsigned test_exit_after_presents = 0;
+    if (const char* setting = std::getenv("OPENRAC_TEST_EXIT_AFTER_PRESENTS")) {
+        char* end = nullptr;
+        const unsigned long parsed = std::strtoul(setting, &end, 10);
+        if (end != setting && *end == '\0' && parsed > 0 && parsed <= 1000000ul)
+            test_exit_after_presents = static_cast<unsigned>(parsed);
+    }
+    unsigned presented_frames = 0;
     unsigned semaphore_trace_after_frame = 0;
     if (trace_graphics) {
         const char* trace_semaphores_from_start =
@@ -3588,6 +3596,7 @@ extern "C" int sly1_native_host32_main(int argc, char** argv) {
         openrac::platform::field_rate(openrac::platform::VideoStandard::Ntsc));
     for (;;) {
         openrac_native_window_present();
+        ++presented_frames;
         if (trace_graphics) ++trace_frames;
         // Keep the simulated display interrupt at the game's NTSC field rate;
         // the window is deliberately not tied to the monitor's refresh rate.
@@ -3602,7 +3611,8 @@ extern "C" int sly1_native_host32_main(int argc, char** argv) {
         if (trace_graphics &&
             trace_frames >= semaphore_trace_after_frame)
             g_native_semaphore_trace_active = 1;
-        if (quit) {
+        if (quit || (test_exit_after_presents != 0 &&
+                     presented_frames >= test_exit_after_presents)) {
             break;
         }
         if (trace_graphics && (trace_frames % 60u) == 0) {
@@ -3664,6 +3674,13 @@ extern "C" int sly1_native_host32_main(int argc, char** argv) {
     }
     game_thread.detach();
     openrac_native_window_destroy();
+    if (test_exit_after_presents != 0 &&
+        presented_frames >= test_exit_after_presents) {
+        // SYS_exit would leave the detached native game and worker threads
+        // alive, which keeps an automated test process open after its frame cap.
+        syscall1(252, 0); // Linux/i386 exit_group
+        __builtin_unreachable();
+    }
     // Native guest worker services may still be running. Exit the process as
     // a unit rather than racing their use of C++ globals during CRT teardown.
     syscall1(1, 0);
@@ -4579,23 +4596,42 @@ sly1_native_world_load_stage(u32 stage) {
 // normal RunPendingWorldLoad path loads the level.
 extern "C" void retail_queue_world_load(void* request, void* key, int, int, int)
     asm("_Z13func_001E4E80P16WorldLoadRequestP13WorldKeyBlockiii");
-extern "C" void sly1_native_force_level_boot() {
+extern "C" void sly1_native_force_level_boot(u32 gameplay_ready) {
     const u32 wanted = sly1_native_boot_level_key_for_sdl();
     if (wanted == 0) return;
+    static volatile u32 ready_frames = 0;
+    if (gameplay_ready == 0u) {
+        static volatile u32 not_ready_calls = 0;
+        const u32 calls = __atomic_add_fetch(&not_ready_calls, 1u, __ATOMIC_RELAXED);
+        if (getenv("OPENRAC_TRACE_LEVEL_BOOT") != nullptr && calls % 300u == 0u)
+            write_hex("native host32: level boot not-ready calls ", (int)calls);
+        __atomic_store_n(&ready_frames, 0u, __ATOMIC_RELAXED);
+        return;
+    }
+    const u32 stable = __atomic_add_fetch(&ready_frames, 1u, __ATOMIC_RELAXED);
+    if (getenv("OPENRAC_TRACE_LEVEL_BOOT") != nullptr && stable == 1u)
+        write_hex("native host32: level boot ready key ", (int)wanted);
+    if (stable < 60u) return;
     static volatile u32 done = 0;
     if (__atomic_load_n(&done, __ATOMIC_RELAXED) != 0u) return;
-    __atomic_store_n(&done, 1u, __ATOMIC_RELAXED);
     extern u8 D_00247AF0[];
     extern u8 D_00275AF0[]; // g_worldLoadRequest
+    // Let retail startup finish any splash request first. QueueWorldLoad
+    // ignores a second request while one is pending, so do not consume this
+    // one-shot until the requested level has actually been queued.
+    if (*(volatile u32*)D_00275AF0 != 0u) return;
     const u32 table = (u32)(uintptr_t)D_00247AF0;
     for (u32 i = 0; i < 46u; ++i) {
         const u32 entry = table + i * 0x2Cu;
         if (*(volatile u32*)(entry + 0x20u) != wanted) continue;
         write_hex("native host32: forcing level entry ", (int)i);
         retail_queue_world_load((void*)D_00275AF0, (void*)entry, 0, 0, 0);
+        if (*(volatile u32*)D_00275AF0 != 0u)
+            __atomic_store_n(&done, 1u, __ATOMIC_RELAXED);
         return;
     }
     write_hex("native host32: level key not in catalog ", (int)wanted);
+    __atomic_store_n(&done, 1u, __ATOMIC_RELAXED);
 }
 
 // Opt-in trace of script events dispatched to the Splash state graph.
@@ -4620,11 +4656,13 @@ sly1_native_trace_notifier_timer(u32 self, u32 state, u32 enabled, u32 time_left
 }
 
 extern "C" __attribute__((no_instrument_function)) void
+sly1_native_host32_note_frame(void) {
+    __atomic_add_fetch(&g_native_frame_count, 1u, __ATOMIC_RELAXED);
+}
+
+extern "C" __attribute__((no_instrument_function)) void
 sly1_native_trace_frame_stage(u32 stage) {
     __atomic_store_n(&g_native_frame_stage, stage, __ATOMIC_RELAXED);
-    // Only an explicit level key queues a direct world load.
-    if (stage == 2)
-        sly1_native_force_level_boot();
     if (stage == 8) {
         const u32 frame = __atomic_add_fetch(&g_native_frame_count, 1u, __ATOMIC_RELAXED);
         native_trace_sly_asset_tables(stage, frame);
@@ -4640,21 +4678,6 @@ sly1_native_trace_frame_stage(u32 stage) {
                              *(const volatile u32*)(cam + 0x21Cu),
                              (double)vp[0], (double)vp[1], (double)vp[2], (double)vp[3]);
             }
-        }
-        // Port-only area-mask correction for explicit direct-level probes:
-        // with no usable value tree, LookupValueTreeLeaf returns the all-areas
-        // sentinel and QueueModelPartDraws culls most level parts. A mask of
-        // 0x1 reveals the measured level area. Normal retail startup does not
-        // apply this; OPENRAC_FIX_AREA_MASK can override the probe value (0
-        // disables the correction).
-        if (sly1_native_boot_level_key_for_sdl() != 0u) {
-            u32 wanted_mask = 0x1u;
-            if (const char* mask_setting = getenv("OPENRAC_FIX_AREA_MASK"))
-                wanted_mask = (u32)strtoul(mask_setting, nullptr, 0);
-            extern u32 D_00261990; // g_camera pointer
-            const u32 cam = D_00261990;
-            if (cam >= 0x00010000u && cam < 0x02000000u)
-                *(volatile u32*)(cam + 0x21Cu) = wanted_mask;
         }
         static u32 player_trace_done = 0;
         const u32 trace_player = getenv("OPENRAC_TRACE_PLAYER") != nullptr;
