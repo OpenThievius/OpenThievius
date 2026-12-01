@@ -41,7 +41,8 @@ extern "C" void func_001EEBB0(void* state, const Vec4_001EEBB0* direction,
             reinterpret_cast<u32>(state), current,
             direction->v[0], direction->v[1], direction->v[2], direction->v[3]) != 0;
     if (current == 0) {
-        *result = 0xFFFFFFFFu;
+        /* The retail no-tree result is the all-area mask, not all 32 bits. */
+        *result = 0x0FFFFFFFu;
         return;
     }
     if ((current & 0x80000000u) != 0) {
