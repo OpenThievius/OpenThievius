@@ -3558,11 +3558,13 @@ def main(argv=None):
             # Opt-in: trace PollPadInput calls and the buttons it decodes, to
             # check whether the game's pad state machine reaches the poll and
             # whether injected input lands in PadRecord.buttons.
-            adapted = ('extern "C" void sly1_native_trace_poll_pad(u32,u32,u32);\n') + adapted
-            poll_needle = "        self->flags = cur & ~old;"
+            adapted = ('extern "C" void sly1_native_trace_poll_pad(u32,u32,u32,u32,u32,u32);\n') + adapted
+            poll_needle = "        AdvanceButtonCodes(self, old);"
             if adapted.count(poll_needle) == 1:
                 adapted = adapted.replace(poll_needle,
-                    "        sly1_native_trace_poll_pad((u32)self, self->buttons, res);\n" + poll_needle, 1)
+                    "        sly1_native_trace_poll_pad((u32)self, self->buttons, res, "
+                    "*(u32*)&self->stickX, *(u32*)&self->stickY, "
+                    "*(u32*)&self->stickMagnitude);\n" + poll_needle, 1)
         elif rel.as_posix() == "main/curve_segment.cpp":
             # FindEarliestTimeWithinCurveLimits walks the PS2 EE's 8-byte vararg
             # slots by hand (__builtin_next_arg - 56, 8-byte steps). On native
@@ -3607,11 +3609,12 @@ def main(argv=None):
             if adapted.count(needle) == 1:
                 adapted = adapted.replace(needle, shim, 1)
             # Opt-in entry trace: is ControlPlayer reached in the gameplay state?
-            adapted = ('extern "C" void sly1_native_trace_control_player(u32,u32,u32);\n') + adapted
+            adapted = ('extern "C" void sly1_native_trace_control_player(u32,u32,u32,u32,u32,u32);\n') + adapted
             entry = "        pad = (PadRecord*)dt_bits;\n    }"
             if adapted.count(entry) == 1:
                 adapted = adapted.replace(entry,
-                    entry + "\n    sly1_native_trace_control_player((u32)self, (u32)pad, *(u32*)&dt);", 1)
+                    entry + "\n    sly1_native_trace_control_player((u32)self, (u32)pad, *(u32*)&dt, "
+                    "(u32)&g_padRecord, (u32)&g_blankPadRecord, (u32)g_padRouting);", 1)
             # Dump the pad's button word (bytes 2/3) seen by ControlPlayer.
             adapted = ('extern "C" void sly1_native_trace_player_pad_buttons(u32,u32,u32);\n') + adapted
             if adapted.count(entry) == 1:

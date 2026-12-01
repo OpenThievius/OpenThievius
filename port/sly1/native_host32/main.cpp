@@ -5118,14 +5118,25 @@ sly1_native_trace_attachment_compose(u32 self, u32 el, u32 e_addr, u32 q10_addr)
 // Opt-in trace of PollPadInput: does the pad state machine poll, and does
 // injected input land in the decoded buttons?
 extern "C" __attribute__((no_instrument_function)) void
-sly1_native_trace_poll_pad(u32 self, u32 buttons, u32 res) {
+sly1_native_trace_poll_pad(u32 self, u32 buttons, u32 res,
+                           u32 stick_x_bits, u32 stick_y_bits, u32 magnitude_bits) {
     if (getenv("OPENRAC_TRACE_TURN_HEADING") == nullptr) return;
     static volatile u32 last_buttons = 0xFFFFFFFFu;
-    if (buttons != last_buttons) {
+    static volatile u32 last_x = 0xFFFFFFFFu;
+    static volatile u32 last_y = 0xFFFFFFFFu;
+    static volatile u32 last_magnitude = 0xFFFFFFFFu;
+    if (buttons != last_buttons || stick_x_bits != last_x ||
+        stick_y_bits != last_y || magnitude_bits != last_magnitude) {
         last_buttons = buttons;
+        last_x = stick_x_bits;
+        last_y = stick_y_bits;
+        last_magnitude = magnitude_bits;
         write_hex("native host32: poll pad self ", (int)self);
         write_hex("  poll pad buttons ", (int)buttons);
         write_hex("  poll pad res ", (int)res);
+        write_hex("  poll pad stick x bits ", (int)stick_x_bits);
+        write_hex("  poll pad stick y bits ", (int)stick_y_bits);
+        write_hex("  poll pad stick magnitude bits ", (int)magnitude_bits);
     }
 }
 
@@ -5155,13 +5166,54 @@ sly1_native_trace_player_pad_buttons(u32 buttons, u32 buffer_ptr, u32 buffer_byt
 
 // Opt-in trace of ControlPlayer args.
 extern "C" __attribute__((no_instrument_function)) void
-sly1_native_trace_control_player(u32 self, u32 pad, u32 dt_bits) {
+sly1_native_trace_control_player(u32 self, u32 pad, u32 dt_bits,
+                                 u32 real_pad, u32 blank_pad, u32 pad_routing) {
     if (getenv("OPENRAC_TRACE_TURN_HEADING") == nullptr) return;
+    u32 player_state = 0xFFFFFFFFu;
+    u32 player_substate = 0xFFFFFFFFu;
+    u32 queued_activation = 0;
+    u32 queued_activation_first = 0;
+    u32 queued_activation_second = 0;
+    if (self >= 0x00010000u && self < 0x02000000u) {
+        player_state = *reinterpret_cast<const volatile u32*>(self + 0x2220u);
+        player_substate = *reinterpret_cast<const volatile u32*>(self + 0x2228u);
+        queued_activation = *reinterpret_cast<const volatile u32*>(self + 0x2BE0u);
+        queued_activation_first = *reinterpret_cast<const volatile u32*>(self + 0x2BE4u);
+        queued_activation_second = *reinterpret_cast<const volatile u32*>(self + 0x2BE8u);
+    }
+    u32 stick_x = 0;
+    u32 stick_y = 0;
+    u32 magnitude = 0;
+    if ((pad >= 0x00010000u && pad < 0x02000000u) ||
+        (pad >= 0x08000000u && pad < 0x10000000u)) {
+        stick_x = *reinterpret_cast<const volatile u32*>(pad + 0x40u);
+        stick_y = *reinterpret_cast<const volatile u32*>(pad + 0x44u);
+        magnitude = *reinterpret_cast<const volatile u32*>(pad + 0x48u);
+    }
     static volatile u32 notices = 0;
-    if (__atomic_fetch_add(&notices, 1u, __ATOMIC_RELAXED) < 12u) {
-        write_hex("native host32: control player self ", (int)self);
-        write_hex("  control player pad ", (int)pad);
-        write_hex("  control player dt ", (int)dt_bits);
+    static volatile u32 last_state = 0xFFFFFFFFu;
+    static volatile u32 last_substate = 0xFFFFFFFFu;
+    static volatile u32 last_queue = 0xFFFFFFFFu;
+    static volatile u32 last_first = 0xFFFFFFFFu;
+    static volatile u32 last_second = 0xFFFFFFFFu;
+    static volatile u32 last_pad = 0xFFFFFFFFu;
+    const u32 count = __atomic_fetch_add(&notices, 1u, __ATOMIC_RELAXED);
+    if (count < 12u || player_state != last_state || player_substate != last_substate ||
+        queued_activation != last_queue || queued_activation_first != last_first ||
+        queued_activation_second != last_second || pad != last_pad || stick_x != 0u) {
+        last_state = player_state;
+        last_substate = player_substate;
+        last_queue = queued_activation;
+        last_first = queued_activation_first;
+        last_second = queued_activation_second;
+        last_pad = pad;
+        std::fprintf(stderr,
+            "[native control state] self=%#010x state=%u substate=%u pad=%#010x "
+            "real_pad=%#010x blank_pad=%#010x routing=%#x stick_x=%#010x "
+            "stick_y=%#010x magnitude=%#010x queued=%#010x,%#010x,%#010x dt=%#010x\n",
+            self, player_state, player_substate, pad, real_pad, blank_pad,
+            pad_routing, stick_x, stick_y, magnitude, queued_activation,
+            queued_activation_first, queued_activation_second, dt_bits);
     }
 }
 

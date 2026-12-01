@@ -2859,14 +2859,36 @@ extern "C" int openrac_native_window_poll_input(void) {
         static unsigned int last_driven_page = 0xFFFFFFFFu;
         static unsigned int drive_step = 0;
         static bool gameplay_reached = false;
+        static bool stick_sent = false;
+        static std::uint32_t gameplay_world = 0;
         const unsigned int packed = sly1_native_menu_page_and_state();
         const unsigned int page = packed & 0xFFu;
         const unsigned int uistate = (packed >> 8u) & 0xFFu;
+        std::uint32_t current_world = 0;
+        {
+            std::scoped_lock lock(g_world_mesh_mutex);
+            current_world = g_world_mesh_world;
+        }
         if (!gameplay_reached && uistate == 3u) {
             gameplay_reached = true;
+            gameplay_world = current_world;
             g_input->test_release_buttons();
             std::fprintf(stderr,
                          "[menu-driver] gameplay reached; released test buttons and stopped input\n");
+        }
+        if (gameplay_reached && gameplay_world == 0u && current_world != 0u)
+            gameplay_world = current_world;
+        // The native E2E first enters the boot world, then queues its requested
+        // catalog level. Wait for that second world before testing player input.
+        if (gameplay_reached && !stick_sent && gameplay_world != 0u &&
+            current_world != 0u && current_world != gameplay_world && uistate == 3u &&
+            std::getenv("OPENRAC_TEST_STICK_AFTER_GAMEPLAY") != nullptr) {
+            g_input->test_set_left_stick(0xFFu, 0x80u, 900);
+            stick_sent = true;
+            std::fprintf(stderr,
+                         "[test-input] injected left stick x=0xff y=0x80 for 900 frames "
+                         "after world switch %#x -> %#x\n",
+                         gameplay_world, current_world);
         }
         if (page != last_driven_page) {
             last_driven_page = page;

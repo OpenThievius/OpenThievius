@@ -48,10 +48,19 @@ void Input::test_press_buttons_once(unsigned int buttons, int frames) {
     m_test_button_frames = frames > 0 ? frames : 1;
 }
 
+void Input::test_set_left_stick(std::uint8_t x, std::uint8_t y, int frames) {
+    m_test_left_x = x;
+    m_test_left_y = y;
+    m_test_left_stick_frames = frames > 0 ? frames : 1;
+}
+
 void Input::test_release_buttons() {
     m_test_cross_pending = false;
     m_test_buttons_pending = 0;
     m_test_button_frames = 0;
+    m_test_left_x = openrac::platform::kStickCentre;
+    m_test_left_y = openrac::platform::kStickCentre;
+    m_test_left_stick_frames = 0;
 }
 
 void Input::apply_test_buttons(openrac::platform::Pad& pad) {
@@ -60,6 +69,13 @@ void Input::apply_test_buttons(openrac::platform::Pad& pad) {
         if (m_test_buttons_pending & (1u << b)) pad.set(static_cast<Button>(1u << b), true);
     --m_test_button_frames;
     if (m_test_button_frames == 0) m_test_buttons_pending = 0;
+}
+
+void Input::apply_test_stick(openrac::platform::Pad& pad, int port) {
+    if (port != 0 || m_test_left_stick_frames <= 0) return;
+    pad.left_x = m_test_left_x;
+    pad.left_y = m_test_left_y;
+    --m_test_left_stick_frames;
 }
 
 const openrac::platform::Pad& Input::pad(int port) const {
@@ -97,6 +113,7 @@ void Input::refresh_pad(int port) {
         pad.right_x = stick_byte(rx); pad.right_y = stick_byte(ry);
         pad.set(Button::L2, SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) > 8000);
         pad.set(Button::R2, SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) > 8000);
+        apply_test_stick(pad, port);
         if (port == 0 && m_test_cross_pending) {
             pad.set(Button::Cross, true);
             m_test_cross_pending = false;
@@ -130,6 +147,7 @@ void Input::refresh_pad(int port) {
     pad.left_y = static_cast<std::uint8_t>(down(SDL_SCANCODE_S) ? 0xFF : down(SDL_SCANCODE_W) ? 0 : 0x80);
     pad.right_x = static_cast<std::uint8_t>(down(SDL_SCANCODE_L) ? 0xFF : down(SDL_SCANCODE_J) ? 0 : 0x80);
     pad.right_y = static_cast<std::uint8_t>(down(SDL_SCANCODE_K) ? 0xFF : down(SDL_SCANCODE_I) ? 0 : 0x80);
+    apply_test_stick(pad, port);
     if (port == 0 && m_test_cross_pending) {
         pad.set(Button::Cross, true);
         m_test_cross_pending = false;

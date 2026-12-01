@@ -167,6 +167,8 @@ class NativeRendererE2E(unittest.TestCase):
                     "OPENRAC_DEFAULT_LEVEL": key,
                     "OPENRAC_BOOT_LEVEL": key,
                     "OPENRAC_TEST_DRIVE_MENU": "1",
+                    "OPENRAC_TEST_STICK_AFTER_GAMEPLAY": "1",
+                    "OPENRAC_TRACE_TURN_HEADING": "1",
                     "OPENRAC_TEST_EXIT_AFTER_PRESENTS": "1800",
                     "OPENRAC_DUMP_GAMEPLAY_ONLY": "1",
                     "OPENRAC_TRACE_SLY_GL_COVERAGE": "1",
@@ -190,6 +192,16 @@ class NativeRendererE2E(unittest.TestCase):
                 transcript = log_path.read_text(errors="replace")
                 self.assertEqual(result.returncode, 0, transcript[-12000:])
                 self.assertIn("[menu-driver] gameplay reached", transcript)
+                self.assertIn("[test-input] injected left stick", transcript)
+                self.assertRegex(
+                    transcript,
+                    r"poll pad stick x bits 0x3f[0-9a-f]{6}",
+                    f"retail PollPadInput did not decode the injected stick; see {log_path}",
+                )
+                player_stick_delivered = re.search(
+                    r"\[native control state\].*?stick_x=0x(?:3f[0-9a-f]{6}|bf[0-9a-f]{6})",
+                    transcript,
+                ) is not None
                 frames_seen = [int(value) for value in re.findall(
                     r"game_frames=(\d+)", transcript)]
                 self.assertTrue(frames_seen, "no native startup status; see " + str(log_path))
@@ -243,6 +255,7 @@ class NativeRendererE2E(unittest.TestCase):
                       f"captures={len(captures)}, "
                       f"visible_world_draws={visible_world_draws}/"
                       f"{len(world_coverage)}, gameplay_pixels={visible_pixels}, "
+                      f"player_stick_delivered={player_stick_delivered}, "
                       f"{elapsed:.1f}s; {level_output}")
 
 
