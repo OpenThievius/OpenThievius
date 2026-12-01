@@ -202,6 +202,13 @@ class NativeRendererE2E(unittest.TestCase):
                     r"\[native control state\].*?stick_x=0x(?:3f[0-9a-f]{6}|bf[0-9a-f]{6})",
                     transcript,
                 ) is not None
+                entry_queues = re.findall(
+                    r"\[native control state\].*?entry_queue=(0x[0-9a-f]+|0+)",
+                    transcript,
+                )
+                self.assertTrue(entry_queues,
+                                f"ControlPlayer entry-queue state was not traced; see {log_path}")
+                player_entry_queue_active = int(entry_queues[-1], 16) != 0
                 frames_seen = [int(value) for value in re.findall(
                     r"game_frames=(\d+)", transcript)]
                 self.assertTrue(frames_seen, "no native startup status; see " + str(log_path))
@@ -256,6 +263,7 @@ class NativeRendererE2E(unittest.TestCase):
                       f"visible_world_draws={visible_world_draws}/"
                       f"{len(world_coverage)}, gameplay_pixels={visible_pixels}, "
                       f"player_stick_delivered={player_stick_delivered}, "
+                      f"entry_queue_active={player_entry_queue_active}, "
                       f"{elapsed:.1f}s; {level_output}")
 
 
