@@ -5118,6 +5118,24 @@ sly1_native_trace_attachment_compose(u32 self, u32 el, u32 e_addr, u32 q10_addr)
 // Opt-in trace of PollPadInput: does the pad state machine poll, and does
 // injected input land in the decoded buttons?
 extern "C" __attribute__((no_instrument_function)) void
+sly1_native_trace_pad_selection(u32 stage, u32 bits, u32 flags, u32 routing,
+                                u32 caller) {
+    if (getenv("OPENRAC_TRACE_TURN_HEADING") == nullptr) return;
+    std::fprintf(stderr,
+        "[native pad selection] op=%s bits=%#x flags=%#x routing=%#x caller=%#010x\n",
+        stage == 1u ? "set" : "clear", bits, flags, routing, caller);
+}
+
+extern "C" __attribute__((no_instrument_function)) void
+sly1_native_trace_animation_pad_select(u32 player, u32 animation, u32 old_value,
+                                       u32 new_value, u32 caller) {
+    if (getenv("OPENRAC_TRACE_TURN_HEADING") == nullptr) return;
+    std::fprintf(stderr,
+        "[native animation pad select] player=%#010x animation=%#010x old=%u new=%u caller=%#010x\n",
+        player, animation, old_value, new_value, caller);
+}
+
+extern "C" __attribute__((no_instrument_function)) void
 sly1_native_trace_poll_pad(u32 self, u32 buttons, u32 res,
                            u32 stick_x_bits, u32 stick_y_bits, u32 magnitude_bits) {
     if (getenv("OPENRAC_TRACE_TURN_HEADING") == nullptr) return;
@@ -5167,7 +5185,8 @@ sly1_native_trace_player_pad_buttons(u32 buttons, u32 buffer_ptr, u32 buffer_byt
 // Opt-in trace of ControlPlayer args.
 extern "C" __attribute__((no_instrument_function)) void
 sly1_native_trace_control_player(u32 self, u32 pad, u32 dt_bits,
-                                 u32 real_pad, u32 blank_pad, u32 pad_routing) {
+                                 u32 real_pad, u32 blank_pad, u32 pad_routing,
+                                 u32 caller) {
     if (getenv("OPENRAC_TRACE_TURN_HEADING") == nullptr) return;
     u32 player_state = 0xFFFFFFFFu;
     u32 player_substate = 0xFFFFFFFFu;
@@ -5200,11 +5219,13 @@ sly1_native_trace_control_player(u32 self, u32 pad, u32 dt_bits,
     static volatile u32 last_first = 0xFFFFFFFFu;
     static volatile u32 last_second = 0xFFFFFFFFu;
     static volatile u32 last_pad = 0xFFFFFFFFu;
+    static volatile u32 last_caller = 0xFFFFFFFFu;
     const u32 count = __atomic_fetch_add(&notices, 1u, __ATOMIC_RELAXED);
     if (count < 12u || player_state != last_state || player_substate != last_substate ||
         player_entry_queue != last_entry_queue ||
         queued_activation != last_queue || queued_activation_first != last_first ||
-        queued_activation_second != last_second || pad != last_pad || stick_x != 0u) {
+        queued_activation_second != last_second || pad != last_pad ||
+        caller != last_caller || stick_x != 0u) {
         last_state = player_state;
         last_substate = player_substate;
         last_entry_queue = player_entry_queue;
@@ -5212,12 +5233,13 @@ sly1_native_trace_control_player(u32 self, u32 pad, u32 dt_bits,
         last_first = queued_activation_first;
         last_second = queued_activation_second;
         last_pad = pad;
+        last_caller = caller;
         std::fprintf(stderr,
-            "[native control state] self=%#010x state=%u substate=%u pad=%#010x "
+            "[native control state] self=%#010x caller=%#010x state=%u substate=%u pad=%#010x "
             "real_pad=%#010x blank_pad=%#010x routing=%#x entry_queue=%#010x "
             "stick_x=%#010x stick_y=%#010x magnitude=%#010x "
             "queued=%#010x,%#010x,%#010x dt=%#010x\n",
-            self, player_state, player_substate, pad, real_pad, blank_pad,
+            self, caller, player_state, player_substate, pad, real_pad, blank_pad,
             pad_routing, player_entry_queue, stick_x, stick_y, magnitude, queued_activation,
             queued_activation_first, queued_activation_second, dt_bits);
     }

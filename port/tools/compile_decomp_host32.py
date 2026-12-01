@@ -3555,6 +3555,23 @@ def main(argv=None):
             adapted = adapted.replace(" throw(bad_alloc)", "")
         elif rel.as_posix() == "main/pad_input.cpp":
             adapted = adapted.replace("fabsf(", "__builtin_fabsf(")
+            adapted = ('extern "C" void sly1_native_trace_pad_selection(u32,u32,u32,u32,u32);\n') + adapted
+            set_flags = "s32 SetPadSelectFlags(s32 bits)\n{\n    g_padSelectFlags |= bits;"
+            if adapted.count(set_flags) != 1:
+                raise RuntimeError("expected one SetPadSelectFlags implementation")
+            adapted = adapted.replace(
+                set_flags,
+                set_flags + "\n    u32 native_pad_select_caller = (u32)__builtin_return_address(0);"
+                "\n    sly1_native_trace_pad_selection(1u, (u32)bits, (u32)g_padSelectFlags, "
+                "(u32)g_padRouting, native_pad_select_caller);", 1)
+            clear_flags = "void ClearPadSelectFlags(u32 mask)\n{\n    mask = ~mask;\n    g_padSelectFlags = g_padSelectFlags & mask;\n    UpdatePadRouting();"
+            if adapted.count(clear_flags) != 1:
+                raise RuntimeError("expected one ClearPadSelectFlags implementation")
+            adapted = adapted.replace(
+                clear_flags,
+                clear_flags + "\n    u32 native_pad_select_caller = (u32)__builtin_return_address(0);"
+                "\n    sly1_native_trace_pad_selection(2u, mask ^ 0xFFFFFFFFu, "
+                "(u32)g_padSelectFlags, (u32)g_padRouting, native_pad_select_caller);", 1)
             # Opt-in: trace PollPadInput calls and the buttons it decodes, to
             # check whether the game's pad state machine reaches the poll and
             # whether injected input lands in PadRecord.buttons.
@@ -3565,6 +3582,18 @@ def main(argv=None):
                     "        sly1_native_trace_poll_pad((u32)self, self->buttons, res, "
                     "*(u32*)&self->stickX, *(u32*)&self->stickY, "
                     "*(u32*)&self->stickMagnitude);\n" + poll_needle, 1)
+        elif rel.as_posix() == "main/placed_object.cpp":
+            # Opt-in trace of animation-driven pad routing holds. A lingering
+            # hold can intentionally disable normal player input during a
+            # scripted animation, so record the owning animation player and
+            # each acquire/release transition before diagnosing routing.
+            adapted = ('extern "C" void sly1_native_trace_animation_pad_select(u32,u32,u32,u32,u32);\n') + adapted
+            needle = "void SetAnimationPlayerPadSelect(AnimationPlayer* self, s32 v)\n{"
+            repl = (needle + "\n    sly1_native_trace_animation_pad_select((u32)self, (u32)self->anim, "
+                    "(u32)self->state24, (u32)v, (u32)__builtin_return_address(0));")
+            if adapted.count(needle) != 1:
+                raise RuntimeError("expected one SetAnimationPlayerPadSelect implementation")
+            adapted = adapted.replace(needle, repl, 1)
         elif rel.as_posix() == "main/curve_segment.cpp":
             # FindEarliestTimeWithinCurveLimits walks the PS2 EE's 8-byte vararg
             # slots by hand (__builtin_next_arg - 56, 8-byte steps). On native
@@ -3596,6 +3625,7 @@ def main(argv=None):
             needle = "void ControlPlayer(Player* self, PadRecord* pad, f32 dt)\n{"
             shim = (
                 "void ControlPlayer(Player* self, PadRecord* pad_in, f32 dt_in)\n{\n"
+                "    u32 native_control_caller = (u32)__builtin_return_address(0);\n"
                 "    u32 pad_bits = (u32)pad_in;\n"
                 "    u32 dt_bits = *(u32*)&dt_in;\n"
                 "    PadRecord* pad = pad_in;\n"
@@ -3609,12 +3639,13 @@ def main(argv=None):
             if adapted.count(needle) == 1:
                 adapted = adapted.replace(needle, shim, 1)
             # Opt-in entry trace: is ControlPlayer reached in the gameplay state?
-            adapted = ('extern "C" void sly1_native_trace_control_player(u32,u32,u32,u32,u32,u32);\n') + adapted
+            adapted = ('extern "C" void sly1_native_trace_control_player(u32,u32,u32,u32,u32,u32,u32);\n') + adapted
             entry = "        pad = (PadRecord*)dt_bits;\n    }"
             if adapted.count(entry) == 1:
                 adapted = adapted.replace(entry,
                     entry + "\n    sly1_native_trace_control_player((u32)self, (u32)pad, *(u32*)&dt, "
-                    "(u32)&g_padRecord, (u32)&g_blankPadRecord, (u32)g_padRouting);", 1)
+                    "(u32)&g_padRecord, (u32)&g_blankPadRecord, (u32)g_padRouting, "
+                    "native_control_caller);", 1)
             # Dump the pad's button word (bytes 2/3) seen by ControlPlayer.
             adapted = ('extern "C" void sly1_native_trace_player_pad_buttons(u32,u32,u32);\n') + adapted
             if adapted.count(entry) == 1:
