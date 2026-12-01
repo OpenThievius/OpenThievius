@@ -777,7 +777,7 @@ bool execute_vif_stream(const std::vector<uint8_t>& stream, size_t* direct_bytes
             std::memcpy(guest_address(kVu1Micro + static_cast<uint32_t>(immediate * 8u)),
                         stream.data() + cursor, immediate_bytes);
             break;
-        case 0x14: case 0x15: case 0x17: // MSCAL / MSCALF / MSCNT
+        case 0x14: case 0x15: case 0x17: { // MSCAL / MSCALF / MSCNT
             {
                 const uint32_t mscal_offset =
                     static_cast<uint32_t>(cursor - sizeof(uint32_t));
@@ -830,28 +830,84 @@ bool execute_vif_stream(const std::vector<uint8_t>& stream, size_t* direct_bytes
             if (trace->mscal_count < trace->mscal.size())
                 trace->mscal[trace->mscal_count++] = {command, immediate & 0xFFFFu};
 #if defined(OPENRAC_NATIVE_SLY_WORLD_RENDERER)
-            {
-            // These VU1 programs emit PS2-only particle and outline packets.
-            // The native OpenGL path draws Sly meshes directly, so skip those
-            // render-only passes and continue consuming the VIF stream.
-            const uint32_t native_render_only_index =
-                (immediate & 0xFFFFu) == 0x26Du ? 0u :
-                (immediate & 0xFFFFu) == 0x110u ? 1u : 2u;
-            if (command != 0x17u && native_render_only_index < 2u) {
-                static std::array<std::atomic<uint32_t>, 2> native_render_bypass_notice{};
-                if (native_render_bypass_notice[native_render_only_index].fetch_add(
+            // Read the uploaded microprogram for offline translation without
+            // executing it. This keeps reference capture on the zero-emulation
+            // path while exposing the exact retail instructions used by the
+            // selected MSCAL entry.
+            if (trace_vu1_mscal_entry(immediate & 0xFFFFu))
+                trace_vu1_program(immediate, trace);
+            if (const char* data_entry =
+                    std::getenv("OPENRAC_TRACE_VU1_DATA_ENTRY")) {
+                char* end = nullptr;
+                const unsigned long selected = std::strtoul(data_entry, &end, 0);
+                bool selected_submission = true;
+                if (const char* submission_setting =
+                        std::getenv("OPENRAC_TRACE_VU1_DATA_SUBMISSION")) {
+                    char* submission_end = nullptr;
+                    const unsigned long submission = std::strtoul(
+                        submission_setting, &submission_end, 0);
+                    selected_submission = submission_end != submission_setting &&
+                        *submission_end == '\0' && submission <= 0xFFFFFFFFul &&
+                        submission == trace->submission_id;
+                }
+                static std::atomic<uint32_t> data_snapshots{0};
+                const uint32_t snapshot = data_snapshots.load(std::memory_order_relaxed);
+                if (end != data_entry && *end == '\0' && selected <= 0xFFFFul &&
+                    selected == (immediate & 0xFFFFu) && selected_submission &&
+                    snapshot < 4u &&
+                    data_snapshots.fetch_add(1, std::memory_order_relaxed) < 4u) {
+                    const uint32_t top = load_mmio(kVif1Top) & 0x3FFu;
+                    const uint32_t tops = load_mmio(kVif1Tops) & 0x3FFu;
+                    const uint32_t itop = load_mmio(kVif1Itop) & 0x3FFu;
+                    openrac::log::info(
+                        "native VU1 data snapshot entry={:#x} submission={} TOP={} TOPS={} ITOP={} BASE={} OFFSET={} DBF={}",
+                        immediate & 0xFFFFu, trace->submission_id, top, tops, itop,
+                        load_mmio(kVif1Base) & 0x3FFu,
+                        load_mmio(kVif1Offset) & 0x3FFu,
+                        (load_mmio(kVif1Status) >> 7u) & 1u);
+                    for (uint32_t index = 0; index < 1024u; ++index) {
+                        const uint32_t qword = (top + index) & 0x3FFu;
+                        uint32_t words[4]{};
+                        std::memcpy(words, guest_address(kVu1Data + qword * 16u),
+                                    sizeof(words));
+                        openrac::log::info(
+                            "native VU1 data qword entry={:#x} index={} address={} words={:#010x},{:#010x},{:#010x},{:#010x}",
+                            immediate & 0xFFFFu, index, qword,
+                            words[0], words[1], words[2], words[3]);
+                    }
+                }
+            }
+            // The host-native renderer submits decompiled meshes directly from
+            // DrawModelPart. VIF state/unpack processing above remains needed
+            // by the game, but executing uploaded VU1 microcode is emulation;
+            // omit those rendering programs in the zero-emulation build.
+            // A separately compiled diagnostic build can opt in to the VU1
+            // interpreter to capture reference output while keeping the normal
+            // native launcher on the no-emulation path.
+            const char* vu1_diagnostic = std::getenv(
+                "OPENRAC_NATIVE_VU1_INTERPRETER_DIAGNOSTIC");
+            char* vu1_diagnostic_end = nullptr;
+            const unsigned long vu1_diagnostic_entry = vu1_diagnostic != nullptr
+                ? std::strtoul(vu1_diagnostic, &vu1_diagnostic_end, 0) : 0ul;
+            const bool execute_vu1_diagnostic = vu1_diagnostic != nullptr &&
+                vu1_diagnostic_end != vu1_diagnostic && *vu1_diagnostic_end == '\0' &&
+                vu1_diagnostic_entry <= 0xFFFFul &&
+                vu1_diagnostic_entry == (immediate & 0xFFFFu);
+            if (!execute_vu1_diagnostic) {
+                static std::atomic<uint32_t> native_render_bypass_notice{0};
+                if (native_render_bypass_notice.fetch_add(
                         1, std::memory_order_relaxed) < 16u) {
                     openrac::log::info(
-                        "native VIF1 bypassed VU1 {} pass submission={} offset={} entry={:#x}",
-                        native_render_only_index == 0u ? "outline" : "particle",
+                        "native VIF1 skipped VU1 rendering program submission={} offset={} entry={:#x}",
                         trace->submission_id, cursor - sizeof(uint32_t),
                         immediate & 0xFFFFu);
                 }
                 openrac_guest_vu1_set_trace_context(0xFFFFFFFFu, 0xFFFFFFFFu);
                 break;
             }
-            }
 #endif
+#if !defined(OPENRAC_NATIVE_SLY_WORLD_RENDERER) || \
+    defined(OPENRAC_NATIVE_VU1_DIAGNOSTIC)
             if (command != 0x17u) trace_vu1_program(immediate, trace);
             {
                 uint32_t vu_unsupported = 0;
@@ -905,6 +961,9 @@ bool execute_vif_stream(const std::vector<uint8_t>& stream, size_t* direct_bytes
                     return false;
                 }
                 openrac_guest_vu1_set_trace_context(0xFFFFFFFFu, 0xFFFFFFFFu);
+            }
+            break;
+#endif
             }
             break;
         case 0x00: case 0x05: case 0x06: case 0x07:

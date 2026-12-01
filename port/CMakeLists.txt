@@ -22,6 +22,8 @@ option(OPENRAC_NATIVE_MODEL_TRACE
     "Trace the active world draw lists and compiled model inputs in the direct host32 build" OFF)
 option(OPENRAC_NATIVE_SLY_WORLD_RENDERER
     "Draw native Sly world meshes in the direct host32 OpenGL pass" ON)
+option(OPENRAC_NATIVE_VU1_INTERPRETER_DIAGNOSTIC
+    "Enable the VU1 interpreter for reference captures in a diagnostic native build" OFF)
 option(OPENRAC_NATIVE_VU_NDC_RENDERER
     "Draw captured VU1 clip-space output in the default native client" OFF)
 option(OPENRAC_NATIVE_OSCILLATOR_TRACE
@@ -183,14 +185,13 @@ add_library(sly1_port_runtime STATIC
     runtime/gs_stream.cpp
     runtime/host_env.cpp
     runtime/kernel.cpp
+    sly1/native_alarm.cpp
     runtime/sif.cpp
     runtime/sly1_timer.cpp
-    sly1/native_alarm.cpp
     runtime/sly1_bootstrap.cpp
     runtime/sly1_format.cpp
     game/sly1-us/hand/native/sly1_native_worker.cpp
     runtime/vif1_dma.cpp
-    runtime/vu1_native.cpp
     runtime/sdl_renderer.cpp
     runtime/memory.cpp
     runtime/ps2float.cpp
@@ -202,10 +203,23 @@ add_library(sly1_port_runtime STATIC
     platform/window.cpp
     sly1/build_info.cpp)
 
+if(OPENRAC_NATIVE_SLY_WORLD_RENDERER AND
+   NOT OPENRAC_NATIVE_VU1_INTERPRETER_DIAGNOSTIC)
+    target_sources(sly1_port_runtime PRIVATE runtime/vu1_trace_disabled.cpp)
+else()
+    target_sources(sly1_port_runtime PRIVATE runtime/vu1_native.cpp)
+endif()
+if(OPENRAC_NATIVE_VU1_INTERPRETER_DIAGNOSTIC)
+    target_compile_definitions(sly1_port_runtime PRIVATE
+        OPENRAC_NATIVE_VU1_DIAGNOSTIC)
+endif()
+
 # Asset-free end-to-end check of the actual GIF decoder, OpenGL direct renderer,
 # and framebuffer readback. It uses SDL's offscreen driver and Mesa in CI.
 add_executable(port_renderer_e2e tests/renderer_e2e.cpp)
 target_link_libraries(port_renderer_e2e PRIVATE sly1_port_runtime)
+add_executable(port_native_alarm_e2e tests/native_alarm_e2e.cpp)
+target_link_libraries(port_native_alarm_e2e PRIVATE sly1_port_runtime)
 add_custom_command(
     OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/renderer_shaders.h ${CMAKE_CURRENT_BINARY_DIR}/renderer_shaders.cpp
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/embed_renderer_shaders.py
@@ -218,8 +232,6 @@ add_custom_command(
     VERBATIM)
 if(OPENRAC_NATIVE_VU_NDC_RENDERER)
     target_compile_definitions(sly1_port_runtime PRIVATE OPENRAC_VU_NDC_BY_DEFAULT)
-add_executable(port_native_alarm_e2e tests/native_alarm_e2e.cpp)
-target_link_libraries(port_native_alarm_e2e PRIVATE sly1_port_runtime)
 endif()
 if(OPENRAC_NATIVE_SLY_WORLD_RENDERER)
     target_compile_definitions(sly1_port_runtime PRIVATE OPENRAC_NATIVE_SLY_WORLD_RENDERER)
