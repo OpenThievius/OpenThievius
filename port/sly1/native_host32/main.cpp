@@ -528,6 +528,458 @@ extern "C" volatile u32 sly1_native_contact_object = 0;
 extern "C" volatile u32 sly1_native_contact_descriptor = 0;
 extern "C" volatile u32 sly1_native_contact_callback = 0;
 extern "C" volatile u32 sly1_native_contact_end = 0;
+extern "C" volatile u32 sly1_native_contact_object_id = 0;
+extern "C" volatile u32 sly1_native_contact_kind = 0;
+extern "C" volatile u32 sly1_native_contact_feature = 0;
+extern "C" volatile u32 sly1_native_contact_hook = 0;
+extern "C" volatile u32 sly1_native_contact_hook_vectors = 0;
+extern "C" volatile u32 sly1_native_contact_hook_faces = 0;
+extern "C" volatile u32 sly1_native_contact_mesh_vertices = 0;
+extern "C" volatile u32 sly1_native_contact_mesh_faces = 0;
+extern "C" volatile u32 sly1_native_contact_stage = 0;
+extern "C" volatile u32 sly1_native_contact_secondary_callback = 0;
+extern "C" volatile u32 sly1_native_state_graph_self = 0;
+extern "C" volatile u32 sly1_native_state_graph_stream = 0;
+extern "C" volatile u32 sly1_native_state_graph_stage = 0;
+extern "C" volatile u32 sly1_native_state_graph_stream_buffer = 0;
+extern "C" volatile u32 sly1_native_state_graph_stream_remaining = 0;
+extern "C" volatile u32 sly1_native_state_graph_stream_capacity = 0;
+extern "C" volatile u32 sly1_native_state_graph_stream_end = 0;
+extern "C" volatile u32 sly1_native_property_record_self = 0;
+extern "C" volatile u32 sly1_native_property_record_index = 0;
+extern "C" volatile u32 sly1_native_property_record_stream = 0;
+extern "C" volatile u32 sly1_native_property_record_descriptor = 0;
+extern "C" volatile u32 sly1_native_property_record_type = 0;
+extern "C" volatile u32 sly1_native_property_record_flags = 0;
+extern "C" volatile u32 sly1_native_property_record_offset = 0;
+extern "C" volatile u32 sly1_native_property_record_setter = 0;
+extern "C" volatile u32 sly1_native_property_record_target = 0;
+extern "C" volatile u32 sly1_native_property_record_vtable = 0;
+extern "C" volatile u32 sly1_native_property_record_method = 0;
+extern "C" volatile u32 sly1_native_property_record_value = 0;
+extern "C" volatile u32 sly1_native_property_record_object_id = 0;
+extern "C" volatile u32 sly1_native_property_record_class_id = 0;
+extern "C" volatile u32 sly1_native_property_record_spawn_record = 0;
+extern "C" volatile u32 sly1_native_mesh_span_self = 0;
+extern "C" volatile u32 sly1_native_mesh_span_other = 0;
+extern "C" volatile u32 sly1_native_mesh_span_tree = 0;
+extern "C" volatile u32 sly1_native_mesh_span_tree_count = 0;
+extern "C" volatile u32 sly1_native_mesh_span_initial_hash = 0;
+extern "C" volatile u32 sly1_native_mesh_span_current_hash = 0;
+extern "C" volatile u32 sly1_native_mesh_span_hash_found = 0;
+extern "C" volatile u32 sly1_native_mesh_span_vertices = 0;
+extern "C" volatile u32 sly1_native_mesh_span_edge = 0;
+extern "C" volatile u32 sly1_native_mesh_span_x = 0;
+extern "C" volatile u32 sly1_native_mesh_span_y = 0;
+extern "C" volatile u32 sly1_native_tree_span_node = 0;
+extern "C" volatile u32 sly1_native_tree_span_root = 0;
+extern "C" volatile u32 sly1_native_tree_span_stack_depth = 0;
+extern "C" volatile u32 sly1_native_tree_span_max_depth = 0;
+extern "C" volatile u32 sly1_native_tree_span_face = 0;
+extern "C" volatile u32 sly1_native_tree_span_stack = 0;
+extern "C" volatile u32 sly1_native_tree_span_back = 0;
+extern "C" volatile u32 sly1_native_tree_span_front = 0;
+extern "C" volatile u32 sly1_native_clone_tree_self = 0;
+extern "C" volatile u32 sly1_native_clone_tree_src = 0;
+extern "C" volatile u32 sly1_native_clone_tree_dst = 0;
+extern "C" volatile u32 sly1_native_clone_tree_count = 0;
+extern "C" volatile u32 sly1_native_clone_tree_faces = 0;
+extern "C" volatile u32 sly1_native_invalid_tree_index = 0;
+extern "C" volatile u32 sly1_native_invalid_tree_count = 0;
+extern "C" volatile u32 sly1_native_invalid_tree_face = 0;
+extern "C" volatile u32 sly1_native_invalid_tree_back = 0;
+extern "C" volatile u32 sly1_native_invalid_tree_front = 0;
+extern "C" volatile u32 sly1_native_contact_pool = 0;
+extern "C" volatile u32 sly1_native_contact_pool_base = 0;
+extern "C" volatile u32 sly1_native_contact_pool_initial_head = 0;
+extern "C" volatile u32 sly1_native_contact_pool_head = 0;
+extern "C" volatile u32 sly1_native_contact_pool_pops = 0;
+extern "C" volatile u32 sly1_native_contact_pool_pushes = 0;
+extern "C" volatile u32 sly1_native_contact_pool_outstanding = 0;
+extern "C" volatile u32 sly1_native_contact_pool_empty_pops = 0;
+extern "C" volatile u32 sly1_native_contact_create_count = 0;
+extern "C" volatile u32 sly1_native_contact_create_pool_count = 0;
+extern "C" volatile u32 sly1_native_contact_create_pool = 0;
+extern "C" volatile u32 sly1_native_contact_create_a0 = 0;
+extern "C" volatile u32 sly1_native_contact_create_id0 = 0;
+extern "C" volatile u32 sly1_native_contact_create_a1 = 0;
+extern "C" volatile u32 sly1_native_contact_create_id1 = 0;
+extern "C" volatile u32 sly1_native_contact_create_kind = 0;
+extern "C" volatile u32 sly1_native_contact_create_result = 0;
+extern "C" volatile u32 sly1_native_onoff_self = 0;
+extern "C" volatile u32 sly1_native_onoff_id = 0;
+extern "C" volatile u32 sly1_native_onoff_idx = 0;
+extern "C" volatile u32 sly1_native_onoff_curve = 0;
+extern "C" volatile u32 sly1_native_onoff_stage = 0;
+extern "C" volatile u32 sly1_native_state_walker_listener_node = 0;
+extern "C" volatile u32 sly1_native_state_walker_listener_fn = 0;
+extern "C" volatile u32 sly1_native_state_walker_listener_arg = 0;
+extern "C" volatile u32 sly1_native_state_walker_listener_kind = 0;
+extern "C" volatile u32 sly1_native_state_walker_listener_payload = 0;
+extern "C" volatile u32 sly1_native_world_queued_call_node = 0;
+extern "C" volatile u32 sly1_native_world_queued_call_fn = 0;
+extern "C" volatile u32 sly1_native_world_queued_call_arg = 0;
+extern "C" volatile u32 sly1_native_world_queued_call_k2 = 0;
+extern "C" volatile u32 sly1_native_world_queued_call_k3 = 0;
+extern "C" volatile u32 sly1_native_script_call_tag = 0;
+extern "C" volatile u32 sly1_native_script_call_fn = 0;
+extern "C" volatile u32 sly1_native_script_call_value = 0;
+extern "C" volatile u32 sly1_native_script_call_count = 0;
+extern "C" volatile u32 sly1_native_script_call_phase = 0;
+extern "C" volatile u32 sly1_native_script_event_stage = 0;
+extern "C" volatile u32 sly1_native_script_event_self = 0;
+extern "C" volatile u32 sly1_native_script_event_key = 0;
+extern "C" volatile u32 sly1_native_script_event_value = 0;
+extern "C" volatile u32 sly1_native_state_walker_create_stage = 0;
+extern "C" volatile u32 sly1_native_state_walker_create_self = 0;
+extern "C" volatile u32 sly1_native_state_walker_create_object = 0;
+extern "C" volatile u32 sly1_native_state_walker_create_entry = 0;
+extern "C" volatile u32 sly1_native_state_walker_create_flags = 0;
+extern "C" volatile u32 sly1_native_script_expression_depth = 0;
+extern "C" volatile u32 sly1_native_script_expression_max_depth = 0;
+extern "C" volatile u32 sly1_native_script_expression_node = 0;
+extern "C" volatile u32 sly1_native_script_expression_tag = 0;
+extern "C" volatile u32 sly1_native_script_expression_scope = 0;
+struct NativeScriptCallRecord { u32 tag; u32 fn; u32 value; u32 count; u32 phase; };
+static NativeScriptCallRecord g_native_script_calls[96]{};
+static volatile u32 g_native_script_call_sequence = 0;
+struct NativeContactPairCount { u32 id0; u32 id1; u32 kind; u32 count; };
+static NativeContactPairCount g_native_contact_pair_counts[512]{};
+static volatile u32 g_native_contact_pair_count = 0;
+extern "C" __attribute__((no_instrument_function)) void sly1_native_trace_contact_create(
+    u32 a0, u32 id0, u32 a1, u32 id1, u32 kind, u32 result, u32 pool) {
+    if (getenv("OPENRAC_TRACE_COLLISION_TREE") == nullptr) return;
+    __atomic_add_fetch(&sly1_native_contact_create_count, 1u, __ATOMIC_RELAXED);
+    if (pool == sly1_native_contact_pool) {
+        __atomic_add_fetch(&sly1_native_contact_create_pool_count, 1u, __ATOMIC_RELAXED);
+        sly1_native_contact_create_pool = pool;
+        u32 slot = 0;
+        for (; slot < g_native_contact_pair_count; ++slot) {
+            NativeContactPairCount& pair = g_native_contact_pair_counts[slot];
+            if (pair.id0 == id0 && pair.id1 == id1 && pair.kind == kind) {
+                ++pair.count;
+                break;
+            }
+        }
+        if (slot == g_native_contact_pair_count && slot < 512u) {
+            g_native_contact_pair_counts[slot] = { id0, id1, kind, 1u };
+            ++g_native_contact_pair_count;
+        }
+    }
+    sly1_native_contact_create_a0 = a0;
+    sly1_native_contact_create_id0 = id0;
+    sly1_native_contact_create_a1 = a1;
+    sly1_native_contact_create_id1 = id1;
+    sly1_native_contact_create_kind = kind;
+    sly1_native_contact_create_result = result;
+}
+extern "C" __attribute__((no_instrument_function)) void sly1_native_trace_onoff_curve(
+    u32 self, u32 id, u32 idx, u32 curve, u32 stage) {
+    if (getenv("OPENRAC_TRACE_COLLISION_TREE") == nullptr) return;
+    sly1_native_onoff_self = self;
+    sly1_native_onoff_id = id;
+    sly1_native_onoff_idx = idx;
+    sly1_native_onoff_curve = curve;
+    sly1_native_onoff_stage = stage;
+}
+extern "C" __attribute__((no_instrument_function)) void sly1_native_trace_state_walker_listener(
+    u32 node, u32 fn, u32 arg, u32 kind, u32 payload) {
+    if (getenv("OPENRAC_TRACE_COLLISION_TREE") == nullptr) return;
+    sly1_native_state_walker_listener_node = node;
+    sly1_native_state_walker_listener_fn = fn;
+    sly1_native_state_walker_listener_arg = arg;
+    sly1_native_state_walker_listener_kind = kind;
+    sly1_native_state_walker_listener_payload = payload;
+}
+
+extern "C" __attribute__((no_instrument_function)) void sly1_native_trace_state_graph_load(
+    u32 self, u32 stream, u32 stage) {
+    sly1_native_state_graph_self = self;
+    sly1_native_state_graph_stream = stream;
+    sly1_native_state_graph_stage = stage;
+    if (stream != 0) {
+        const volatile u32* words = reinterpret_cast<const volatile u32*>(stream);
+        sly1_native_state_graph_stream_buffer = words[6];
+        sly1_native_state_graph_stream_remaining = words[7];
+        sly1_native_state_graph_stream_capacity = words[8];
+        sly1_native_state_graph_stream_end = words[9];
+    } else {
+        sly1_native_state_graph_stream_buffer = 0;
+        sly1_native_state_graph_stream_remaining = 0;
+        sly1_native_state_graph_stream_capacity = 0;
+        sly1_native_state_graph_stream_end = 0;
+    }
+}
+
+extern "C" __attribute__((no_instrument_function)) void sly1_native_trace_property_record(
+    u32 self, u32 index, u32 stream, u32 descriptor) {
+    sly1_native_property_record_self = self;
+    sly1_native_property_record_index = index;
+    sly1_native_property_record_stream = stream;
+    sly1_native_property_record_value = 0xffffffffu;
+    if (stream != 0) {
+        const volatile u32* stream_words = reinterpret_cast<const volatile u32*>(stream);
+        const u32 buffer = stream_words[6];
+        if (buffer >= 0x01000000u && buffer < 0xF0000000u)
+            sly1_native_property_record_value = *reinterpret_cast<const volatile u16*>(buffer);
+    }
+    sly1_native_property_record_descriptor = descriptor;
+    if (index < 0x10000u && descriptor >= 0x01000000u && descriptor < 0x10000000u) {
+        const volatile u32* words = reinterpret_cast<const volatile u32*>(descriptor);
+        sly1_native_property_record_type = words[0];
+        sly1_native_property_record_flags = words[1];
+        sly1_native_property_record_offset = words[6];
+        sly1_native_property_record_setter = words[3];
+        sly1_native_property_record_target = words[7];
+        if (self >= 0x01000000u && self < 0x10000000u) {
+            const volatile u32* object_words = reinterpret_cast<const volatile u32*>(self);
+            const u32 vtable = *reinterpret_cast<const volatile u32*>(self);
+            sly1_native_property_record_object_id = object_words[2];
+            sly1_native_property_record_class_id = *reinterpret_cast<const volatile u32*>(vtable + 4);
+            sly1_native_property_record_spawn_record = object_words[0x90 / 4];
+            sly1_native_property_record_vtable = vtable;
+            if (vtable >= 0x01000000u && vtable < 0x10000000u && words[6] < 0x100000u)
+                sly1_native_property_record_method = *reinterpret_cast<const volatile u32*>(vtable + words[6]);
+            else
+                sly1_native_property_record_method = 0xffffffffu;
+        } else {
+            sly1_native_property_record_vtable = 0;
+            sly1_native_property_record_method = 0;
+            sly1_native_property_record_object_id = 0;
+            sly1_native_property_record_class_id = 0;
+            sly1_native_property_record_spawn_record = 0;
+        }
+    } else {
+        sly1_native_property_record_type = 0xffffffffu;
+        sly1_native_property_record_flags = 0xffffffffu;
+        sly1_native_property_record_offset = 0xffffffffu;
+        sly1_native_property_record_setter = 0xffffffffu;
+        sly1_native_property_record_target = 0xffffffffu;
+    }
+    if (getenv("OPENRAC_TRACE_STATE_PROPERTIES") != nullptr &&
+        sly1_native_property_record_class_id == 0x7Au) {
+        const u32 record = sly1_native_property_record_spawn_record;
+        const u32 uses = record >= 0x01000000u && record < 0x10000000u
+            ? *reinterpret_cast<const volatile u32*>(record) : 0xffffffffu;
+        std::fprintf(stderr,
+            "[native state property] object=%#x class=%#x property=%#x type=%#x flags=%#x offset=%#x value=%#x record=%#x uses=%#x\n",
+            sly1_native_property_record_object_id,
+            sly1_native_property_record_class_id,
+            index,
+            sly1_native_property_record_type,
+            sly1_native_property_record_flags,
+            sly1_native_property_record_offset,
+            sly1_native_property_record_value,
+            record,
+            uses);
+    }
+}
+extern "C" __attribute__((no_instrument_function)) void sly1_native_trace_world_queued_call(
+    u32 node, u32 fn, u32 arg, u32 k2, u32 k3) {
+    if (getenv("OPENRAC_TRACE_COLLISION_TREE") == nullptr) return;
+    sly1_native_world_queued_call_node = node;
+    sly1_native_world_queued_call_fn = fn;
+    sly1_native_world_queued_call_arg = arg;
+    sly1_native_world_queued_call_k2 = k2;
+    sly1_native_world_queued_call_k3 = k3;
+}
+extern "C" __attribute__((no_instrument_function)) void sly1_native_trace_script_call(
+    u32 tag, u32 fn, u32 value, u32 count) {
+    if (getenv("OPENRAC_TRACE_COLLISION_TREE") == nullptr) return;
+    sly1_native_script_call_tag = tag;
+    sly1_native_script_call_fn = fn;
+    sly1_native_script_call_value = value;
+    sly1_native_script_call_count = count;
+    sly1_native_script_call_phase = 1u;
+    const u32 sequence = g_native_script_call_sequence++;
+    g_native_script_calls[sequence % 96u] = { tag, fn, value, count, 1u };
+}
+extern "C" __attribute__((no_instrument_function)) void sly1_native_trace_script_call_phase(u32 phase) {
+    if (getenv("OPENRAC_TRACE_COLLISION_TREE") == nullptr) return;
+    sly1_native_script_call_phase = phase;
+    const u32 sequence = g_native_script_call_sequence;
+    if (sequence != 0) g_native_script_calls[(sequence - 1u) % 96u].phase = phase;
+}
+extern "C" __attribute__((no_instrument_function)) void sly1_native_trace_script_event_handler(
+    u32 stage, u32 self, u32 key, u32 value) {
+    if (getenv("OPENRAC_TRACE_COLLISION_TREE") == nullptr) return;
+    sly1_native_script_event_stage = stage;
+    sly1_native_script_event_self = self;
+    sly1_native_script_event_key = key;
+    sly1_native_script_event_value = value;
+}
+extern "C" __attribute__((no_instrument_function)) void sly1_native_trace_state_walker_create(
+    u32 stage, u32 self, u32 object, u32 entry, u32 flags) {
+    if (getenv("OPENRAC_TRACE_COLLISION_TREE") == nullptr) return;
+    sly1_native_state_walker_create_stage = stage;
+    sly1_native_state_walker_create_self = self;
+    sly1_native_state_walker_create_object = object;
+    sly1_native_state_walker_create_entry = entry;
+    sly1_native_state_walker_create_flags = flags;
+}
+extern "C" __attribute__((no_instrument_function)) void sly1_native_trace_script_expression(
+    u32 entering, u32 node, u32 tag, u32 scope) {
+    if (getenv("OPENRAC_TRACE_COLLISION_TREE") == nullptr) return;
+    if (entering) {
+        const u32 depth = ++sly1_native_script_expression_depth;
+        if (depth > sly1_native_script_expression_max_depth)
+            sly1_native_script_expression_max_depth = depth;
+    } else if (sly1_native_script_expression_depth != 0) {
+        --sly1_native_script_expression_depth;
+    }
+    sly1_native_script_expression_node = node;
+    sly1_native_script_expression_tag = tag;
+    sly1_native_script_expression_scope = scope;
+}
+extern "C" __attribute__((no_instrument_function)) void
+sly1_native_trace_null_property_getter(u32 base, u32 descriptor) {
+    if (getenv("OPENRAC_TRACE_NULL_PROPERTY_GETTER") == nullptr) return;
+    const u32 object_descriptor = base >= 0x00010000u && base < 0x02000000u
+        ? *(volatile u32*)base : 0u;
+    const u32 class_id = object_descriptor >= 0x00010000u &&
+                         object_descriptor < 0x10000000u
+        ? *(volatile u32*)(object_descriptor + 4u) : 0xFFFFFFFFu;
+    const volatile u32* property = descriptor >= 0x00010000u &&
+                                   descriptor < 0x02000000u
+        ? reinterpret_cast<const volatile u32*>(descriptor) : nullptr;
+    const u32 vtable = object_descriptor;
+    const u32 getter = property != nullptr ? property[3] : 0u;
+    const u32 slot = vtable >= 0x00010000u && vtable < 0x10000000u &&
+                     getter <= 0x1000u
+        ? *(volatile u32*)(vtable + getter) : 0xFFFFFFFFu;
+    std::fprintf(stderr,
+                 "[null property getter] base=%#010x object_desc=%#010x class=%u property=%#010x type=%u flags=%#x getter=%#x slot=%#010x expr=%#010x tag=%u scope=%#010x\n",
+                 base, object_descriptor, class_id, descriptor,
+                 property != nullptr ? property[0] : 0xFFFFFFFFu,
+                 property != nullptr ? property[1] : 0xFFFFFFFFu,
+                 getter, slot, sly1_native_script_expression_node,
+                 sly1_native_script_expression_tag,
+                 sly1_native_script_expression_scope);
+}
+extern "C" __attribute__((no_instrument_function)) void sly1_native_trace_contact_pool(
+    u32 pool, u32 item_or_base, u32 head, u32 mode) {
+    if (getenv("OPENRAC_TRACE_COLLISION_TREE") == nullptr) return;
+    if (mode == 0xE0u) {
+        sly1_native_contact_pool = pool;
+        sly1_native_contact_create_pool = pool;
+        sly1_native_contact_create_pool_count = 0;
+        g_native_contact_pair_count = 0;
+        sly1_native_contact_pool_base = item_or_base;
+        sly1_native_contact_pool_initial_head = head;
+        sly1_native_contact_pool_head = head;
+        sly1_native_contact_pool_pops = 0;
+        sly1_native_contact_pool_pushes = 0;
+        sly1_native_contact_pool_outstanding = 0;
+        sly1_native_contact_pool_empty_pops = 0;
+        return;
+    }
+    if (pool != sly1_native_contact_pool) return;
+    sly1_native_contact_pool_head = head;
+    if (mode == 0u) {
+        const u32 pops = __atomic_add_fetch(&sly1_native_contact_pool_pops, 1u, __ATOMIC_RELAXED);
+        if (item_or_base == 0u)
+            __atomic_add_fetch(&sly1_native_contact_pool_empty_pops, 1u, __ATOMIC_RELAXED);
+        else
+            __atomic_add_fetch(&sly1_native_contact_pool_outstanding, 1u, __ATOMIC_RELAXED);
+        if (item_or_base == 0u || pops % 64u == 0u)
+            std::fprintf(stderr,
+                "[native contact pool] pool=%#x pops=%u pushes=%u outstanding=%u empty=%u head=%#x\n",
+                pool, pops,
+                __atomic_load_n(&sly1_native_contact_pool_pushes, __ATOMIC_RELAXED),
+                __atomic_load_n(&sly1_native_contact_pool_outstanding, __ATOMIC_RELAXED),
+                __atomic_load_n(&sly1_native_contact_pool_empty_pops, __ATOMIC_RELAXED), head);
+    } else if (item_or_base != 0u) {
+        const u32 pushes = __atomic_add_fetch(&sly1_native_contact_pool_pushes, 1u, __ATOMIC_RELAXED);
+        const u32 outstanding = __atomic_sub_fetch(&sly1_native_contact_pool_outstanding, 1u, __ATOMIC_RELAXED);
+        if (pushes <= 4u || pushes % 64u == 0u)
+            std::fprintf(stderr,
+                "[native contact pool] pool=%#x pops=%u pushes=%u outstanding=%u head=%#x\n",
+                pool,
+                __atomic_load_n(&sly1_native_contact_pool_pops, __ATOMIC_RELAXED),
+                pushes, outstanding, head);
+    }
+}
+struct NativeFaceTreeHashRecord { u32 root; u32 count; u32 hash; };
+static NativeFaceTreeHashRecord g_native_face_tree_hashes[4096]{};
+static volatile u32 g_native_face_tree_hash_next = 0;
+static u32 native_face_tree_hash(u32 root, u32 count) {
+    if (root < 0x10000u || count > 0x20000u ||
+        (u64)root + (u64)count * 12u > 0x02000000ull) return 0;
+    const volatile u32* words = (const volatile u32*)root;
+    u32 hash = 2166136261u;
+    for (u32 i = 0; i < count * 3u; ++i) {
+        hash ^= words[i];
+        hash *= 16777619u;
+    }
+    return hash;
+}
+extern "C" __attribute__((no_instrument_function)) void sly1_native_snapshot_face_tree(
+    u32 root, u32 count) {
+    if (getenv("OPENRAC_TRACE_COLLISION_TREE") == nullptr) return;
+    const u32 hash = native_face_tree_hash(root, count);
+    const u32 slot = __atomic_fetch_add(&g_native_face_tree_hash_next, 1u, __ATOMIC_RELAXED) % 4096u;
+    g_native_face_tree_hashes[slot] = { root, count, hash };
+}
+extern "C" __attribute__((no_instrument_function)) void sly1_native_trace_face_tree_index(
+    u32 index, u32 count, u32 face, u32 back, u32 front) {
+    if (getenv("OPENRAC_TRACE_COLLISION_TREE") == nullptr) return;
+    if ((face >= count) || (back != 0xFFFFu && back >= count) ||
+        (front != 0xFFFFu && front >= count)) {
+        sly1_native_invalid_tree_index = index;
+        sly1_native_invalid_tree_count = count;
+        sly1_native_invalid_tree_face = face;
+        sly1_native_invalid_tree_back = back;
+        sly1_native_invalid_tree_front = front;
+    }
+}
+extern "C" __attribute__((no_instrument_function)) void sly1_native_trace_clone_tree(
+    u32 self, u32 src, u32 dst, u32 count, u32 faces) {
+    if (getenv("OPENRAC_TRACE_COLLISION_TREE") == nullptr) return;
+    sly1_native_clone_tree_self = self;
+    sly1_native_clone_tree_src = src;
+    sly1_native_clone_tree_dst = dst;
+    sly1_native_clone_tree_count = count;
+    sly1_native_clone_tree_faces = faces;
+}
+extern "C" __attribute__((no_instrument_function)) void sly1_native_trace_tree_span_node(
+    u32 root, u32 node, u32 face, u32 top, u32 back, u32 front, u32 stack) {
+    if (getenv("OPENRAC_TRACE_COLLISION_TREE") == nullptr) return;
+    sly1_native_tree_span_root = root;
+    sly1_native_tree_span_root = root;
+    sly1_native_tree_span_node = node;
+    sly1_native_tree_span_face = face;
+    sly1_native_tree_span_stack = top;
+    sly1_native_tree_span_back = back;
+    sly1_native_tree_span_front = front;
+    const u32 depth = top >= stack ? (top - stack) / 16u : 0xFFFFFFFFu;
+    sly1_native_tree_span_stack_depth = depth;
+    if (depth > sly1_native_tree_span_max_depth)
+        sly1_native_tree_span_max_depth = depth;
+}
+extern "C" __attribute__((no_instrument_function)) void sly1_native_trace_mesh_tree_span(
+    u32 self, u32 other, u32 tree, u32 tree_count, u32 vertices, u32 edge, u32 x, u32 y) {
+    if (getenv("OPENRAC_TRACE_COLLISION_TREE") == nullptr) return;
+    sly1_native_mesh_span_self = self;
+    sly1_native_mesh_span_other = other;
+    sly1_native_mesh_span_tree = tree;
+    sly1_native_mesh_span_tree_count = tree_count;
+    sly1_native_mesh_span_current_hash = native_face_tree_hash(tree, tree_count);
+    sly1_native_mesh_span_initial_hash = 0;
+    sly1_native_mesh_span_hash_found = 0;
+    const u32 used = __atomic_load_n(&g_native_face_tree_hash_next, __ATOMIC_RELAXED);
+    const u32 entries = used < 4096u ? used : 4096u;
+    for (u32 i = 0; i < entries; ++i) {
+        if (g_native_face_tree_hashes[i].root == tree &&
+            g_native_face_tree_hashes[i].count == tree_count) {
+            sly1_native_mesh_span_initial_hash = g_native_face_tree_hashes[i].hash;
+            sly1_native_mesh_span_hash_found = 1u;
+        }
+    }
+    sly1_native_mesh_span_vertices = vertices;
+    sly1_native_mesh_span_edge = edge;
+    sly1_native_mesh_span_x = x;
+    sly1_native_mesh_span_y = y;
+}
 extern "C" volatile u32 sly1_native_camera_target = 0;
 extern "C" volatile u32 sly1_native_camera_target_descriptor = 0;
 extern "C" volatile u32 sly1_native_camera_target_callback = 0;
@@ -686,6 +1138,148 @@ __attribute__((no_instrument_function)) void native_fault_trace(
         write_hex("native host32: contact descriptor ", (int)sly1_native_contact_descriptor);
         write_hex("native host32: contact callback ", (int)sly1_native_contact_callback);
         write_hex("native host32: contact end ", (int)sly1_native_contact_end);
+        write_hex("native host32: contact object id ", (int)sly1_native_contact_object_id);
+        write_hex("native host32: contact kind ", (int)sly1_native_contact_kind);
+        write_hex("native host32: contact feature ", (int)sly1_native_contact_feature);
+        write_hex("native host32: contact hook ", (int)sly1_native_contact_hook);
+        write_hex("native host32: contact hook vectors ", (int)sly1_native_contact_hook_vectors);
+        write_hex("native host32: contact hook faces ", (int)sly1_native_contact_hook_faces);
+        write_hex("native host32: contact mesh vertices ", (int)sly1_native_contact_mesh_vertices);
+        write_hex("native host32: contact mesh faces ", (int)sly1_native_contact_mesh_faces);
+        write_hex("native host32: contact stage ", (int)sly1_native_contact_stage);
+        write_hex("native host32: contact secondary callback ", (int)sly1_native_contact_secondary_callback);
+        write_hex("native host32: state graph self ", (int)sly1_native_state_graph_self);
+        write_hex("native host32: state graph stream ", (int)sly1_native_state_graph_stream);
+        write_hex("native host32: state graph stage ", (int)sly1_native_state_graph_stage);
+        write_hex("native host32: state graph buffer ", (int)sly1_native_state_graph_stream_buffer);
+        write_hex("native host32: state graph remaining ", (int)sly1_native_state_graph_stream_remaining);
+        write_hex("native host32: state graph capacity ", (int)sly1_native_state_graph_stream_capacity);
+        write_hex("native host32: state graph end ", (int)sly1_native_state_graph_stream_end);
+        write_hex("native host32: property record self ", (int)sly1_native_property_record_self);
+        write_hex("native host32: property record index ", (int)sly1_native_property_record_index);
+        write_hex("native host32: property record stream ", (int)sly1_native_property_record_stream);
+        write_hex("native host32: property record descriptor ", (int)sly1_native_property_record_descriptor);
+        write_hex("native host32: property record type ", (int)sly1_native_property_record_type);
+        write_hex("native host32: property record flags ", (int)sly1_native_property_record_flags);
+        write_hex("native host32: property record offset ", (int)sly1_native_property_record_offset);
+        write_hex("native host32: property record setter ", (int)sly1_native_property_record_setter);
+        write_hex("native host32: property record target ", (int)sly1_native_property_record_target);
+        write_hex("native host32: property record vtable ", (int)sly1_native_property_record_vtable);
+        write_hex("native host32: property record method ", (int)sly1_native_property_record_method);
+        write_hex("native host32: property record value ", (int)sly1_native_property_record_value);
+        write_hex("native host32: property record object id ", (int)sly1_native_property_record_object_id);
+        write_hex("native host32: property record class id ", (int)sly1_native_property_record_class_id);
+        write_hex("native host32: property record spawn record ", (int)sly1_native_property_record_spawn_record);
+        write_hex("native host32: mesh span self ", (int)sly1_native_mesh_span_self);
+        write_hex("native host32: mesh span other ", (int)sly1_native_mesh_span_other);
+        write_hex("native host32: mesh span tree ", (int)sly1_native_mesh_span_tree);
+        write_hex("native host32: mesh span tree count ", (int)sly1_native_mesh_span_tree_count);
+        write_hex("native host32: mesh span initial hash ", (int)sly1_native_mesh_span_initial_hash);
+        write_hex("native host32: mesh span current hash ", (int)sly1_native_mesh_span_current_hash);
+        write_hex("native host32: mesh span hash found ", (int)sly1_native_mesh_span_hash_found);
+        write_hex("native host32: mesh span vertices ", (int)sly1_native_mesh_span_vertices);
+        write_hex("native host32: mesh span edge ", (int)sly1_native_mesh_span_edge);
+        write_hex("native host32: mesh span x ", (int)sly1_native_mesh_span_x);
+        write_hex("native host32: mesh span y ", (int)sly1_native_mesh_span_y);
+        write_hex("native host32: tree span node ", (int)sly1_native_tree_span_node);
+        write_hex("native host32: tree span root ", (int)sly1_native_tree_span_root);
+        write_hex("native host32: tree span face ", (int)sly1_native_tree_span_face);
+        write_hex("native host32: tree span stack ", (int)sly1_native_tree_span_stack);
+        write_hex("native host32: tree span stack depth ", (int)sly1_native_tree_span_stack_depth);
+        write_hex("native host32: tree span max depth ", (int)sly1_native_tree_span_max_depth);
+        write_hex("native host32: tree span back ", (int)sly1_native_tree_span_back);
+        write_hex("native host32: tree span front ", (int)sly1_native_tree_span_front);
+        write_hex("native host32: clone tree self ", (int)sly1_native_clone_tree_self);
+        write_hex("native host32: clone tree src ", (int)sly1_native_clone_tree_src);
+        write_hex("native host32: clone tree dst ", (int)sly1_native_clone_tree_dst);
+        write_hex("native host32: clone tree count ", (int)sly1_native_clone_tree_count);
+        write_hex("native host32: clone tree faces ", (int)sly1_native_clone_tree_faces);
+        write_hex("native host32: invalid tree index ", (int)sly1_native_invalid_tree_index);
+        write_hex("native host32: invalid tree count ", (int)sly1_native_invalid_tree_count);
+        write_hex("native host32: invalid tree face ", (int)sly1_native_invalid_tree_face);
+        write_hex("native host32: invalid tree back ", (int)sly1_native_invalid_tree_back);
+        write_hex("native host32: invalid tree front ", (int)sly1_native_invalid_tree_front);
+        write_hex("native host32: contact pool ", (int)sly1_native_contact_pool);
+        write_hex("native host32: contact pool base ", (int)sly1_native_contact_pool_base);
+        write_hex("native host32: contact pool initial head ", (int)sly1_native_contact_pool_initial_head);
+        write_hex("native host32: contact pool head ", (int)sly1_native_contact_pool_head);
+        write_hex("native host32: contact pool pops ", (int)sly1_native_contact_pool_pops);
+        write_hex("native host32: contact pool pushes ", (int)sly1_native_contact_pool_pushes);
+        write_hex("native host32: contact pool outstanding ", (int)sly1_native_contact_pool_outstanding);
+        write_hex("native host32: contact pool empty pops ", (int)sly1_native_contact_pool_empty_pops);
+        write_hex("native host32: contact create count ", (int)sly1_native_contact_create_count);
+        write_hex("native host32: contact create pool count ", (int)sly1_native_contact_create_pool_count);
+        write_hex("native host32: contact create a0 ", (int)sly1_native_contact_create_a0);
+        write_hex("native host32: contact create id0 ", (int)sly1_native_contact_create_id0);
+        write_hex("native host32: contact create a1 ", (int)sly1_native_contact_create_a1);
+        write_hex("native host32: contact create id1 ", (int)sly1_native_contact_create_id1);
+        write_hex("native host32: contact create kind ", (int)sly1_native_contact_create_kind);
+        write_hex("native host32: contact create result ", (int)sly1_native_contact_create_result);
+        write_hex("native host32: onoff self ", (int)sly1_native_onoff_self);
+        write_hex("native host32: onoff id ", (int)sly1_native_onoff_id);
+        write_hex("native host32: onoff idx ", (int)sly1_native_onoff_idx);
+        write_hex("native host32: onoff curve ", (int)sly1_native_onoff_curve);
+        write_hex("native host32: onoff stage ", (int)sly1_native_onoff_stage);
+        write_hex("native host32: state walker listener node ", (int)sly1_native_state_walker_listener_node);
+        write_hex("native host32: state walker listener fn ", (int)sly1_native_state_walker_listener_fn);
+        write_hex("native host32: state walker listener arg ", (int)sly1_native_state_walker_listener_arg);
+        write_hex("native host32: state walker listener kind ", (int)sly1_native_state_walker_listener_kind);
+        write_hex("native host32: state walker listener payload ", (int)sly1_native_state_walker_listener_payload);
+        write_hex("native host32: world queued call node ", (int)sly1_native_world_queued_call_node);
+        write_hex("native host32: world queued call fn ", (int)sly1_native_world_queued_call_fn);
+        write_hex("native host32: world queued call arg ", (int)sly1_native_world_queued_call_arg);
+        write_hex("native host32: world queued call k2 ", (int)sly1_native_world_queued_call_k2);
+        write_hex("native host32: world queued call k3 ", (int)sly1_native_world_queued_call_k3);
+        write_hex("native host32: script call tag ", (int)sly1_native_script_call_tag);
+        write_hex("native host32: script call fn ", (int)sly1_native_script_call_fn);
+        write_hex("native host32: script call value ", (int)sly1_native_script_call_value);
+        write_hex("native host32: script call count ", (int)sly1_native_script_call_count);
+        write_hex("native host32: script call phase ", (int)sly1_native_script_call_phase);
+        write_hex("native host32: script event stage ", (int)sly1_native_script_event_stage);
+        write_hex("native host32: script event self ", (int)sly1_native_script_event_self);
+        write_hex("native host32: script event key ", (int)sly1_native_script_event_key);
+        write_hex("native host32: script event value ", (int)sly1_native_script_event_value);
+        write_hex("native host32: state walker create stage ", (int)sly1_native_state_walker_create_stage);
+        write_hex("native host32: state walker create self ", (int)sly1_native_state_walker_create_self);
+        write_hex("native host32: state walker create object ", (int)sly1_native_state_walker_create_object);
+        write_hex("native host32: state walker create entry ", (int)sly1_native_state_walker_create_entry);
+        write_hex("native host32: state walker create flags ", (int)sly1_native_state_walker_create_flags);
+        write_hex("native host32: script expression depth ", (int)sly1_native_script_expression_depth);
+        write_hex("native host32: script expression max depth ", (int)sly1_native_script_expression_max_depth);
+        write_hex("native host32: script expression node ", (int)sly1_native_script_expression_node);
+        write_hex("native host32: script expression tag ", (int)sly1_native_script_expression_tag);
+        write_hex("native host32: script expression scope ", (int)sly1_native_script_expression_scope);
+        const u32 script_call_end = g_native_script_call_sequence;
+        const u32 script_call_count = script_call_end < 32u ? script_call_end : 32u;
+        for (u32 i = script_call_count; i != 0; --i) {
+            const NativeScriptCallRecord& call = g_native_script_calls[(script_call_end - i) % 96u];
+            write_hex("native host32: recent script call tag ", (int)call.tag);
+            write_hex("native host32: recent script call fn ", (int)call.fn);
+            write_hex("native host32: recent script call value ", (int)call.value);
+            write_hex("native host32: recent script call count ", (int)call.count);
+            write_hex("native host32: recent script call phase ", (int)call.phase);
+        }
+        for (u32 rank = 0; rank < 12u; ++rank) {
+            u32 best = 0xFFFFFFFFu;
+            u32 best_count = 0;
+            for (u32 i = 0; i < g_native_contact_pair_count; ++i) {
+                const u32 count = g_native_contact_pair_counts[i].count;
+                bool already_printed = false;
+                for (u32 p = 0; p < rank; ++p) {
+                    // Counts are unique keys; the selected slot indices are retained below.
+                    if (g_native_contact_pair_counts[i].count == 0) already_printed = true;
+                }
+                if (!already_printed && count > best_count) {
+                    best = i;
+                    best_count = count;
+                }
+            }
+            if (best == 0xFFFFFFFFu) break;
+            NativeContactPairCount& pair = g_native_contact_pair_counts[best];
+            write_hex("native host32: contact pair ids ", (int)((pair.id0 << 16u) | (pair.id1 & 0xFFFFu)));
+            write_hex("native host32: contact pair kind/count ", (int)((pair.kind << 16u) | (pair.count & 0xFFFFu)));
+            pair.count = 0;
+        }
         write_hex("native host32: camera target ", (int)sly1_native_camera_target);
         write_hex("native host32: camera target descriptor ", (int)sly1_native_camera_target_descriptor);
         write_hex("native host32: camera target callback ", (int)sly1_native_camera_target_callback);
@@ -837,6 +1431,15 @@ __attribute__((no_instrument_function)) void native_fault_trace(
                 write_stack_value(offset, value);
             }
         }
+    }
+    if (std::getenv("OPENRAC_HOLD_ON_NATIVE_FAULT") != nullptr) {
+        const int pid = syscall1(20, 0);
+        write_hex("native host32: held fault pid ", pid);
+        for (;;) syscall1(158, 0);
+    }
+    if (std::getenv("OPENRAC_CORE_ON_NATIVE_FAULT") != nullptr) {
+        signal(signal_number, SIG_DFL);
+        return;
     }
     syscall1(252, 128 + signal_number);
 }
@@ -1239,7 +1842,12 @@ extern "C" void sly1_native_trace_model_part(u32 request_address, u32 world,
             source_trace_target = static_cast<u32>(parsed);
         }
     }
+    static u32 part_world = 0;
     static u32 part_count = 0;
+    if (part_world != world) {
+        part_world = world;
+        part_count = 0;
+    }
     const u32 trace_index = __atomic_fetch_add(&part_count, 1u, __ATOMIC_RELAXED);
     if ((!source_trace_enabled && trace_index >= (player_trace ? 128u : 32u)) ||
         (source_trace_enabled && trace_index >= 512u)) return;
@@ -3049,7 +3657,12 @@ extern "C" void sly1_native_trace_world_draw_lists(u32 world_address,
             &g_native_trace_target_world, __ATOMIC_RELAXED)))
         return;
 
+    static u32 sample_world = 0;
     static u32 sample_count = 0;
+    if (sample_world != world_address) {
+        sample_world = world_address;
+        sample_count = 0;
+    }
     const u32 index = __atomic_fetch_add(&sample_count, 1u, __ATOMIC_RELAXED);
     if (index < 8u || (index & 63u) == 0) {
         std::fprintf(stderr,
@@ -3063,7 +3676,7 @@ extern "C" void sly1_native_trace_world_draw_lists(u32 world_address,
     const char* names[2] = {"list60", "list78"};
     for (u32 list_index = 0; list_index < 2u; ++list_index) {
         u32 node_address = heads[list_index];
-        for (u32 node_index = 0; node_index < 6u && node_address != 0; ++node_index) {
+        for (u32 node_index = 0; node_index < 64u && node_address != 0; ++node_index) {
             const volatile u32* node = reinterpret_cast<const volatile u32*>(node_address);
             const u32 descriptor_address = node[0];
             const volatile u32* descriptor =
@@ -3073,10 +3686,19 @@ extern "C" void sly1_native_trace_world_draw_lists(u32 world_address,
             const u32 method25 = descriptor[0xA4u / 4u];
             const u32 method26 = descriptor[0xA8u / 4u];
             const u32 next = *reinterpret_cast<const volatile u32*>(node_address + offsets[list_index]);
+            const volatile float* position =
+                reinterpret_cast<const volatile float*>(node_address + 0x100u);
+            const u32 visibility = *reinterpret_cast<const volatile u32*>(node_address + 0x88u);
+            const u32 part_count = *reinterpret_cast<const volatile u32*>(node_address + 0x238u);
+            const u32 parts = *reinterpret_cast<const volatile u32*>(node_address + 0x23Cu);
+            const u64 flags = *reinterpret_cast<const volatile u64*>(node_address + 0x2C8u);
             std::fprintf(stderr,
-                         "[native world draw node] list=%s node=%u address=%#010x descriptor=%#010x class=%u id=%u world=%#010x draw40=%#010x m24=%#010x m25=%#010x m26=%#010x next=%#010x\n",
+                         "[native world draw node] list=%s node=%u address=%#010x descriptor=%#010x class=%u id=%u world=%#010x pos=%.1f,%.1f,%.1f visibility=%#x parts=%u@%#010x flags=%#llx draw40=%#010x m24=%#010x m25=%#010x m26=%#010x next=%#010x\n",
                          names[list_index], node_index, node_address,
                          descriptor_address, descriptor[1], node[2], node[5],
+                         (double)position[0], (double)position[1], (double)position[2],
+                         visibility, part_count, parts,
+                         static_cast<unsigned long long>(flags),
                          callback, method24, method25, method26, next);
             node_address = next;
         }
@@ -3094,7 +3716,12 @@ extern "C" void sly1_native_trace_deferred_requests(u32 world_address,
             &g_native_trace_target_world, __ATOMIC_RELAXED)))
         return;
 
+    static u32 sample_world = 0;
     static u32 sample_count = 0;
+    if (sample_world != world_address) {
+        sample_world = world_address;
+        sample_count = 0;
+    }
     const u32 sample = __atomic_fetch_add(&sample_count, 1u, __ATOMIC_RELAXED);
     if (!(sample < 4u || (sample & 63u) == 0)) return;
     std::fprintf(stderr,
@@ -3131,7 +3758,12 @@ extern "C" void sly1_native_trace_draw_object(u32 world_address,
         object_address == 0 || (!trace_all_worlds && world_address != __atomic_load_n(
             &g_native_trace_target_world, __ATOMIC_RELAXED)))
         return;
+    static u32 sample_world = 0;
     static u32 sample_count = 0;
+    if (sample_world != world_address) {
+        sample_world = world_address;
+        sample_count = 0;
+    }
     const u32 sample = __atomic_fetch_add(&sample_count, 1u, __ATOMIC_RELAXED);
     if (sample >= 16u) return;
     std::fprintf(stderr,
@@ -4202,6 +4834,19 @@ extern "C" u32 first_notifier_object() { return g_first_notifier; }
 extern "C" __attribute__((no_instrument_function)) void
 sly1_native_trace_create_typed_record(u32 index, u32 id, u32 world, u32 script_index) {
     if (getenv("OPENRAC_TRACE_CREATE_RECORD") == nullptr) return;
+    if (index == 4u) {
+        const u32 descriptor = id >= 0x00010000u && id < 0x02000000u
+            ? *(volatile u32*)id : 0u;
+        const u32 class_id = descriptor >= 0x00010000u && descriptor < 0x02000000u
+            ? *(volatile u32*)(descriptor + 4u) : 0xFFFFFFFFu;
+        const u32 object_id = id >= 0x00010000u && id < 0x02000000u
+            ? *(volatile u32*)(id + 8u) : 0xFFFFFFFFu;
+        write_hex("native host32: typed class4 object ", (int)id);
+        write_hex("native host32: typed class4 world ", (int)world);
+        write_hex("native host32: typed class4 descriptor ", (int)descriptor);
+        write_hex("native host32: typed class4 descriptor class ", (int)class_id);
+        write_hex("native host32: typed class4 object id ", (int)object_id);
+    }
     static volatile u32 notices = 0;
     const u32 n = __atomic_fetch_add(&notices, 1u, __ATOMIC_RELAXED);
     if (n < 4096u)
@@ -4625,7 +5270,11 @@ extern "C" void sly1_native_force_level_boot(u32 gameplay_ready) {
         const u32 entry = table + i * 0x2Cu;
         if (*(volatile u32*)(entry + 0x20u) != wanted) continue;
         write_hex("native host32: forcing level entry ", (int)i);
-        retail_queue_world_load((void*)D_00275AF0, (void*)entry, 0, 0, 0);
+        // Match RequestWorldLoadByMode's fresh-entry path: (-1, -1) asks the
+        // retail loader to activate the world's default switched collider.
+        // Zero arrival keys instead searched for a concrete (0, 0) arrival
+        // point and left the player falling outside the playable area.
+        retail_queue_world_load((void*)D_00275AF0, (void*)entry, -1, -1, 0);
         if (*(volatile u32*)D_00275AF0 != 0u)
             __atomic_store_n(&done, 1u, __ATOMIC_RELAXED);
         return;
@@ -4677,6 +5326,91 @@ sly1_native_trace_frame_stage(u32 stage) {
                              frame, (double)pos[0], (double)pos[1], (double)pos[2],
                              *(const volatile u32*)(cam + 0x21Cu),
                              (double)vp[0], (double)vp[1], (double)vp[2], (double)vp[3]);
+                const u32 player = D_00262E10;
+                if (player >= 0x00010000u && player < 0x02000000u) {
+                    const volatile float* player_pos =
+                        reinterpret_cast<const volatile float*>(player + 0x100u);
+                    std::fprintf(stderr,
+                                 "[cam-trace player] f=%u pos=%.1f,%.1f,%.1f world=%#x\n",
+                                 frame, (double)player_pos[0], (double)player_pos[1],
+                                 (double)player_pos[2],
+                                 *(const volatile u32*)(player + 0x14u));
+                }
+            }
+            extern u8 D_00275710[]; // g_currentWorld
+            const u32 world = *(volatile u32*)D_00275710;
+            static u32 last_world = 0;
+            if (world >= 0x00010000u && world < 0x02000000u &&
+                (world != last_world || (frame % 100u) == 0u)) {
+                last_world = world;
+                const u32 class4_head = *(volatile u32*)(world + 0x1894u);
+                const u32 draw_head = *(volatile u32*)(world + 0x60u);
+                const u32 root_head = *(volatile u32*)(world + 0x48u);
+                const u32 draw_step_head = *(volatile u32*)(world + 0x78u);
+                const u32 root_draw_head = *(volatile u32*)(world + 0x54u);
+                const u32 frame_step = class4_head >= 0x00010000u &&
+                    class4_head < 0x02000000u
+                    ? *(volatile u32*)(class4_head + 0x294u) : 0xFFFFFFFFu;
+                u32 in_root_list = 0u;
+                u32 root_node = root_head;
+                for (u32 i = 0; i < 8192u && root_node >= 0x00010000u &&
+                     root_node < 0x02000000u; ++i) {
+                    if (root_node == class4_head) {
+                        in_root_list = 1u;
+                        break;
+                    }
+                    root_node = *(volatile u32*)(root_node + 0x1Cu);
+                }
+                u32 in_draw_list = 0u;
+                u32 node = draw_head;
+                for (u32 i = 0; i < 2048u && node >= 0x00010000u &&
+                     node < 0x02000000u; ++i) {
+                    if (node == class4_head) {
+                        in_draw_list = 1u;
+                        break;
+                    }
+                    node = *(volatile u32*)(node + 0x40u);
+                }
+                const u32 class4_id = class4_head >= 0x00010000u &&
+                    class4_head < 0x02000000u
+                    ? *(volatile u32*)(class4_head + 8u) : 0xFFFFFFFFu;
+                const u32 class4_parts = class4_head >= 0x00010000u &&
+                    class4_head < 0x02000000u
+                    ? *(volatile u32*)(class4_head + 0x238u) : 0u;
+                const u32 class4_array = class4_head >= 0x00010000u &&
+                    class4_head < 0x02000000u
+                    ? *(volatile u32*)(class4_head + 0x23Cu) : 0u;
+                const u32 class4_parent = class4_head >= 0x00010000u &&
+                    class4_head < 0x02000000u
+                    ? *(volatile u32*)(class4_head + 0x18u) : 0xFFFFFFFFu;
+                const u64 class4_flags = class4_head >= 0x00010000u &&
+                    class4_head < 0x02000000u
+                    ? *(volatile u64*)(class4_head + 0x2C8u) : 0u;
+                const u32 class4_link40_next = class4_head >= 0x00010000u &&
+                    class4_head < 0x02000000u
+                    ? *(volatile u32*)(class4_head + 0x40u) : 0xFFFFFFFFu;
+                const u32 class4_link40_prev = class4_head >= 0x00010000u &&
+                    class4_head < 0x02000000u
+                    ? *(volatile u32*)(class4_head + 0x44u) : 0xFFFFFFFFu;
+                const u32 draw_offset = *(volatile u32*)(world + 0x68u);
+                u32 in_step_list = 0u;
+                u32 step_node = draw_step_head;
+                for (u32 i = 0; i < 8192u && step_node >= 0x00010000u &&
+                     step_node < 0x02000000u; ++i) {
+                    if (step_node == class4_head) {
+                        in_step_list = 1u;
+                        break;
+                    }
+                    step_node = *(volatile u32*)(step_node + 0x48u);
+                }
+                std::fprintf(stderr,
+                             "[world class4 trace] frame=%u world=%#010x class4=%#010x id=%u parent=%#010x flags=%#llx frame_step=%u parts=%u@%#010x root_list=%#010x contains_root=%u list54=%#010x list78=%#010x contains78=%u draw_list=%#010x draw_offset=%u contains_draw=%u link40=%#010x,%#010x\n",
+                             frame, world, class4_head, class4_id, class4_parent,
+                             (unsigned long long)class4_flags, frame_step,
+                             class4_parts, class4_array, root_head, in_root_list,
+                             root_draw_head, draw_step_head, in_step_list,
+                             draw_head, draw_offset, in_draw_list,
+                             class4_link40_next, class4_link40_prev);
             }
         }
         static u32 player_trace_done = 0;

@@ -121,6 +121,7 @@ std::shared_ptr<const std::vector<std::uint8_t>> g_ready_packets =
     std::make_shared<const std::vector<std::uint8_t>>();
 std::shared_ptr<const std::vector<NativeWorldMesh>> g_ready_world_meshes =
     std::make_shared<const std::vector<NativeWorldMesh>>();
+std::uint32_t g_ready_world_id = 0;
 std::size_t g_ready_world_mesh_replacements = 0;
 std::uint64_t g_ready_frame_serial = 0;
 struct NativeTextureTarget {
@@ -567,7 +568,8 @@ bool draw_movie_frame(int width, int height) {
 }
 
 void render_world_meshes(const std::vector<NativeWorldMesh>& meshes,
-                         bool target_pass = false) {
+                         bool target_pass = false,
+                         std::uint32_t world_id = 0) {
     using namespace openrac::gl;
     if (!g_world_shader || meshes.empty()) return;
     bool debug_source_filter = false;
@@ -1378,6 +1380,19 @@ void render_world_meshes(const std::vector<NativeWorldMesh>& meshes,
         if (trace_scene_coverage || trace_target_coverage) {
             static std::unordered_map<std::uint64_t, std::uint32_t>
                 traced_coverage_sources;
+            static std::uint32_t coverage_world = 0;
+            static bool coverage_sources_reset_at_start = false;
+            if (coverage_world != world_id) {
+                traced_coverage_sources.clear();
+                coverage_world = world_id;
+            }
+            if (trace_scene_coverage && !coverage_sources_reset_at_start &&
+                gl_coverage_sample > gl_coverage_start) {
+                // Allow a late trace window to report a newly loaded scene even
+                // when startup already filled the per-instance deduplication map.
+                traced_coverage_sources.clear();
+                coverage_sources_reset_at_start = true;
+            }
             const std::uint64_t draw_key = mesh.instance & ~0xFFull;
             const auto traced = traced_coverage_sources.find(draw_key);
             if (traced_coverage_sources.size() < 512u &&
@@ -1461,7 +1476,8 @@ void render_world_meshes(const std::vector<NativeWorldMesh>& meshes,
                     }
                 }
                 std::fprintf(stderr,
-                             "[native sly GL coverage] target=%u request=%#010x instance=%#llx source=%#010x vertices=%zu strip_triangles=%zu visible_triangles=%zu ndc_area=%g bbox=",
+                             "[native sly GL coverage] sample=%u target=%u request=%#010x instance=%#llx source=%#010x vertices=%zu strip_triangles=%zu visible_triangles=%zu ndc_area=%g bbox=",
+                             gl_coverage_sample,
                              mesh.render_target ? 1u : 0u,
                              mesh.request,
                              static_cast<unsigned long long>(mesh.instance),
@@ -3166,11 +3182,13 @@ extern "C" void openrac_native_window_present(void) {
     std::shared_ptr<const std::vector<std::uint8_t>> ready_packets;
     std::shared_ptr<const std::vector<NativeWorldMesh>> ready_world_meshes;
     std::size_t world_mesh_replacements = 0;
+    std::uint32_t ready_world_id = 0;
     std::uint64_t ready_frame_serial = 0;
     {
         std::scoped_lock lock(g_render_frame_mutex);
         ready_packets = g_ready_packets;
         ready_world_meshes = g_ready_world_meshes;
+        ready_world_id = g_ready_world_id;
         world_mesh_replacements = g_ready_world_mesh_replacements;
         ready_frame_serial = g_ready_frame_serial;
     }
@@ -3296,7 +3314,7 @@ extern "C" void openrac_native_window_present(void) {
             openrac::gl::glDepthMask(openrac::gl::GL_TRUE);
             g_clear_color(0, 0, 0, 0);
             g_clear(0x00004100u);
-            render_world_meshes(meshes, true);
+            render_world_meshes(meshes, true, ready_world_id);
             if (g_direct) {
                 g_direct->import_offscreen_layer(tbp, target.framebuffer->id(),
                                                  target_width, target_height);
@@ -3345,7 +3363,7 @@ extern "C" void openrac_native_window_present(void) {
     // (a pass here would be covered by the backdrop blit). Keep an opt-in early
     // pass for diagnosing that interaction.
     if (std::getenv("OPENRAC_SLY_GL_EARLY") != nullptr)
-        render_world_meshes(world_meshes);
+        render_world_meshes(world_meshes, false, ready_world_id);
     const bool dump_world_frame = !world_meshes.empty() &&
         std::getenv("OPENRAC_DUMP_NATIVE_WORLD_FRAME") != nullptr;
     static unsigned world_frame_dump = 0;
@@ -3394,7 +3412,7 @@ extern "C" void openrac_native_window_present(void) {
             // The backdrop wrote depth for its full-screen quads; clear depth so
             // the textured world meshes drawn on top are not all rejected.
             openrac::gl::glClear(openrac::gl::GL_DEPTH_BUFFER_BIT);
-            render_world_meshes(world_meshes);
+            render_world_meshes(world_meshes, false, ready_world_id);
             static bool native_depth_mask_dumped = false;
             if (!native_depth_mask_dumped &&
                 std::getenv("OPENRAC_DUMP_NATIVE_DEPTH_MASK") != nullptr) {
@@ -3738,6 +3756,7 @@ extern "C" void openrac_native_window_frame_complete(void) {
         std::scoped_lock lock(g_render_frame_mutex);
         g_ready_packets = std::move(completed_packets);
         g_ready_world_meshes = std::move(completed_meshes);
+        g_ready_world_id = completed_world;
         g_ready_world_mesh_replacements = completed_replacements;
         g_ready_frame_serial = ++completed_frame_serial;
         if (std::getenv("OPENRAC_TRACE_NATIVE_FRAME_SNAPSHOT") != nullptr &&
@@ -3783,6 +3802,7 @@ extern "C" void openrac_native_window_destroy(void) {
         std::scoped_lock lock(g_render_frame_mutex);
         g_ready_packets.reset();
         g_ready_world_meshes.reset();
+        g_ready_world_id = 0;
         g_ready_world_mesh_replacements = 0;
         g_ready_frame_serial = 0;
     }

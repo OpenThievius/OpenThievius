@@ -1704,6 +1704,16 @@ def trace_contact_notification_callback(text, label):
         'extern volatile unsigned int sly1_native_contact_descriptor;\n'
         'extern volatile unsigned int sly1_native_contact_callback;\n'
         'extern volatile unsigned int sly1_native_contact_end;\n'
+        'extern volatile unsigned int sly1_native_contact_object_id;\n'
+        'extern volatile unsigned int sly1_native_contact_kind;\n'
+        'extern volatile unsigned int sly1_native_contact_feature;\n'
+        'extern volatile unsigned int sly1_native_contact_hook;\n'
+        'extern volatile unsigned int sly1_native_contact_hook_vectors;\n'
+        'extern volatile unsigned int sly1_native_contact_hook_faces;\n'
+        'extern volatile unsigned int sly1_native_contact_mesh_vertices;\n'
+        'extern volatile unsigned int sly1_native_contact_mesh_faces;\n'
+        'extern volatile unsigned int sly1_native_contact_stage;\n'
+        'extern volatile unsigned int sly1_native_contact_secondary_callback;\n'
         '}\n\n')
     text = declarations + text
     old = re.compile(
@@ -1717,13 +1727,437 @@ def trace_contact_notification_callback(text, label):
     indent = matches[0].group(1)
     callback_type = re.search(r"Collider\*, (\w+\*), s32", matches[0].group(0)).group(1)
     new = (
+        f"{indent}sly1_native_contact_stage = 1u;\n"
+        f"{indent}sly1_native_contact_object = (unsigned int)c->end[e].part;\n"
+        f"{indent}sly1_native_contact_object_id = (unsigned int)c->end[e].part->id;\n"
         f"{indent}sly1_native_contact_object = (unsigned int)c->end[e].part;\n"
         f"{indent}sly1_native_contact_descriptor = (unsigned int)c->end[e].part->desc03();\n"
         f"{indent}sly1_native_contact_callback = (unsigned int)c->end[e].part->desc03()->m3B;\n"
         f"{indent}sly1_native_contact_end = (unsigned int)e;\n"
+        f"{indent}sly1_native_contact_object_id = (unsigned int)c->end[e].part->id;\n"
+        f"{indent}sly1_native_contact_kind = (unsigned int)c->kind;\n"
+        f"{indent}sly1_native_contact_feature = (unsigned int)(e == 0 ? c->featureEnd0 : c->featureEnd1);\n"
+        f"{indent}sly1_native_contact_hook = (unsigned int)c->end[e].part->hook;\n"
+        f"{indent}sly1_native_contact_hook_vectors = (c->end[e].part->hook != 0 && (unsigned int)c->end[e].part->hook >= 0x10000u && (unsigned int)c->end[e].part->hook < 0x02000000u) ? *(unsigned int*)c->end[e].part->hook : 0u;\n"
+        f"{indent}sly1_native_contact_hook_faces = (c->end[e].part->hook != 0 && (unsigned int)c->end[e].part->hook >= 0x10000u && (unsigned int)c->end[e].part->hook < 0x02000000u) ? *((unsigned int*)c->end[e].part->hook + 2) : 0u;\n"
+        f"{indent}sly1_native_contact_mesh_vertices = (unsigned int)c->end[e].part->meshCopy.verts;\n"
+        f"{indent}sly1_native_contact_mesh_faces = (unsigned int)c->end[e].part->meshCopy.faces;\n"
+        f"{indent}sly1_native_contact_stage = 3u;\n"
         f"{indent}((void (*)(Collider*, {callback_type}, s32))"
-        "c->end[e].part->desc03()->m3B)(c->end[e].part, c, e);")
-    return text[:matches[0].start()] + new + text[matches[0].end():]
+        "c->end[e].part->desc03()->m3B)(c->end[e].part, c, e);\n"
+        f"{indent}sly1_native_contact_stage = 4u;")
+    text = text[:matches[0].start()] + new + text[matches[0].end():]
+    text = text.replace(
+        "                ComputeObjectMotionInFrame(c->end[e].part, 0, &c->end[e].point, &c->end[e].v30, 0, 0, 0);",
+        "                sly1_native_contact_stage = 1u;\n"
+        "                sly1_native_contact_object = (unsigned int)c->end[e].part;\n"
+        "                sly1_native_contact_object_id = (unsigned int)c->end[e].part->id;\n"
+        "                ComputeObjectMotionInFrame(c->end[e].part, 0, &c->end[e].point, &c->end[e].v30, 0, 0, 0);\n"
+        "                sly1_native_contact_stage = 2u;", 1)
+    find_handler = "            Collider* obj = FindHandlerForSlot(c->end[e].part, 0x104);"
+    if text.count(find_handler) != 1:
+        raise RuntimeError("expected secondary contact handler lookup")
+    text = text.replace(find_handler,
+        "            sly1_native_contact_stage = 5u;\n" + find_handler, 1)
+    secondary_call = "                    fn(obj, c, e);"
+    if text.count(secondary_call) != 1:
+        raise RuntimeError("expected secondary contact callback")
+    text = text.replace(secondary_call,
+        "                    sly1_native_contact_secondary_callback = (unsigned int)fn;\n"
+        "                    sly1_native_contact_object = (unsigned int)obj;\n"
+        "                    sly1_native_contact_object_id = (unsigned int)obj->id;\n"
+        "                    sly1_native_contact_stage = 6u;\n" + secondary_call +
+        "\n                    sly1_native_contact_stage = 7u;", 1)
+    relative_velocity = "        Vu0::Q(c->relativeVelocity) = Vu0::Sub(Vu0::Q(c->end[0].v30), Vu0::Q(c->end[1].v30));"
+    if text.count(relative_velocity) != 1:
+        raise RuntimeError("expected contact relative-velocity calculation")
+    text = text.replace(relative_velocity,
+        "        sly1_native_contact_stage = 8u;\n" + relative_velocity +
+        "\n        sly1_native_contact_stage = 9u;", 1)
+    return text
+
+
+def trace_mesh_tree_span_call(text, label):
+    """Record inputs to the failing mesh/tree span traversal when opted in."""
+    if label != "main/collider_contact.cpp":
+        return text
+    declaration = 'extern "C" void sly1_native_trace_mesh_tree_span(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int);\n'
+    text = declaration + text
+    target = "                total += CollectTreeNodeSpans((TreeNode03*)self->tree.nodes, (Vec4*)(verts + e->x * 16), (Vec4*)(verts + e->y * 16), 0, cap - total, (ColliderSpan*)&out[total]);"
+    replacement = (
+        "                sly1_native_trace_mesh_tree_span((unsigned int)self, (unsigned int)other, "
+        "(unsigned int)self->tree.nodes, (unsigned int)self->tree.count, (unsigned int)verts, (unsigned int)e, "
+        "(unsigned int)e->x, (unsigned int)e->y);\n" + target)
+    if text.count(target) != 1:
+        raise RuntimeError("expected mesh/tree span call")
+    return text.replace(target, replacement, 1)
+
+
+def trace_tree_span_walk(text, label):
+    """Capture the exact tree node and plane reached by the span walker."""
+    if label != "main/zone_collider.cpp":
+        return text
+    declaration = 'extern "C" void sly1_native_trace_tree_span_node(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int);\n'
+    text = declaration + text
+    target = "        TreeNode03* n = cur.node;\n        TreeFace* f = (TreeFace*)n->face;"
+    replacement = (
+        "        TreeNode03* n = cur.node;\n"
+        "        sly1_native_trace_tree_span_node((unsigned int)root, (unsigned int)n, (unsigned int)n->face, (unsigned int)top, (unsigned int)n->back, (unsigned int)n->front, (unsigned int)stack);\n"
+        "        TreeFace* f = (TreeFace*)n->face;")
+    if text.count(target) != 1:
+        raise RuntimeError("expected tree span node read")
+    return text.replace(target, replacement, 1)
+
+
+def trace_clone_tree_nodes(text, label):
+    """Record source and destination trees while a collider tree is relocated."""
+    if label != "main/zone_collider.cpp":
+        return text
+    declaration = 'extern "C" void sly1_native_trace_clone_tree(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int);\n'
+    text = declaration + text
+    target = "    dst->nodes = (TreeNode03*)AllocateFrontMemory(src->count * 12);"
+    replacement = (
+        "    dst->nodes = (TreeNode03*)AllocateFrontMemory(src->count * 12);\n"
+        "    sly1_native_trace_clone_tree((unsigned int)self, (unsigned int)src->nodes, (unsigned int)dst->nodes, (unsigned int)src->count, (unsigned int)base->faces);")
+    if text.count(target) != 1:
+        raise RuntimeError("expected collider tree clone allocation")
+    return text.replace(target, replacement, 1)
+
+
+def trace_face_tree_indices(text, label):
+    """Report invalid indices decoded from a retail face-tree resource."""
+    if label != "main/buffered_stream.cpp":
+        return text
+    declaration = 'extern "C" void sly1_native_trace_face_tree_index(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int);\n'
+    text = declaration + text
+    target = "        s32 z = ReadBufferedU16(self);\n        if ((z & 0xFFFF) != 0xFFFF) {"
+    replacement = (
+        "        s32 z = ReadBufferedU16(self);\n"
+        "        sly1_native_trace_face_tree_index((unsigned int)i, (unsigned int)out->count, (unsigned int)v, (unsigned int)w, (unsigned int)z);\n"
+        "        if ((z & 0xFFFF) != 0xFFFF) {")
+    if text.count(target) != 1:
+        raise RuntimeError("expected face-tree index reader")
+    return text.replace(target, replacement, 1)
+
+
+def trace_face_tree_snapshot(text, label):
+    """Snapshot decoded face-tree nodes to detect later memory corruption."""
+    if label != "main/buffered_stream.cpp":
+        return text
+    declaration = 'extern "C" void sly1_native_snapshot_face_tree(unsigned int, unsigned int);\n'
+    text = declaration + text
+    target = "        if ((z & 0xFFFF) != 0xFFFF) {\n            e->front = out->nodes + z;\n        }\n    }\n}"
+    replacement = (
+        "        if ((z & 0xFFFF) != 0xFFFF) {\n            e->front = out->nodes + z;\n        }\n"
+        "    }\n"
+        "    sly1_native_snapshot_face_tree((unsigned int)out->nodes, (unsigned int)out->count);\n"
+        "}")
+    if text.count(target) != 1:
+        raise RuntimeError("expected completed face-tree reader")
+    return text.replace(target, replacement, 1)
+
+
+def trace_contact_pool(text, label):
+    """Track initialization, allocations, and returns for the world contact pool."""
+    if label != "main/state_walker.cpp":
+        return text
+    declaration = 'extern "C" void sly1_native_trace_contact_pool(unsigned int, unsigned int, unsigned int, unsigned int);\n'
+    text = declaration + text
+    build_target = "    *(u32*)cur = 0;\n}"
+    build_replacement = "    *(u32*)cur = 0;\n    sly1_native_trace_contact_pool((unsigned int)s, (unsigned int)s->base, (unsigned int)s->head, (unsigned int)s->size);\n}"
+    if text.count(build_target) != 1:
+        raise RuntimeError("expected free-list build tail")
+    text = text.replace(build_target, build_replacement, 1)
+    pop_target = "    return n;\n}\n\nvoid* TakePoolSlot"
+    pop_replacement = "    sly1_native_trace_contact_pool((unsigned int)pool, (unsigned int)n, (unsigned int)pool->head, 0u);\n    return n;\n}\n\nvoid* TakePoolSlot"
+    if text.count(pop_target) != 1:
+        raise RuntimeError("expected free-list pop tail")
+    text = text.replace(pop_target, pop_replacement, 1)
+    push_target = "        list->head = item;\n    }\n}"
+    push_replacement = "        list->head = item;\n        sly1_native_trace_contact_pool((unsigned int)list, (unsigned int)item, (unsigned int)list->head, 1u);\n    }\n}"
+    if text.count(push_target) != 1:
+        raise RuntimeError("expected free-list push tail")
+    return text.replace(push_target, push_replacement, 1)
+
+
+def trace_contact_creation(text, label):
+    """Record collider pairs that consume the world contact pool."""
+    if label != "main/collider_contact.cpp":
+        return text
+    declaration = 'extern "C" void sly1_native_trace_contact_create(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int);\n'
+    text = declaration + text
+    target = "    c = (PooledContact*)PopZeroedFreeSlot(&((BaseObject*)a0)->world->pool1AFC);"
+    replacement = (
+        target + "\n"
+        "    sly1_native_trace_contact_create((unsigned int)a0, (unsigned int)((BaseObject*)a0)->id, "
+        "(unsigned int)a1, (unsigned int)(a1 != 0 ? ((BaseObject*)a1)->id : 0), (unsigned int)a4, (unsigned int)c, "
+        "(unsigned int)&((BaseObject*)a0)->world->pool1AFC);")
+    if text.count(target) != 1:
+        raise RuntimeError("expected pooled contact allocation")
+    return text.replace(target, replacement, 1)
+
+
+def trace_onoff_curve_pointer(text, label):
+    """Record on/off camera curve ownership from load through use."""
+    if label != "main/on_off_object.cpp":
+        return text
+    declaration = 'extern "C" void sly1_native_trace_onoff_curve(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int);\n'
+    text = declaration + text
+    load = "    s32 idx = ReadBufferedS8((BufferedStream*)a1);"
+    load_repl = load + "\n    sly1_native_trace_onoff_curve((unsigned int)self, (unsigned int)self->id, (unsigned int)idx, (unsigned int)self->obj, 1u);"
+    if text.count(load) != 1:
+        raise RuntimeError("expected on/off curve index read")
+    text = text.replace(load, load_repl, 1)
+    assigned = "    self->i414 = (self->obj != 0) ? 7 : 5;"
+    assigned_repl = "    sly1_native_trace_onoff_curve((unsigned int)self, (unsigned int)self->id, (unsigned int)idx, (unsigned int)self->obj, 2u);\n" + assigned
+    if text.count(assigned) != 1:
+        raise RuntimeError("expected on/off curve load completion")
+    text = text.replace(assigned, assigned_repl, 1)
+    target = "    if (self->obj != 0) {\n        OnOffShapeFn fn = (OnOffShapeFn)((PathCurve*)self->obj)->vt->m02;"
+    repl = "    sly1_native_trace_onoff_curve((unsigned int)self, (unsigned int)self->id, 0xFFFFFFFFu, (unsigned int)self->obj, 3u);\n" + target
+    if text.count(target) != 1:
+        raise RuntimeError("expected on/off curve camera use")
+    return text.replace(target, repl, 1)
+
+
+def normalize_onoff_curve_call_abi(text, label):
+    """Use the native C++ PathCurve argument order for on/off callbacks."""
+    if label != "main/on_off_object.cpp":
+        return text
+    old_typedef = "typedef void (*OnOffShapeFn)(f32 angle, OnOffCurve* obj, Vec4* out, Vec4* dir);"
+    new_typedef = "typedef void (*OnOffShapeFn)(PathCurve* obj, f32 angle, Vec4* out, Vec4* dir);"
+    if text.count(old_typedef) != 1:
+        raise RuntimeError("expected on/off curve callback typedef")
+    text = text.replace(old_typedef, new_typedef, 1)
+    old_call = "fn(self->angle3A0, self->obj, &b, dir);"
+    new_call = "fn((PathCurve*)self->obj, self->angle3A0, &b, dir);"
+    if text.count(old_call) != 1:
+        raise RuntimeError("expected on/off curve frame callback")
+    text = text.replace(old_call, new_call, 1)
+    old_call = "fn(a, self->obj, &t, &dir);"
+    new_call = "fn((PathCurve*)self->obj, a, &t, &dir);"
+    if text.count(old_call) != 1:
+        raise RuntimeError("expected on/off curve orbit callback")
+    text = text.replace(old_call, new_call, 1)
+    old_typedef = "typedef void (*Fn)(f32, OnOffCurve*, Vec4*, s32, s32, s32, s32, f32*);"
+    new_typedef = "typedef void (*Fn)(OnOffCurve*, f32, Vec4*, s32, s32, s32, s32, f32*);"
+    if text.count(old_typedef) != 1:
+        raise RuntimeError("expected on/off camera heading callback typedef")
+    text = text.replace(old_typedef, new_typedef, 1)
+    old_call = "fn(object->angle3A0, object->obj, &here, 0, 0, 0, 0, &object->angle3A0);"
+    new_call = "fn(object->obj, object->angle3A0, &here, 0, 0, 0, 0, &object->angle3A0);"
+    if text.count(old_call) != 1:
+        raise RuntimeError("expected on/off camera heading callback")
+    return text.replace(old_call, new_call, 1)
+
+
+def trace_state_walker_listener(text, label):
+    """Record the listener function and record before a state-walker callback."""
+    if label != "main/state_walker.cpp":
+        return text
+    declaration = 'extern "C" void sly1_native_trace_state_walker_listener(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int);\n'
+    text = declaration + text
+    target = "            link = link->next;\n            fn(obj, a, b);"
+    replacement = (
+        "            sly1_native_trace_state_walker_listener((unsigned int)link, (unsigned int)fn, "
+        "(unsigned int)obj, (unsigned int)a, (unsigned int)b);\n"
+        "            link = link->next;\n            fn(obj, a, b);")
+    if text.count(target) != 1:
+        raise RuntimeError("expected state-walker listener invocation")
+    return text.replace(target, replacement, 1)
+
+
+def trace_state_graph_load(text, label):
+    """Keep the active state-graph stream visible in a native fault report."""
+    if label != "main/state_walker.cpp":
+        return text
+    declaration = 'extern "C" void sly1_native_trace_state_graph_load(unsigned int, unsigned int, unsigned int);\n'
+    text = declaration + text
+    start = "void LoadStateGraph(StateGraph* self, BufferedStream* s)\n{"
+    if text.count(start) != 1:
+        raise RuntimeError("expected state-graph loader")
+    text = text.replace(start, start + "\n    sly1_native_trace_state_graph_load((unsigned int)self, (unsigned int)s, 1u);", 1)
+    target = "    self->edgeCount = ReadBufferedU8(s);"
+    if text.count(target) != 1:
+        raise RuntimeError("expected state-graph edge count read")
+    text = text.replace(target,
+        "    sly1_native_trace_state_graph_load((unsigned int)self, (unsigned int)s, 2u);\n" + target, 1)
+    target = "        e->anim = (Animation*)ReadBufferedS8(s);"
+    if text.count(target) != 1:
+        raise RuntimeError("expected state-graph edge animation read")
+    text = text.replace(target,
+        "        sly1_native_trace_state_graph_load((unsigned int)self, (unsigned int)s, 3u);\n" + target, 1)
+    target = "    ReadPropertyRecords(self, s);"
+    if text.count(target) != 1:
+        raise RuntimeError("expected state-graph property read")
+    return text.replace(target,
+        "    sly1_native_trace_state_graph_load((unsigned int)self, (unsigned int)s, 4u);\n" + target, 1)
+
+
+def expand_native_contact_pool(text, label):
+    """Give the native host a larger contact scratch pool for dense scenes."""
+    if label != "main/world.cpp":
+        return text
+    target = "InitSlotPool(&self->pool1AFC, 0xE0, 0x100);"
+    replacement = "InitSlotPool(&self->pool1AFC, 0xE0, 0x200);"
+    if text.count(target) != 1:
+        raise RuntimeError("expected world contact-pool initialization")
+    return text.replace(target, replacement, 1)
+
+
+def trace_property_record(text, label):
+    """Record the last property descriptor read before a loader fault."""
+    if label != "main/pose_source.cpp":
+        return text
+    declaration = 'extern "C" void sly1_native_trace_property_record(unsigned int, unsigned int, unsigned int, unsigned int);\n'
+    text = declaration + text
+    target = "        ApplyPropertyRecord(self, (PropertyDescriptor*)(g_objectPropertyDescriptors + (r << 5)), (BufferedStream*)obj);"
+    replacement = (
+        "        sly1_native_trace_property_record((unsigned int)self, (unsigned int)r, (unsigned int)obj, "
+        "(unsigned int)(g_objectPropertyDescriptors + (r << 5)));\n"
+        + target)
+    if text.count(target) != 1:
+        raise RuntimeError("expected property-record application")
+    return text.replace(target, replacement, 1)
+
+
+def trace_world_queued_call(text, label):
+    """Record each world's queued function immediately before dispatch."""
+    if label != "main/world.cpp":
+        return text
+    declaration = 'extern "C" void sly1_native_trace_world_queued_call(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int);\n'
+    text = declaration + text
+    target = "        node->fn(node->arg, node->k2, node->k3);"
+    replacement = (
+        "        sly1_native_trace_world_queued_call((unsigned int)node, (unsigned int)node->fn, "
+        "(unsigned int)node->arg, (unsigned int)node->k2, (unsigned int)node->k3);\n" + target)
+    if text.count(target) != 1:
+        raise RuntimeError("expected world queued-call dispatch")
+    return text.replace(target, replacement, 1)
+
+
+def trace_script_call_dispatch(text, label):
+    """Record the script callable value before the dispatcher invokes it."""
+    if label != "main/script_machine.cpp":
+        return text
+    declaration = 'extern "C" void sly1_native_trace_script_call(unsigned int, unsigned int, unsigned int, unsigned int);\n'
+    text = declaration + text
+    target = "    switch (a.tag) {\n    case 0x1D:\n        ent->fn(&t, count, arr, scope);"
+    replacement = (
+        "    sly1_native_trace_script_call((unsigned int)a.tag, "
+        "(unsigned int)(a.tag == 0x1D ? ent->fn : (a.tag == 0x21 ? (void*)host->fn : (void*)d)), "
+        "(unsigned int)(a.tag == 0x1D ? a.i : (a.tag == 0x21 ? (unsigned int)host->self : (unsigned int)d)), "
+        "(unsigned int)(a.tag == 0x1D ? a.i : (a.tag == 0x21 ? host->count : n)));\n"
+        "    switch (a.tag) {\n    case 0x1D:\n        ent->fn(&t, count, arr, scope);")
+    if text.count(target) != 1:
+        raise RuntimeError("expected script call dispatcher switch")
+    text = text.replace(target, replacement, 1)
+    declaration = 'extern "C" void sly1_native_trace_script_call_phase(unsigned int);\n'
+    text = declaration + text
+    target = "    CopyConstructScriptValue(ret, &b);\n    p = arr + 32;"
+    replacement = "    sly1_native_trace_script_call_phase(2u);\n" + target
+    if text.count(target) != 1:
+        raise RuntimeError("expected script call result copy")
+    text = text.replace(target, replacement, 1)
+    target = "    DestroyScriptValue(&b, 2);\n    DestroyScriptValue(&a, 2);\n    return ret;"
+    replacement = "    DestroyScriptValue(&b, 2);\n    DestroyScriptValue(&a, 2);\n    sly1_native_trace_script_call_phase(3u);\n    return ret;"
+    if text.count(target) != 1:
+        raise RuntimeError("expected script call cleanup tail")
+    return text.replace(target, replacement, 1)
+
+
+def trace_script_expression_depth(text, label):
+    """Track interpreter recursion depth to distinguish runaway script recursion."""
+    if label != "main/script_machine.cpp":
+        return text
+    declaration = 'extern "C" void sly1_native_trace_script_expression(unsigned int, unsigned int, unsigned int, unsigned int);\n'
+    text = declaration + text
+    start = "ScriptValue* EvalScriptExpression(ScriptValue* ret, R11B008Node* expr, ScriptScope* scope)\n{"
+    replacement = start + "\n    sly1_native_trace_script_expression(1u, (unsigned int)expr, (unsigned int)expr->tag, (unsigned int)scope);"
+    if text.count(start) != 1:
+        raise RuntimeError("expected script expression definition")
+    text = text.replace(start, replacement, 1)
+    target = "    DestroyScriptValue(&t, 2);\n    return ret;\n}\n\n// Makes parent the scope's only enclosing scope."
+    replacement = "    DestroyScriptValue(&t, 2);\n    sly1_native_trace_script_expression(0u, (unsigned int)expr, (unsigned int)expr->tag, (unsigned int)scope);\n    return ret;\n}\n\n// Makes parent the scope's only enclosing scope."
+    if text.count(target) != 1:
+        raise RuntimeError("expected script expression return")
+    return text.replace(target, replacement, 1)
+
+
+def trace_null_property_getter(text, label):
+    """Report incomplete property vtable slots before they fault through null."""
+    if label != "main/object_properties.cpp":
+        return text
+    declaration = 'extern "C" void sly1_native_trace_null_property_getter(unsigned int, unsigned int);\n'
+    text = declaration + text
+    start = "ScriptValue* ReadPropertyValue(ScriptValue* out, void* base, PropertyDescriptor* d)\n{"
+    end = "\n}\n\n// Converts value as a property of the builder's type"
+    begin = text.find(start)
+    finish = text.find(end, begin)
+    if begin < 0 or finish < 0:
+        raise RuntimeError("expected ReadPropertyValue for null getter trace")
+    body = text[begin:finish]
+    body, replacements = re.subn(
+        r"\bfn\(p, ",
+        "if (fn == 0) sly1_native_trace_null_property_getter((unsigned int)base, (unsigned int)d);\n        fn(p, ",
+        body,
+    )
+    if replacements == 0:
+        raise RuntimeError("expected property getter calls to instrument")
+    return text[:begin] + body + text[finish:]
+
+
+def normalize_path_curve_float_callback_abi(text, label):
+    """Pass EE $f12 curve times explicitly through native i386 callbacks."""
+    if label != "main/path_curve.cpp":
+        return text
+    replacements = [
+        ("typedef void (*CurveSamplePointFn)(PathCurve* self, Vec4* out, s32 flag);",
+         "typedef void (*CurveSamplePointFn)(PathCurve* self, f32 t, Vec4* out, s32 flag);"),
+        ("typedef void (*SplineSlot11Fn)(SplinePathCurve* self, Vec4* a1, f32 t, void* a2, void* a3, void* a4, f32* a5, f32* a6);",
+         "typedef void (*SplineSlot11Fn)(SplinePathCurve* self, Vec4* a1, void* a2, void* a3, void* a4, f32* a5, f32* a6, f32 t);"),
+        ("f32 MeasureSplinePathDistance(NearestTimeQuery* self)",
+         "f32 MeasureSplinePathDistance(NearestTimeQuery* self, f32 t)"),
+        ("f32 MeasurePathCurveDistance(NearestTimeQuery* self)",
+         "f32 MeasurePathCurveDistance(NearestTimeQuery* self, f32 t)"),
+        ("((CurveSamplePointFn)self->curve->vt->m01)(self->curve, &p, 0);",
+         "((CurveSamplePointFn)self->curve->vt->m01)(self->curve, t, &p, 0);"),
+        ("((void (*)(PathCurve*, Vec4*, Vec4*, f32))fn)(self, a3, a4, out.time);",
+         "((CurveSampleAtFn)fn)(self, out.time, a3, a4);"),
+        ("((void (*)(PathCurve*, void*, void*, f32))fn)(self, a3, a4, out.time);",
+         "((CurveSampleAtFn)fn)(self, out.time, a3, a4);"),
+        ("fn(self, a1, t, a2, a3, a4, a5, a6);",
+         "fn(self, a1, a2, a3, a4, a5, a6, t);"),
+    ]
+    for old, new in replacements:
+        count = text.count(old)
+        if count == 0:
+            if new in text:
+                continue
+            raise RuntimeError("expected path-curve float callback ABI site: " + old[:80])
+        text = text.replace(old, new, count)
+    return text
+
+
+def trace_state_walker_create(text, label):
+    """Record CreateStateWalker progress and inputs for nested script events."""
+    if label != "main/state_walker.cpp":
+        return text
+    declaration = 'extern "C" void sly1_native_trace_state_walker_create(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int);\n'
+    text = declaration + text
+    markers = [
+        ("    StateWalker* obj = (StateWalker*)PopZeroedFreeSlot(&self->world->pool1B88);", 1),
+        ("    StartNextStateWalkerEdge(obj);", 2),
+        ("    TriggerScriptEvent(self, 0x11, 1, (void*)&pp);", 3),
+        ("    return obj;", 4),
+    ]
+    for needle, stage in markers:
+        if text.count(needle) != 1:
+            raise RuntimeError("expected state walker creation trace point")
+        text = text.replace(needle,
+            "    sly1_native_trace_state_walker_create(" + str(stage) +
+            "u, (unsigned int)self, (unsigned int)a1, (unsigned int)a2, (unsigned int)a3);\n" + needle, 1)
+    return text
 
 
 def trace_camera_target_callback(text, label):
@@ -2844,6 +3278,13 @@ def main(argv=None):
         staged_header.parent.mkdir(parents=True, exist_ok=True)
         if header.suffix in {".h", ".hpp"}:
             header_text = header.read_text(encoding="utf-8")
+            if header.relative_to(include).as_posix() == "functions/path_curve.h":
+                header_text = header_text.replace(
+                    "f32 MeasureSplinePathDistance(NearestTimeQuery* self);",
+                    "f32 MeasureSplinePathDistance(NearestTimeQuery* self, f32 t);")
+                header_text = header_text.replace(
+                    "f32 MeasurePathCurveDistance(NearestTimeQuery* self);",
+                    "f32 MeasurePathCurveDistance(NearestTimeQuery* self, f32 t);")
             staged_header.write_text(normalize_gif_register_writer_abi(header_text),
                                      encoding="utf-8")
         else:
@@ -3001,6 +3442,25 @@ def main(argv=None):
         adapted = forward_ground_contact_arguments(adapted, rel.as_posix())
         adapted = forward_player_slide_contact_index(adapted, rel.as_posix())
         adapted = trace_contact_notification_callback(adapted, rel.as_posix())
+        adapted = trace_contact_creation(adapted, rel.as_posix())
+        adapted = trace_onoff_curve_pointer(adapted, rel.as_posix())
+        adapted = normalize_onoff_curve_call_abi(adapted, rel.as_posix())
+        adapted = trace_state_walker_listener(adapted, rel.as_posix())
+        adapted = trace_state_graph_load(adapted, rel.as_posix())
+        adapted = trace_property_record(adapted, rel.as_posix())
+        adapted = expand_native_contact_pool(adapted, rel.as_posix())
+        adapted = trace_world_queued_call(adapted, rel.as_posix())
+        adapted = trace_script_call_dispatch(adapted, rel.as_posix())
+        adapted = trace_script_expression_depth(adapted, rel.as_posix())
+        adapted = trace_null_property_getter(adapted, rel.as_posix())
+        adapted = normalize_path_curve_float_callback_abi(adapted, rel.as_posix())
+        adapted = trace_state_walker_create(adapted, rel.as_posix())
+        adapted = trace_mesh_tree_span_call(adapted, rel.as_posix())
+        adapted = trace_tree_span_walk(adapted, rel.as_posix())
+        adapted = trace_clone_tree_nodes(adapted, rel.as_posix())
+        adapted = trace_face_tree_indices(adapted, rel.as_posix())
+        adapted = trace_face_tree_snapshot(adapted, rel.as_posix())
+        adapted = trace_contact_pool(adapted, rel.as_posix())
         adapted = trace_camera_target_callback(adapted, rel.as_posix())
         adapted = forward_switched_pose_arguments(
             adapted, rel.as_posix(), legacy_ramp_abi)
@@ -3031,6 +3491,7 @@ def main(argv=None):
                 "func_001F6A20": ("sly1_native_start_thread", "int id, void* argument", "id, argument"),
                 "func_001F6A50": ("sly1_native_set_thread_priority", "int id, int priority", "id, priority"),
                 "func_001F6A90": ("sly1_native_get_thread_id", "void", ""),
+                "func_001F69E0": ("openrac_native_schedule_alarm", "unsigned int ticks, void (*handler)(int, unsigned short, int), int argument", "ticks, handler, argument"),
                 "func_001F6B20": ("sly1_native_create_semaphore", "const void* parameters", "parameters"),
                 "func_001F6B30": ("sly1_native_delete_semaphore", "int id", "id"),
                 "func_001F6B40": ("sly1_native_signal_semaphore", "int id", "id"),
@@ -3446,7 +3907,6 @@ def main(argv=None):
             new = ("void EvaluateVectorKeyPositionCurve(VectorKeyPositionCurve* self, "
                    "PlacedObject* other, f32 key, f32 scale, s32 mode, "
                    "void* outValue, void* outSlope)\n{\n"
-                "func_001F69E0": ("openrac_native_schedule_alarm", "unsigned int ticks, void (*handler)(int, unsigned short, int), int argument", "ticks, handler, argument"),
                    "    EvaluateVectorKeyCurve(self->count, (s32)self->keys, mode, "
                    "(s32)outValue, (s32)outSlope, key, scale);")
             current = ("void EvaluateVectorKeyPositionCurve(VectorKeyPositionCurve* self, "
@@ -3601,6 +4061,18 @@ def main(argv=None):
             else:
                 raise RuntimeError("expected InitStepSequence base-init call")
         elif rel.as_posix() == "main/script_machine.cpp":
+            # The retail EE uses a hidden result pointer in a0 for RetValue,
+            # matching the explicit-result call below. Host i386 GCC uses a
+            # different aggregate-return ABI; call EvalScriptAnd with its
+            # actual signature and copy its value through normal C++ rules.
+            old_and_dispatch = (
+                "case 8: ((ScriptValue* (*)(ScriptValue*, R11B008Node*, ScriptScope*))"
+                "EvalScriptAnd)(&u, expr, scope); goto tail;")
+            new_and_dispatch = "case 8: u = EvalScriptAnd(expr, scope); goto tail;"
+            if adapted.count(old_and_dispatch) == 1:
+                adapted = adapted.replace(old_and_dispatch, new_and_dispatch, 1)
+            elif adapted.count(new_and_dispatch) != 1:
+                raise RuntimeError("expected EvalScriptAnd ABI adaptation site")
             # EE GCC 2.95 emits the intended reverse destruction loop when the
             # pointer walks from a neighboring local into arr. Modern GCC
             # treats comparing pointers from separate objects as undefined
@@ -3658,6 +4130,8 @@ def main(argv=None):
             # graph has a script scope / handler for them.
             adapted = ('extern "C" void sly1_native_trace_graph_event('
                        'u32, u32, u32);\n') + adapted
+            adapted = ('extern "C" void sly1_native_trace_script_event_handler('
+                       'u32, u32, u32, u32);\n') + adapted
             handler_needle = "void RunScriptEventHandler(BaseObject* self, s32 key, R11B008Node* list)\n{"
             handler_trace = handler_needle + """
     if (self != 0 && self->desc != 0 &&
@@ -3667,6 +4141,20 @@ def main(argv=None):
 """
             if adapted.count(handler_needle) == 1:
                 adapted = adapted.replace(handler_needle, handler_trace, 1)
+                # Keep the last completed phase and key pointers for native crash
+                # reports. This pinpoints script-scope lifetime corruption.
+                for needle, stage, trace_args in [
+                    ("    InitScriptValue(&q2);", 1, "(u32)self, (u32)key, (u32)list"),
+                    ("    if (LookupScriptVariable((ScriptScope*)self->scriptScope, key, 1, &q0) == 0) {", 2, "(u32)self, (u32)key, (u32)list"),
+                    ("    ScriptMethod* rec = (ScriptMethod*)q0.p;", 3, "(u32)self, (u32)key, (u32)q0.p"),
+                    ("    ScriptScope* slot = NewScriptScope();", 4, "(u32)self, (u32)key, (u32)q0.p"),
+                    ("    EvalScriptBody(&q3, (R11B008Node*)rec->body, slot);", 5, "(u32)self, (u32)key, (u32)slot"),
+                    ("    DestroyScriptValue(&q0, 2);\n}", 6, "(u32)self, (u32)key, (u32)slot"),
+                ]:
+                    if adapted.count(needle) != 1:
+                        raise RuntimeError("expected script handler trace point: " + needle[:50])
+                    adapted = adapted.replace(needle,
+                        "    sly1_native_trace_script_event_handler(" + str(stage) + "u, " + trace_args + ");\n" + needle, 1)
             # The reworked matching source now owns both helpers. Its second
             # overload calls the first with output pointers last, while the
             # implementation at 0x00183F40 takes them first. Preserve the
@@ -5955,9 +6443,7 @@ static void sly1_host_CombineChildPoseRotations(ChildPoseSource* self, f32 t, Ma
                 loop,
                 loop + "\n        sly1_native_force_level_boot("
                 "(unsigned int)(g_currentWorld != 0 && "
-                "((sly1_native_menu_page_and_state() >> 8) & 0xFFu) == 3u && "
-                "g_elementStack.state == 3 && "
-                "g_elementStack.count == 1 && g_elementStack.resumeState == -1));",
+                "((sly1_native_menu_page_and_state() >> 8) & 0xFFu) == 3u));",
                 1)
             frame_end = "        g_frameCount++;"
             paced_frame_end = frame_end + "\n        sly1_native_host32_wait_frame();"
@@ -6004,6 +6490,22 @@ static void sly1_host_CombineChildPoseRotations(ChildPoseSource* self, f32 t, Ma
             if adapted.count(needle) == 1:
                 adapted = adapted.replace(needle, replacement, 1)
         if rel.as_posix() == "main/main_loop.cpp":
+            # The native level-entry test can enter gameplay before any
+            # switched collider becomes active. ResolveAimTarget then returns
+            # null; retain the owner's current aim rotation until a target is
+            # available instead of passing null into ComputeObjectFrameAtTime.
+            aim_target_call = (
+                "    ComputeObjectFrameAtTime((PlacedObject*)(ResolveAimTarget(self)), "
+                "0, dt, &pos, &m, 0, 0);"
+            )
+            aim_target_guard = (
+                "    PlacedObject* aimTarget = (PlacedObject*)ResolveAimTarget(self);\n"
+                "    if (aimTarget == 0) { *rot = owner->rot; return; }\n"
+                "    ComputeObjectFrameAtTime(aimTarget, 0, dt, &pos, &m, 0, 0);"
+            )
+            if adapted.count(aim_target_call) != 1:
+                raise RuntimeError("expected one GetAimRotation target frame call")
+            adapted = adapted.replace(aim_target_call, aim_target_guard, 1)
             # Publishing a completed guest frame is required by the native
             # OpenGL renderer even when every optional trace is disabled.
             # Keep this port integration separate from the trace-stage hooks.
@@ -6017,8 +6519,71 @@ static void sly1_host_CombineChildPoseRotations(ChildPoseSource* self, f32 t, Ma
             )
             adapted = ('extern "C" void openrac_native_window_frame_complete();\n' +
                        adapted)
+        if rel.as_posix() == "main/turning_collider.cpp":
+            # GetTurningColliderPose allows the matrix output to be omitted
+            # when the caller only needs its angular velocity. Preserve that
+            # optional-output contract in the host-native translation.
+            pose_matrix = (
+                "    BuildAxisAngleMatrix(&g_unitZVector, angle, (Mat3*)matrix);"
+            )
+            if adapted.count(pose_matrix) != 1:
+                raise RuntimeError("expected one optional turning-collider matrix output")
+            adapted = adapted.replace(
+                pose_matrix,
+                "    if (matrix != 0) BuildAxisAngleMatrix(&g_unitZVector, angle, (Mat3*)matrix);",
+                1,
+            )
+        if rel.as_posix() == "main/player.cpp":
+            # TargetHit outputs can point into a packed game frame record.
+            # EE stores tolerated that layout; the host's vector assignment
+            # otherwise becomes an aligned MOVAPS and faults on 4-byte alignment.
+            hit_copies = list(re.finditer(r"(?m)^(?P<indent>[ \t]*)\*out = hit;$", adapted))
+            if len(hit_copies) != 3:
+                raise RuntimeError("expected three TargetHit output copies")
+            for match in reversed(hit_copies):
+                adapted = (adapted[:match.start()] + match.group("indent") +
+                           "__builtin_memcpy((void*)out, (const void*)&hit, sizeof(hit));" +
+                           adapted[match.end():])
+            for name in ("TargetHit", "TargetArcFrame", "TargetArcSource"):
+                declaration = "struct " + name + " {"
+                if adapted.count(declaration) != 1:
+                    raise RuntimeError("expected one " + name + " declaration")
+                adapted = adapted.replace(
+                    declaration,
+                    "struct __attribute__((aligned(16))) " + name + " {",
+                    1,
+                )
+            arc_frame_local = "    TargetArcFrame fr;"
+            if adapted.count(arc_frame_local) != 1:
+                raise RuntimeError("expected one LaunchPlayerAtTarget arc frame")
+            adapted = adapted.replace(
+                arc_frame_local,
+                "    TargetArcFrame fr __attribute__((aligned(16)));",
+                1,
+            )
+            unaligned_arc_read = "        p = src->v10;"
+            if adapted.count(unaligned_arc_read) != 1:
+                raise RuntimeError("expected one unaligned TargetArcSource vector read")
+            adapted = adapted.replace(
+                unaligned_arc_read,
+                "        __builtin_memcpy((void*)&p, (const u8*)src + 0x10, sizeof(p));",
+                1,
+            )
+            target_hit_store = "    self->contactQuads[0] = s2->q0;\n    self->contactQuads[1] = s2->q1;"
+            if adapted.count(target_hit_store) != 1:
+                raise RuntimeError("expected one LaunchPlayerAtTarget hit copy pair")
+            adapted = adapted.replace(
+                target_hit_store,
+                "    __builtin_memcpy((void*)&self->contactQuads[0], (const void*)s2, 16);\n"
+                "    __builtin_memcpy((void*)&self->contactQuads[1], (const u8*)s2 + 16, 16);",
+                1,
+            )
         staged.write_text(adapted, encoding="utf-8")
         unit_flags = flags.copy()
+        if rel.as_posix() == "main/script_machine.cpp":
+            # Keep a native frame chain in the interpreter so core dumps can
+            # unwind a bad script callback instead of stopping at its fault PC.
+            unit_flags.append("-fno-omit-frame-pointer")
         if rel.as_posix() == "main/0016C000.cpp":
             # Avoid depending on the host's optional 32-bit libc headers.
             unit_flags = flags + ["-Dfabsf=__builtin_fabsf"]

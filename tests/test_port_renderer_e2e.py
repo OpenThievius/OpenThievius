@@ -168,6 +168,8 @@ class NativeRendererE2E(unittest.TestCase):
                     "OPENRAC_BOOT_LEVEL": key,
                     "OPENRAC_TEST_DRIVE_MENU": "1",
                     "OPENRAC_TEST_EXIT_AFTER_PRESENTS": "1800",
+                    "OPENRAC_DUMP_GAMEPLAY_ONLY": "1",
+                    "OPENRAC_TRACE_SLY_GL_COVERAGE": "1",
                     "OPENRAC_DUMP_NATIVE_FRAMES": "1",
                     "OPENRAC_DUMP_NATIVE_FRAME_DIR": str(frames),
                     "OPENRAC_DUMP_NATIVE_FRAME_MIN_BYTES": "1",
@@ -195,6 +197,17 @@ class NativeRendererE2E(unittest.TestCase):
                                    f"level {key} never advanced the game frame; see {log_path}")
                 self.assertRegex(transcript, r"native host32: forcing level entry 0x[0-9a-fA-F]+")
                 self.assertNotIn("native host32: level key not in catalog", transcript)
+                world_coverage = [int(value) for value in re.findall(
+                    r"\[native sly GL coverage\].*?visible_triangles=(\d+)",
+                    transcript,
+                )]
+                self.assertTrue(world_coverage,
+                                f"level {key} submitted no measurable world geometry; "
+                                f"see {log_path}")
+                visible_world_draws = sum(value > 0 for value in world_coverage)
+                self.assertGreater(visible_world_draws, 0,
+                                   f"level {key} has no world triangles in the camera; "
+                                   f"see {log_path}")
                 worlds = [int(value, 16) for value in re.findall(
                     r"\bworld=(0x[0-9a-fA-F]+)", transcript)]
                 self.assertTrue(worlds and max(worlds) > 0,
@@ -210,9 +223,27 @@ class NativeRendererE2E(unittest.TestCase):
                                 f"level {key} produced no graphics DMA; see {log_path}")
                 captures = sorted(frames.glob("sly1-native-frame-*.ppm"))
                 self.assertTrue(captures, f"level {key} produced no captures; see {log_path}")
+                # The startup menu and previous world can render correctly even
+                # when the requested level produces a black scene. The native
+                # dumper latches gameplay state, so inspect its latest frame.
+                width, height, rgb = _read_ppm(captures[-1])
+                self.assertEqual((width, height), (960, 720),
+                                 f"unexpected gameplay frame size: {captures[-1]}")
+                visible_pixels = sum(
+                    red > 8 or green > 8 or blue > 8
+                    for red, green, blue in zip(rgb[0::3], rgb[1::3], rgb[2::3])
+                )
+                self.assertGreater(
+                    visible_pixels, width * height // 100,
+                    f"level {key} gameplay frame is black or nearly black: "
+                    f"{visible_pixels} visible pixels in {captures[-1]}; see {log_path}",
+                )
                 print(f"native level E2E {key}: game_frames={max(frames_seen)}, "
                       f"cd_reads={max(cd_reads)}, accepted_dma={max(accepted_dma)}, "
-                      f"captures={len(captures)}, {elapsed:.1f}s; {level_output}")
+                      f"captures={len(captures)}, "
+                      f"visible_world_draws={visible_world_draws}/"
+                      f"{len(world_coverage)}, gameplay_pixels={visible_pixels}, "
+                      f"{elapsed:.1f}s; {level_output}")
 
 
 def _native_launcher():
