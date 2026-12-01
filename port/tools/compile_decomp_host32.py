@@ -3446,6 +3446,7 @@ def main(argv=None):
             new = ("void EvaluateVectorKeyPositionCurve(VectorKeyPositionCurve* self, "
                    "PlacedObject* other, f32 key, f32 scale, s32 mode, "
                    "void* outValue, void* outSlope)\n{\n"
+                "func_001F69E0": ("openrac_native_schedule_alarm", "unsigned int ticks, void (*handler)(int, unsigned short, int), int argument", "ticks, handler, argument"),
                    "    EvaluateVectorKeyCurve(self->count, (s32)self->keys, mode, "
                    "(s32)outValue, (s32)outSlope, key, scale);")
             current = ("void EvaluateVectorKeyPositionCurve(VectorKeyPositionCurve* self, "

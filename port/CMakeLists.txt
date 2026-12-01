@@ -185,6 +185,7 @@ add_library(sly1_port_runtime STATIC
     runtime/kernel.cpp
     runtime/sif.cpp
     runtime/sly1_timer.cpp
+    sly1/native_alarm.cpp
     runtime/sly1_bootstrap.cpp
     runtime/sly1_format.cpp
     game/sly1-us/hand/native/sly1_native_worker.cpp
@@ -217,6 +218,8 @@ add_custom_command(
     VERBATIM)
 if(OPENRAC_NATIVE_VU_NDC_RENDERER)
     target_compile_definitions(sly1_port_runtime PRIVATE OPENRAC_VU_NDC_BY_DEFAULT)
+add_executable(port_native_alarm_e2e tests/native_alarm_e2e.cpp)
+target_link_libraries(port_native_alarm_e2e PRIVATE sly1_port_runtime)
 endif()
 if(OPENRAC_NATIVE_SLY_WORLD_RENDERER)
     target_compile_definitions(sly1_port_runtime PRIVATE OPENRAC_NATIVE_SLY_WORLD_RENDERER)
