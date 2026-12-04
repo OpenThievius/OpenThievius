@@ -1,0 +1,149 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The Sly 2 native program: opens the window, starts the display driver and the host services, then runs the game's own main
+// (renamed sly2_game_main by the staging) on a guest thread until it returns or dies.
+//
+//     sly2 [--disc IMAGE] [--show] [--seconds N] [--screenshot FILE.ppm]
+//
+// --disc (or SLY2_DISC) is the retail disc image the game's loader reads; --show (or SLY2_SHOW) opens a visible window; --seconds
+// stops the program after N seconds (the default is to run until the game ends); --screenshot writes the last frame that drew
+// anything (a binary PPM) each second
+// (the program may die of a crash, which skips the end). tools/build_sly2.py builds this file with every
+// staged unit of sly2-decomp (it puts the double-buffer data aliases of tests/sly2_window_build.py in front of it). The game
+// defines printf, so this file writes its own messages with write.
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+
+#include <atomic>
+#include <chrono>
+#include <functional>
+#include <mutex>
+#include <string>
+#include <vector>
+#include <thread>
+
+#include "call_trace.h"
+#include "cd_services.h"
+#include "display_driver.h"
+#include "display_window.h"
+#include "dma_address.h"
+#include "gs_bridge.h"
+#include "kernel.h"
+#include "mmio.h"
+#include "openrac/native_gs.h"
+#include "renderer/renderer.h"
+#include "sly2_host_mmio.h"
+
+// the Sly 1 hooks the texture pool offers (live image records) and the adapter sdl_renderer.cpp gives for a multisampled target:
+// stand-ins that say there is nothing
+extern "C" void sly1_native_trace_texture_lookup(uint32_t, uint32_t, uint32_t, uint32_t, uint32_t) {}
+struct NativeSlyTextureRecords;
+extern "C" int sly1_native_get_texture_records(uint32_t, uint32_t, uint32_t, NativeSlyTextureRecords *) { return 0; }
+namespace openrac::renderer { unsigned readable(const RenderTarget &target) { return target.framebuffer; } }
+
+int sly2_game_main(int, char **);
+extern "C" void sly2_host_run_global_constructors(void);
+
+namespace {
+
+std::atomic<bool> g_game_returned{false};
+std::mutex g_frame_mutex;
+std::vector<uint8_t> g_last_frame;  // RGBA, top row first, of the last frame that drew something
+int g_last_frame_width = 0;
+int g_last_frame_height = 0;
+
+void write_screenshot(const char *path) {
+    std::lock_guard<std::mutex> lock(g_frame_mutex);
+    FILE *file = g_last_frame.empty() ? nullptr : fopen(path, "wb");
+    if (!file) return;
+    fprintf(file, "P6\n%d %d\n255\n", g_last_frame_width, g_last_frame_height);
+    for (size_t pixel = 0; pixel + 3 < g_last_frame.size(); pixel += 4) fwrite(&g_last_frame[pixel], 1, 3, file);
+    fclose(file);
+}
+
+void say(const char *format, const char *text, long long number) {
+    char line[800];
+    int length = snprintf(line, sizeof line, format, text, number);
+    if (length > 0) write(1, line, (size_t)length < sizeof line ? (size_t)length : sizeof line - 1);
+}
+
+}  // namespace
+
+int main(int argument_count, char **arguments) {
+    const char *disc = getenv("SLY2_DISC");
+    bool show = getenv("SLY2_SHOW") != nullptr;
+    long long seconds = 0;
+    bool threads = false;
+    const char *calls = nullptr;
+    const char *screenshot = nullptr;
+    for (int index = 1; index < argument_count; index++) {
+        if (!strcmp(arguments[index], "--disc") && index + 1 < argument_count) disc = arguments[++index];
+        else if (!strcmp(arguments[index], "--show")) show = true;
+        else if (!strcmp(arguments[index], "--threads")) threads = true;
+        else if (!strcmp(arguments[index], "--calls") && index + 1 < argument_count) calls = arguments[++index];
+        else if (!strcmp(arguments[index], "--screenshot") && index + 1 < argument_count) screenshot = arguments[++index];
+        else if (!strcmp(arguments[index], "--seconds") && index + 1 < argument_count) seconds = atoll(arguments[++index]);
+        else { say("usage: sly2 [--disc IMAGE] [--show] [--seconds N] [--screenshot FILE.ppm] [--threads] [--calls FILE]%s%lld\n", "", 0); return 2; }
+    }
+    sly2_host_mmio_reset();
+    sly2_host_dma_reset_regions();
+    openrac_guest_gs_reset();
+    sly2_host_gs_connect();
+    sly2_host_mmio_start();
+    if (disc) say("disc %s: %lld\n", disc, sly2_host_cd_open(disc));
+    std::string error;
+    sly2::host::DisplayWindowConfig config;
+    config.hidden = !show;
+    config.vsync = false;
+    config.picture_width = 512;
+    auto window = sly2::host::DisplayWindow::open(config, error);
+    if (!window) { say("no window: %s%lld\n", error.c_str(), 0); return 3; }
+    window->connect();
+    sly2::host::DisplayDriver driver([&](const std::function<void()> &after_draw) {
+        window->present([&] {
+            sly2_host_call_trace_frame();
+            if (after_draw) after_draw();
+            if (!screenshot || window->last_draws() == 0) return;
+            std::lock_guard<std::mutex> lock(g_frame_mutex);
+            window->read_frame(g_last_frame, g_last_frame_width, g_last_frame_height);
+        });
+    }, 60.0);
+    driver.start();
+    sly2_host_set_stack_registrar(sly2_host_dma_register_region);
+    std::thread guest([] {
+        sly2_host_adopt_main_thread(SLY2_HOST_DEFAULT_MAIN_PRIORITY);
+        sly2_host_run_global_constructors();
+        sly2_game_main(0, nullptr);
+        g_game_returned = true;
+    });
+    guest.detach();
+    auto started = std::chrono::steady_clock::now();
+    auto last_written = started;
+    while (!g_game_returned &&
+           (seconds == 0 || std::chrono::steady_clock::now() - started < std::chrono::seconds(seconds))) {
+        driver.pump(std::chrono::milliseconds(50));
+        if (screenshot && std::chrono::steady_clock::now() - last_written > std::chrono::seconds(1)) {
+            write_screenshot(screenshot);
+            last_written = std::chrono::steady_clock::now();
+        }
+    }
+    say("vblanks %s%lld\n", "", (long long)driver.vblanks());
+    say("presented %s%lld\n", "", (long long)driver.presented());
+    if (screenshot) write_screenshot(screenshot);
+    if (calls) say("functions called %s%lld\n", "", (long long)sly2_host_call_trace_dump(calls));
+    if (threads) {
+        say("gs quadwords %s%lld\n", "", (long long)sly2_host_gs_quadwords());
+        say("draws in the last frame %s%lld\n", "", (long long)window->last_draws());
+        uint64_t sectors = 0;
+        uint32_t last_lsn = 0;
+        long long reads = (long long)sly2_host_cd_reads(&sectors, &last_lsn);
+        say("cd reads %s%lld\n", "", reads);
+        say("cd sectors %s%lld\n", "", (long long)sectors);
+        say("cd last lsn %s%lld\n", "", (long long)last_lsn);
+        sly2_host_dump_threads(stdout);
+    }
+    fflush(stdout);
+    _exit(0);
+}

@@ -1,0 +1,642 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Stage the host-ready part of sly2-decomp for the native port's 64-bit build.
+
+    python3 port/tools/stage_sly2.py --source DIR --out DIR [--check] [--json]
+
+The decompilation is never edited (docs/port/DESIGN.md). This copies what a host compiler can take
+into <out>/staged/ and rewrites the copy, the way compile_decomp_host32.py does for Sly 1. It is a
+skeleton: it stages only the plain C of `sly2.py hostable` and says what it left out and why.
+
+Selection. A source file is staged when every matched function it holds is plain or uses only the
+shared inline-assembly helpers (`sly2.py hostable`: plain, helper-vu, helper-mmi, helper-system) and it
+carries no assembly of its own. A file holding a function that is also a blocker is left out.
+
+Data. The source files of src/ that hold no matched function (src/data and src/rodata: the globals and
+literals the decompilation defines in C) are staged too, since the code refers to them; a link has nothing to
+resolve those names with otherwise. The same rule about assembly of their own applies.
+
+Rewrites, each keyed to the text it expects and refusing to run when that text is gone:
+
+    types.h        sptr and uptr become as wide as a pointer (docs/PORTING.md in sly2-decomp)
+    padding        a member that pads to a retail offset from sizeof of its base, `u8 pad[0x184 -
+                   sizeof(SO)];`, is dropped: the host's base is larger, so the array would have a
+                   negative size, and nothing may rely on retail's offsets there
+    assertions     a `typedef char check_X[...]` layout assertion is dropped from the headers: it asserts retail's
+                   layout, which a host does not have (some are behind `__mips__`, some are not), and the
+                   macros SLY2_SIZE_CHECK and SLY2_OFFSET_CHECK, which only lo.h defines and only for the EE,
+                   are defined empty in types.h so the headers that use them still compile
+    include_asm.h  INCLUDE_ASM(address), which marks a function not matched yet for the decompilation's own build to
+                   fill in with assembly, becomes empty: the function is then a missing symbol, not an assembler error
+    source files   small mechanical fixes of what clang rejects and gcc 2.95 took, each on plain operands or one named
+                   function and counted in the report: GCC's `a <? b` and `a >? b` become conditionals, a call of
+                   fabsf or strcpy with no declaration gets one, `operator new(unsigned int, ...)` takes a size_t, and the
+                   game's own `main` is renamed sly2_game_main so it cannot clash with the port's
+    macros         the decompilation names where the console's addresses enter its code (include/ee.h: EE_REGISTER, DMA_ADDRESS, EE_PHYSICAL,
+                   EE_UNCACHED; include/alloc.h: EE_MEMORY_END), each defined as the plain cast under #ifndef. The staged types.h
+                   includes include/sly2_host_ee.h, which defines them for the host: a register is the same place in a block of
+                   host memory (SLY2_MMIO, sly2_host_mmio.h, that port/sly2/host/mmio.cpp gives its behaviour), a DMA address is
+                   the synthetic 31-bit address of port/sly2/host/dma_address.h, the uncached alias is the pointer itself and the
+                   end of memory is the end of the host heap
+    registers      what the macros do not cover: a cast of a constant in the register space (`(DMACHANNEL *)0x10008000` in the
+                   table of the DMA channels, older sources' `*(volatile u32 *)0x1000F590`) becomes the same place in the host block
+                   (`SLY2_MMIO(0x10008000)`), and the DMA channel handles older sources keep in ints become pointers
+    handlers       the interrupt handlers VBlankS_Interrupt and ResetGs, which the decompilation lists as blockers (retail ends them
+                   with `sync; ei`, which the shared helpers MemoryBarrier and EnableInterrupts stand for), are counted as plain:
+                   the host kernel calls a handler as a function, and their file (the game's GS and frame code) is staged
+    allocator      the game's heap allocator (src/memcard-memory) is typed by the team; staging only unifies the names retail spells
+                   with the address of the caller's file (g_2f6384_1AE168), takes the start of its range from
+                   port/sly2/host/heap.cpp (one registered block) and drops its stubs malloc and free (they return 0 and nothing, and on
+                   a host would replace the C library's); all the edits apply or none does (TYPED_EDITS)
+    sound library  989snd's client (the transport that batches commands to the IOP and reads their results, and the data it keeps
+                   them in) is left out: port/sly2/host/sound_services.cpp answers the commands, and the game's own
+                   wrappers that only pack a command (snd_PlaySoundVolPanPMPB, snd_SetMasterVolume, ...) stay
+    varargs        a variadic function's `__builtin_next_arg(last) - N` (a char * to the first 8-byte slot of the EE's register
+                   save area, which the printf core, the save path builder and the splice list read) becomes the slots built
+                   from the host's own va_list (port/sly2/host/varargs.cpp): by parsing the format string where a format
+                   follows, otherwise as pointer-sized slots
+    helper headers include/ps2inline.h and include/vu0inline.h are replaced by the port's host
+                   versions (port/sly2/host/include, with sly2_host_float.h), portable C over the PS2
+                   float model; the functions that use them link against port/sly2/host/ps2_float_c.cpp
+
+Drafts. A retail function that is still assembly and has a near-miss C draft in nonmatching/ (HOST_DRAFT_UNITS:
+sceGsSetDefClear and sceGsSetDefDispEnv, which StartupGs reaches through sceGsSetDefDBuff) is staged from the draft
+in the function's place, until the decompilation matches it. The draft is not verified against retail.
+
+--check compiles every staged unit syntax-only with Clang for x86-64 without `__mips__`, which is the
+condition a real host build has (the layout assertions are behind it), and lists what still fails.
+"""
+
+import argparse
+import collections
+import concurrent.futures
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import sly2  # noqa: E402
+import width_debt  # noqa: E402
+import address_tables  # noqa: E402
+
+TYPES_HEADER = "include/types.h"
+NARROW_ADDRESS_INTEGERS = "typedef s32 sptr;\ntypedef u32 uptr;\n"
+HOST_ADDRESS_INTEGERS = "typedef __INTPTR_TYPE__ sptr;\ntypedef __UINTPTR_TYPE__ uptr;\n"
+HOST_ASSERTION_MACROS = (
+    "#ifndef SLY2_OFFSET_CHECK\n"
+    "#define SLY2_OFFSET_CHECK(type, field, offset)\n"
+    "#define SLY2_SIZE_CHECK(type, size)\n"
+    "#endif\n"
+    "#include \"sly2_host_ee.h\"\n"
+)
+LAYOUT_ASSERTION_TYPEDEF = re.compile(r"^[ \t]*typedef[ \t]+char[ \t]+check_\w+\[.*\];[ \t]*$", re.MULTILINE)
+HOST_HELPERS = Path(__file__).resolve().parents[1] / "sly2" / "host" / "include"
+HOST_HELPER_FILES = ("ps2inline.h", "vu0inline.h", "sly2_host_float.h", "sly2_host_varargs.h", "sly2_host_mmio.h", "sly2_host_dma.h", "sly2_host_ee.h")
+INCLUDE_ASM_HEADER = "include/include_asm.h"
+# headers the port replaces whole: the decompilation's inline assembly and its INCLUDE_ASM marker
+REPLACED_HEADERS = ("include/ps2inline.h", "include/vu0inline.h", "include/vu0class.h", INCLUDE_ASM_HEADER)
+LIBC_DECLARATIONS = {"fabsf": "float fabsf(float);", "strcpy": "char *strcpy(char *, const char *);"}
+# a line shaped like a declaration of NAME (type words, stars, the name, an opening parenthesis), not a call or a return
+DECLARATION = (r"^[ \t]*(?:extern\s+(?:\"C\"\s+)?)?(?:static\s+)?(?!return\b|else\b|if\b|while\b|do\b|case\b|goto\b)"
+               r"[A-Za-z_]\w*(?:\s+\w+)*[\s*]*\b%s\s*\(")
+GCC_MIN_MAX = re.compile(r"(?<![\w.>])([A-Za-z_]\w*)\s*(<\?|>\?)\s*([A-Za-z_]\w*)(?![\w(\[.])")
+OPERATOR_NEW_SIZE = re.compile(r"\boperator new\(unsigned int (\w+)")
+GAME_MAIN = re.compile(r"^int main\(int (\w+), (?:int |char \*\*)(\w+)\)", re.MULTILINE)
+STAGEABLE_CLASSES = frozenset({sly2.CLASS_PLAIN, "helper-vu", "helper-mmi", "helper-system"})
+SIZEOF_PADDING = re.compile(
+    r"^[ \t]*u8[ \t]+(?P<name>\w+)\[[ \t]*(?P<offset>0x[0-9A-Fa-f]+|\d+)[ \t]*-[ \t]*"
+    r"sizeof\([ \t]*(?:struct[ \t]+)?\w+[ \t]*\)[ \t]*\];[ \t]*$",
+    re.MULTILINE,
+)
+LOCAL_ASSEMBLY = re.compile(r"\b__asm__\b|\basm\b")
+
+REASON_NOT_STAGEABLE = "holds a function that is also a blocker"
+REASON_LOCAL_ASSEMBLY = "carries inline assembly of its own"
+REASON_HOST_SOUND = "the sound library's transport, replaced by the host (port/sly2/host/sound_services.cpp)"
+# 989snd's client sends its commands in batches over a SIF RPC and reads the results from buffers the IOP writes; its data is
+# typed as 32-bit words (callback tables, buffer pointers). The host answers the commands itself, so the transport and its data
+# are left out and the game's own wrappers (snd_PlaySoundVolPanPMPB, snd_SetMasterVolume, ...) call the host's.
+HOST_SOUND_UNITS = (
+    "sdk/snd_StartSoundSystem.cpp", "sdk/snd_FlushSoundCommands.cpp", "sdk/snd_GotReturns__Fv.cpp",
+    "sdk/snd_PostMessage__Fv.cpp", "sdk/snd_BankLoadByLoc.cpp", "sdk/snd_StreamSafeCdSync.cpp",
+    "sdk/snd_SendIOPCommandNoWait__FiiPcPFiUl_vUl.cpp", "sdk/fun_002325e0.cpp", "sdk/fun_00231f38.cpp", "data/sdk.cpp",
+)
+
+
+# Interrupt handlers the decompilation lists as blockers (retail ends them with `sync; ei`, which the shared helpers
+# MemoryBarrier and EnableInterrupts stand for, and the host kernel calls a handler as a plain function): their C is stageable.
+# Retail functions that are still assembly in sly2-decomp but have a near-miss C draft (nonmatching/): the draft is staged in the
+# matched function's place so a host build can run what calls them (StartupGs through sceGsSetDefDBuff). A draft is not verified
+# against retail; it is used only while the matched file does not exist, and the report says so.
+# Three score 0 against retail in nonmatching/MANIFEST.tsv (their whole files do not compile yet, so they are not landed), and
+# OnDifficultyEvent, a typed draft that scores 65 (walled: retail keeps four saved registers, the draft five) but is behaviourally the function.
+# UpdateCmMat4 (score 93, a VU0 function: the draft follows the camera's matrices step by step with the shared vector helpers) builds the
+# camera's matrices, which InitCm needs before the first frame of a level.
+HOST_DRAFT_UNITS = ("sdk/sceGsSetDefClear.c", "sdk/sceGsSetDefDispEnv.cpp", "new_118d08/bevy_physics_point_118d08.cpp",
+                    "new_1942f0/DtSolveJumpLaunch.cpp", "splice-pair-jump/ResetSaveKeepingOptions.cpp",
+                    "new_154a80/OnDifficultyEvent.cpp", "new_161458/UpdatePlayTime.cpp", "new_147f40/fun_00147f40.cpp",
+                    "light-button/SetSndbankVolumeFactor.cpp", "cm_14d478/UpdateCmMat4.cpp")
+
+
+# Every other near-miss draft that scores this low (nonmatching/MANIFEST.tsv: the instructions that still differ from retail's) is staged too, so
+# a host run goes on through a function that is still assembly instead of stopping at it. The report lists them all as drafts.
+HOST_DRAFT_MAX_SCORE = 30
+
+
+def near_miss_drafts(source):
+    """The files of nonmatching/ whose score is at most HOST_DRAFT_MAX_SCORE and that the decompilation has no matched file for."""
+    manifest = source / "nonmatching" / "MANIFEST.tsv"
+    if not manifest.is_file():
+        return []
+    host_names = sly2.host_service_names()  # what the host replaces (the sound transport, the pad, the card) has no draft staged
+    files = []
+    for row in sly2.read_tsv(manifest):
+        try:
+            score = int(row["score"])
+        except (KeyError, ValueError):
+            continue
+        if score <= HOST_DRAFT_MAX_SCORE and row["file"] not in HOST_DRAFT_UNITS and row["file"] not in HOST_SOUND_UNITS \
+                and not row["file"].startswith("sdk/snd_") and row["name"] not in host_names:
+            files.append(row["file"])
+    return sorted(files)
+
+
+HOST_STAGEABLE_HANDLERS = frozenset({"VBlankS_Interrupt__Fi", "ResetGs__Fv"})
+
+
+def with_stageable_handlers(classified):
+    """classified, with the interrupt handlers of HOST_STAGEABLE_HANDLERS counted as plain."""
+    return [(row, "plain" if row["name"] in HOST_STAGEABLE_HANDLERS else name) for row, name in classified]
+
+
+def select_files(classified, read_source):
+    """({file: functions}, {file: reason}) from [(row, class)]: the files to stage and the ones left out."""
+    classes = collections.defaultdict(set)
+    functions = collections.Counter()
+    for row, name in classified:
+        classes[row["file"]].add(name)
+        functions[row["file"]] += 1
+    staged, left_out = {}, {}
+    for file, names in sorted(classes.items()):
+        if not names <= STAGEABLE_CLASSES:
+            left_out[file] = REASON_NOT_STAGEABLE
+        elif LOCAL_ASSEMBLY.search(width_debt.without_comments(read_source(file))):
+            left_out[file] = REASON_LOCAL_ASSEMBLY
+        else:
+            staged[file] = functions[file]
+    return staged, left_out
+
+
+# a cast of a constant in the console's register space (0x10000000 to 0x12001FFF), as `*(volatile u32 *)0x1000F590`
+MMIO_ADDRESS = re.compile(r"(\(\s*(?:volatile\s+)?(?:unsigned\s+|signed\s+)?[A-Za-z_]\w*\s*(?:volatile\s*)?\*\s*\)\s*)(0[xX]1[0-2][0-9A-Fa-f]{6})\b")
+MMIO_LIMIT = 0x12002000
+
+
+def mmio_address(match):
+    return "%sSLY2_MMIO(%s)" % (match.group(1), match.group(2)) if int(match.group(2), 16) < MMIO_LIMIT else match.group(0)
+
+
+# the DMA channel handles older sources still keep in ints (the typed ones use DMACHANNEL *)
+DMA_CHANNEL_HANDLE = re.compile(r"\bs32 sceDmaGetChan\(s32\);")
+DMA_CHANNEL_VARIABLE = re.compile(r"\bextern s32 (B_002DE590|g_2de594|g_2de598|g_2de59c|g_2de5a0);")
+NEXT_ARGUMENT = re.compile(r"__builtin_next_arg\(\s*(\w+)\s*\)\s*-\s*(?:0[xX][0-9a-fA-F]+|\d+)")
+FORMAT_CONSUMER = re.compile(r"func_00235B08|vprintf_|vsprintf_")
+FORMAT_WINDOW = 400
+
+
+def host_arguments(match, text):
+    """The call that stands for retail's `__builtin_next_arg(last) - N`: the slots of the variable arguments."""
+    kind = "FORMAT" if FORMAT_CONSUMER.search(text, max(0, match.start() - FORMAT_WINDOW), match.end() + FORMAT_WINDOW) else "POINTER"
+    return "SLY2_%s_ARGUMENTS(%s)" % (kind, match.group(1))
+
+
+# Edits of a file that types its addresses as ints, as regular expressions with the number of times each must match at least: all of them
+# apply or none does (a file the team has changed is left as it is and counted). The allocator (src/memcard-memory): the cursors, the
+# saved tops and what the allocators return are addresses, so they become sptr (pointer-wide on the host), the data names that retail
+# spells with the address of the caller's file become the one name, and its start-up takes the range from the host heap.
+ALLOCATOR_FILE = "memcard-memory/memcard_memory_1ae150.cpp"
+ALLOCATOR_VARIABLES = r"(?:g_2f6380|g_2f6384|g_2f6388|g_2f639c|B_002F6390|B_002F63A0)"
+TYPED_EDITS = {
+    ALLOCATOR_FILE: [
+        (r"\b(" + ALLOCATOR_VARIABLES + r")_1AE[0-9A-F]{3}\b", r"\1", 4),
+        (r"\(sptr\)&D_0047220F & ~0xF", "(sptr)sly2_host_heap_begin() & ~0xF", 1),
+        # retail's own malloc and free are stubs (0 and nothing): on a host they would replace the C library's for the whole program
+        (r'extern "C" \{\ns32 malloc\(void\) \{\n    return 0;\n\}\n\}\n', "", 1),
+        (r'extern "C" \{\nvoid free\(void\) \{\n\n\}\n\}\n', "", 1),
+        (r"\A", 'extern "C" void *sly2_host_heap_begin(void);\n', 1),
+    ],
+    # The matrix inversions take their two matrices as `s32`: a pointer truncated to 32 bits on a host. FInvertMatrix is the host's (backfills.h).
+    "jsg/FInvertMatrix3_file.cpp": [
+        (r"s32 FInvertMatrix__FiPfT1\(s32, s32, s32, s32\);", "s32 FInvertMatrix__FiPfT1(s32, s32, void *, void *);", 1),
+        (r"void FInvertMatrix3__FP7MATRIX3T0\(s32 arg0, s32 arg1\)", "void FInvertMatrix3__FP7MATRIX3T0(void *arg0, void *arg1)", 1),
+        (r"void FInvertMatrix4__FP7MATRIX4T0\(s32 arg0, s32 arg1\)", "void FInvertMatrix4__FP7MATRIX4T0(void *arg0, void *arg1)", 1),
+    ],
+    # The language table (D_002BFBD0) holds a count and a pointer per entry, now typed as pointers (8 bytes on a host); its reader takes the
+    # entries as pairs of 32-bit words and writes the pointer through an `s32 *`.
+    "ub-light/fun_001a2c48.cpp": [
+        (r"struct INTPAIR \{ s32 first; s32 second; \};", "struct INTPAIR { sptr first; sptr second; };", 1),
+        (r"\*pfirst = pentry->first;", "*pfirst = (s32)pentry->first;", 1),
+        (r"\*psecond = pentry->second;", "*(sptr *)psecond = pentry->second;", 1),
+    ],
+}
+
+def apply_typed_edits(text, relative):
+    """(text, edits applied): the file with its TYPED_EDITS, or unchanged and 0 when one of them does not match as often as it must."""
+    edits = TYPED_EDITS.get(relative)
+    if edits is None:
+        return text, 0
+    edited = text
+    for pattern, replacement, minimum in edits:
+        edited, count = re.subn(pattern, replacement, edited)
+        if count < minimum:
+            return text, 0
+    return edited, len(edits)
+
+
+# {source file: {address}}: pointer casts of a constant that no symbol of the source starts at (port/tools/address_tables.py: the data is
+# not defined in the decompilation yet). Each becomes the address of a zero-filled object of the host's own, so the table holds a pointer
+# the code can read (as zeros) and not retail's address, which on a host is no memory at all. Filled by stage().
+PLACEHOLDER_CASTS = {}
+PLACEHOLDER_SIZE = 0x100
+
+
+def placeholder_data(text, relative):
+    """(text, count): the undefined retail addresses a file casts to pointers, replaced by weak zero-filled placeholders."""
+    addresses = PLACEHOLDER_CASTS.get(relative)
+    if not addresses:
+        return text, 0
+    count = 0
+    names = []
+    for address in sorted(addresses):
+        name = "sly2_host_data_%06X" % address
+        text, replaced = re.subn(r"(\(\s*(?:const\s+)?[A-Za-z_][\w ]*\*\s*\)\s*)0[xX]0*%X\b" % address, r"\1" + name, text, flags=re.IGNORECASE)
+        if replaced:
+            count += replaced
+            names.append(name)
+    if names:
+        text = "".join('extern "C" __attribute__((weak)) char %s[%d] = {};\n' % (name, PLACEHOLDER_SIZE) for name in names) + text
+    return text, count
+
+
+# Retail's InvertMatrix4Affine takes the result's address in the first argument register, so a caller either passes two pointers (a void
+# function) or writes `MATRIX4 InvertMatrix4Affine(const MATRIX4 *)` and the compiler passes the hidden result pointer there. A host has
+# two conventions for these and one symbol cannot serve both: a unit that declares the by-value form calls InvertMatrix4AffineByValue.
+# The same holds for any function that returns a matrix of quadwords by value: retail passes the result's address in the first argument
+# register, an arm64 host in x8. The by-value declarations name the host's wrapper (backfills.h), the pointer ones keep the game's function.
+BY_VALUE_RETURNS = (("(?:MATRIX4|M4)", "InvertMatrix4Affine"), ("MATRIX3Q", "LoadRotateMatrixRad"))
+BY_VALUE_DECLARATIONS = tuple((re.compile(r"^(?:extern \"C\" )?%s\s+%s\(" % (type_name, name), re.MULTILINE), re.compile(r"\b%s\b" % name), name)
+                              for type_name, name in BY_VALUE_RETURNS)
+
+
+def inverse_by_value(text):
+    """(text, number of names changed): callers that declare a by-value matrix result use the host's by-value function."""
+    total = 0
+    for declaration, name_pattern, name in BY_VALUE_DECLARATIONS:
+        if declaration.search(text) is not None:
+            text, count = name_pattern.subn(name + "ByValue", text)
+            total += count
+    return text, total
+
+
+def adapt_unit(text, relative):
+    """(text, {rewrite: count}) of a staged source file with the mechanical fixes applied."""
+    counts = {}
+    text, count = placeholder_data(text, relative)
+    if count:
+        counts["placeholder data"] = count
+    text, count = inverse_by_value(text)
+    if count:
+        counts["by-value matrix inverse"] = count
+    text, count = GCC_MIN_MAX.subn(lambda match: "((%s %s %s) ? %s : %s)" % (
+        match.group(1), "<" if match.group(2) == "<?" else ">", match.group(3), match.group(1), match.group(3)), text)
+    if count:
+        counts["gcc min and max"] = count
+    text, count = OPERATOR_NEW_SIZE.subn(r"operator new(__SIZE_TYPE__ \1", text)
+    if count:
+        counts["operator new size"] = count
+    text, count = GAME_MAIN.subn(r"int sly2_game_main(int \1, char **\2)", text)
+    if count:
+        counts["game main renamed"] = count
+    text, count = MMIO_ADDRESS.subn(mmio_address, text)
+    if count:
+        counts["register addresses"] = count
+        text = '#include "sly2_host_mmio.h"\n' + text
+    text, count = DMA_CHANNEL_HANDLE.subn("void *sceDmaGetChan(s32);", text)
+    text, variables = DMA_CHANNEL_VARIABLE.subn(r"extern void *\1;", text)
+    if count or variables:
+        counts["DMA channel handles"] = count + variables
+    text, count = NEXT_ARGUMENT.subn(lambda match: host_arguments(match, text), text)
+    if count:
+        counts["variable arguments"] = count
+        text = '#include "sly2_host_varargs.h"\n' + text
+    declarations = []
+    cplusplus = relative.endswith(".cpp")
+    for name, prototype in LIBC_DECLARATIONS.items():
+        called = re.search(r"\b%s\s*\(" % name, text)
+        declared = re.search(DECLARATION % name, text, re.MULTILINE)
+        if called and not declared:
+            declarations.append(('extern "C" ' if cplusplus else "") + prototype)
+    if declarations:
+        counts["libc declarations"] = len(declarations)
+        text = "\n".join(declarations) + "\n" + text
+    return text, counts
+
+
+# Retail's class table (D_002BAAE8, 199 records of 0x14 bytes: parent, id, a bound, size, factory) is written as one global per record, each
+# five 32-bit words or pointers. On a host the records differ in size and sit in separate objects, so indexing the table by class id
+# (PloNew, FIsCidDerivedFrom) reads the wrong bytes. The staging replaces the record files by one generated array of CLASSINFO and
+# aliases every record's retail name to its element. The last record (class 198) is a longer structure of its own (BSPCLASSDATA, kept as it
+# is); the array holds a copy of its first five words for lookups by id.
+CLASS_TABLE_ADDRESS = 0x2BAAE8
+CLASS_TABLE_SIZE = 0x14
+CLASS_TABLE_COUNT = 199
+CLASS_HOST_RECORD_SIZE = 0x20  # a host's CLASSINFO: two pointers, three words and the padding before the second pointer
+CLASS_TABLE_FILE = "data/host_class_table.cpp"
+CLASS_RECORD = re.compile(r"^(?:void \*|unsigned int )D_([0-9A-F]{8})\[5\] = \{(.*)\};", re.MULTILINE)
+CLASS_LAST_RECORD = re.compile(r"^BSPCLASSDATA D_002BBA60 = \{\{((?:[^,]*,){4}[^,]*),", re.MULTILINE)
+
+
+def class_record_words(text):
+    """[(address, [five words])] of the class records a data file defines (the words as written, casts and all)."""
+    found = []
+    for match in CLASS_RECORD.finditer(text):
+        address = int(match.group(1), 16)
+        if CLASS_TABLE_ADDRESS <= address < CLASS_TABLE_ADDRESS + CLASS_TABLE_SIZE * CLASS_TABLE_COUNT:
+            found.append((address, [word.strip() for word in match.group(2).split(",")]))
+    return found
+
+
+def class_table_unit(records, last_record_words):
+    """The text of the generated class table: records is {address: five words}; last_record_words is the BSP class's first five."""
+    records = dict(records)
+    last = CLASS_TABLE_ADDRESS + CLASS_TABLE_SIZE * (CLASS_TABLE_COUNT - 1)
+    records[last] = last_record_words
+    assert sorted(records) == [CLASS_TABLE_ADDRESS + CLASS_TABLE_SIZE * index for index in range(CLASS_TABLE_COUNT)], "the class table has a gap"
+    functions = set()
+    rows = []
+    for address in sorted(records):
+        parent, cid, bound, size, factory = [word.replace("(void *)", "").strip() for word in records[address]]
+        if parent.startswith("D_"):
+            parent = "&D_002BAAE8[%d]" % ((int(parent[2:], 16) - CLASS_TABLE_ADDRESS) // CLASS_TABLE_SIZE)
+        if not factory[0].isdigit():
+            functions.add(factory)
+            factory = "(void *(*)(void))" + factory
+        rows.append("    {%s, %s, %s, %s, %s}," % (parent, cid, bound, size, factory))
+    lines = ['// SPDX-License-Identifier: GPL-3.0-or-later', '// Generated by port/tools/stage_sly2.py: retail\'s class table as one array of host-sized records.',
+             '#include "classinfo.h"', 'extern "C" {']
+    lines += ["void %s(void);" % name for name in sorted(functions)]
+    lines += ["CLASSINFO D_002BAAE8[%d] = {" % CLASS_TABLE_COUNT] + rows + ["};", "}",
+              "static_assert(sizeof(CLASSINFO) == %d, \"the aliases below assume this record size\");" % CLASS_HOST_RECORD_SIZE]
+    lines += ['#ifdef __APPLE__', '#define SLY2_PREFIX "_"', '#else', '#define SLY2_PREFIX ""', '#endif']
+    for address in sorted(records):
+        index = (address - CLASS_TABLE_ADDRESS) // CLASS_TABLE_SIZE
+        if 0 < index < CLASS_TABLE_COUNT - 1:
+            lines.append('__asm__(".globl " SLY2_PREFIX "D_%08X\\n.set " SLY2_PREFIX "D_%08X, " SLY2_PREFIX "D_002BAAE8+%d");'
+                         % (address, address, index * CLASS_HOST_RECORD_SIZE))
+    return "\n".join(lines) + "\n"
+
+
+def data_files(source, function_files):
+    """The source files of src/ that hold no matched function (the data and literals), sorted."""
+    found = []
+    for path in sorted((source / "src").rglob("*")):
+        if path.suffix in (".c", ".cpp"):
+            relative = path.relative_to(source / "src").as_posix()
+            if relative not in function_files:
+                found.append(relative)
+    return found
+
+
+def widen_address_integers(text):
+    if NARROW_ADDRESS_INTEGERS not in text:
+        raise RuntimeError("expected sptr and uptr as s32 and u32 in " + TYPES_HEADER)
+    widened = text.replace(NARROW_ADDRESS_INTEGERS, HOST_ADDRESS_INTEGERS, 1)
+    if "#endif" not in widened:
+        raise RuntimeError("expected an include guard in " + TYPES_HEADER)
+    head, guard_end = widened.rsplit("#endif", 1)
+    return head + HOST_ASSERTION_MACROS + "#endif" + guard_end
+
+
+def drop_layout_assertions(text):
+    """(text, number dropped): the `typedef char check_X[...]` assertions, replaced by a comment."""
+    return LAYOUT_ASSERTION_TYPEDEF.subn("/* host: layout assertion dropped */", text)
+
+
+def drop_sizeof_padding(text):
+    """(text, number of members dropped): the sizeof-based padding members, replaced by a comment."""
+    return SIZEOF_PADDING.subn(lambda match: "/* host: padding %s to %s dropped (sizeof-based) */"
+                               % (match.group("name"), match.group("offset")), text)
+
+
+HELPER_DEFINITION = re.compile(r"^static inline[^\n(]*?\b(\w+)\(", re.MULTILINE)
+
+
+def helper_names(text):
+    return set(HELPER_DEFINITION.findall(text))
+
+
+def helpers_without_host_version(source):
+    """The helpers the decompilation's helper headers define that the port's host headers do not."""
+    missing = set()
+    for relative in sly2.HELPER_HEADERS + ("include/vu0class.h",):
+        decomp_header = source / relative
+        if not decomp_header.is_file():
+            continue
+        host_names = helper_names((HOST_HELPERS / Path(relative).name).read_text())
+        missing |= helper_names(decomp_header.read_text(errors="replace")) - host_names
+    return sorted(missing)
+
+
+def stage(source, out, classified):
+    """Write <out>/staged and return the report: what was staged, left out and rewritten."""
+    staged_root = out / "staged"
+    if staged_root.exists():
+        shutil.rmtree(staged_root)
+    (staged_root / "include").mkdir(parents=True)
+
+    def read_source(file):
+        return (source / "src" / file).read_text(errors="replace")
+
+    PLACEHOLDER_CASTS.clear()
+    for hit in (address_tables.scan(source) if (source / sly2.MANIFEST).is_file() else []):
+        if hit.kind == "cast" and hit.target == "undefined":
+            PLACEHOLDER_CASTS.setdefault(hit.file, set()).add(hit.value)
+    classified = with_stageable_handlers(classified)
+    staged_files, left_out = select_files(classified, read_source)
+    staged_data = []
+    for file in data_files(source, {row["file"] for row, _ in classified}):
+        if LOCAL_ASSEMBLY.search(width_debt.without_comments(read_source(file))):
+            left_out[file] = REASON_LOCAL_ASSEMBLY
+        else:
+            staged_data.append(file)
+
+    class_records = {}
+    for file in list(staged_data):
+        records = class_record_words(read_source(file))
+        if records:
+            class_records.update(records)
+            staged_data.remove(file)
+    class_unit = None
+    if class_records:
+        last_record = CLASS_LAST_RECORD.search(read_source("data/puffer-slotheap_2bba60.cpp"))
+        if last_record is None:
+            raise RuntimeError("expected the BSP class record in data/puffer-slotheap_2bba60.cpp")
+        class_unit = class_table_unit(class_records, [word.strip() for word in last_record.group(1).split(",")])
+
+    for file in HOST_SOUND_UNITS:
+        if file in staged_files:
+            del staged_files[file]
+            left_out[file] = REASON_HOST_SOUND
+        elif file in staged_data:
+            staged_data.remove(file)
+            left_out[file] = REASON_HOST_SOUND
+
+    padding_dropped = collections.Counter()
+    assertions_dropped = collections.Counter()
+    for header in sorted((source / "include").glob("*.h")):
+        relative = "include/" + header.name
+        text = header.read_text(errors="replace")
+        if relative == TYPES_HEADER:
+            text = widen_address_integers(text)
+        elif relative in REPLACED_HEADERS:
+            text = (HOST_HELPERS / header.name).read_text()
+        else:
+            text, dropped = drop_sizeof_padding(text)
+            if dropped:
+                padding_dropped[relative] = dropped
+            text, dropped = drop_layout_assertions(text)
+            if dropped:
+                assertions_dropped[relative] = dropped
+        (staged_root / relative).write_text(text)
+
+    for name in HOST_HELPER_FILES[2:]:
+        shutil.copyfile(HOST_HELPERS / name, staged_root / "include" / name)
+    unit_rewrites = collections.Counter()
+    for file in list(staged_files) + staged_data:
+        destination = staged_root / "src" / file
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        original = read_source(file)
+        edited, edits = apply_typed_edits(original, file)
+        text, counts = adapt_unit(edited, file)
+        if edits:
+            counts["typed edits"] = 1
+        elif file in TYPED_EDITS:
+            counts["typed edits skipped"] = 1
+        destination.write_text(text)
+        unit_rewrites.update(counts)
+
+    if class_unit is not None:
+        (staged_root / "src" / CLASS_TABLE_FILE).write_text(class_unit)
+        staged_data.append(CLASS_TABLE_FILE)
+
+    drafts = []
+    for file in (*HOST_DRAFT_UNITS, *near_miss_drafts(source)):
+        draft = source / "nonmatching" / file
+        if draft.exists() and not (source / "src" / file).exists():
+            destination = staged_root / "src" / file
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            text, counts = adapt_unit(draft.read_text(errors="replace"), file)
+            destination.write_text(text)
+            unit_rewrites.update(counts)
+            drafts.append(file)
+
+    reasons = collections.Counter(left_out.values())
+    return {
+        "host_drafts": drafts,
+        "staged_files": len(staged_files),
+        "staged_functions": sum(staged_files.values()),
+        "staged_data_files": len(staged_data),
+        "left_out_files": len(left_out),
+        "left_out_reasons": dict(reasons),
+        "left_out": sorted(left_out),
+        "helpers_without_host_version": helpers_without_host_version(source),
+        "unit_rewrites": dict(unit_rewrites),
+        "padding_members_dropped": sum(padding_dropped.values()),
+        "padding_headers": dict(padding_dropped),
+        "layout_assertions_dropped": sum(assertions_dropped.values()),
+        "assertion_headers": len(assertions_dropped),
+        "staged_root": str(staged_root),
+    }
+
+
+def host_flags(staged_root):
+    return ["--target=x86_64-linux-gnu", "-fsyntax-only", "-ferror-limit=0", "-fno-color-diagnostics",
+            "-Wno-everything", "-I", str(staged_root / "include"), "-I", str(staged_root / "src")]
+
+
+def check_unit(clang, staged_root, unit):
+    language = ["-x", "c", "-std=gnu89"] if unit.suffix == ".c" else ["-x", "c++", "-std=gnu++98"]
+    result = subprocess.run([clang] + host_flags(staged_root) + language + [str(unit)],
+                            capture_output=True, text=True, cwd=staged_root)
+    return str(unit.relative_to(staged_root / "src")), re.findall(r"^[^\n]*: error: (.*)$", result.stderr, re.MULTILINE)
+
+
+def normalise_message(message):
+    return re.sub(r"'[^']*'", "'X'", re.sub(r"\d+", "N", message))
+
+
+def check(staged_root):
+    """{units, clean, failed: {file: first error}, messages: Counter of the first error per failed unit}."""
+    clang = width_debt.clang_executable()
+    units = sorted(path for path in (staged_root / "src").rglob("*") if path.suffix in (".c", ".cpp"))
+    with concurrent.futures.ThreadPoolExecutor(os.cpu_count() or 4) as pool:
+        results = list(pool.map(lambda unit: check_unit(clang, staged_root, unit), units))
+    failed = {file: errors[0] for file, errors in results if errors}
+    return {
+        "units": len(units),
+        "clean": len(units) - len(failed),
+        "failed": failed,
+        "messages": collections.Counter(normalise_message(message) for message in failed.values()).most_common(12),
+    }
+
+
+def print_report(report, check_result):
+    print("staged %d files (%d matched functions) and %d data files into %s"
+          % (report["staged_files"], report["staged_functions"], report["staged_data_files"], report["staged_root"]))
+    for reason, count in report["left_out_reasons"].items():
+        print("  left out %5d files: %s" % (count, reason))
+    if report["host_drafts"]:
+        print("  unverified near-miss drafts staged in place of assembly: %s" % ", ".join(report["host_drafts"]))
+    if report["helpers_without_host_version"]:
+        print("  WARNING: the decompilation has helpers with no host version in port/sly2/host: %s"
+              % ", ".join(report["helpers_without_host_version"]))
+    print("  %d sizeof-based padding members dropped in %d headers"
+          % (report["padding_members_dropped"], len(report["padding_headers"])))
+    if report["unit_rewrites"]:
+        print("  source rewrites: %s" % ", ".join("%s %d" % item for item in sorted(report["unit_rewrites"].items())))
+    print("  %d layout assertions dropped in %d headers"
+          % (report["layout_assertions_dropped"], report["assertion_headers"]))
+    if check_result:
+        print("x86-64 host syntax check (no __mips__): %d of %d units clean"
+              % (check_result["clean"], check_result["units"]))
+        for message, count in check_result["messages"]:
+            print("  %4d %s" % (count, message[:110]))
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("--source", help="sly2-decomp checkout (or %s)" % sly2.SOURCE_ENVIRONMENT)
+    parser.add_argument("--out", required=True, type=Path, help="output directory (staged/ is written in it)")
+    parser.add_argument("--check", action="store_true", help="compile every staged unit syntax-only for x86-64")
+    parser.add_argument("--json", action="store_true", help="print machine-readable JSON")
+    args = parser.parse_args(argv)
+
+    source = Path(args.source or os.environ.get(sly2.SOURCE_ENVIRONMENT) or sly2.DEFAULT_SOURCE).expanduser().resolve()
+    classified = sly2.classify_functions(sly2.read_tsv(source / sly2.MANIFEST),
+                                         sly2.read_tsv(source / sly2.INLINE_FUNCTIONS),
+                                         sly2.read_tsv(source / sly2.BLOCKERS))
+    args.out.mkdir(parents=True, exist_ok=True)
+    report = stage(source, args.out.expanduser().resolve(), classified)
+    check_result = check(Path(report["staged_root"])) if args.check else None
+    if args.json:
+        print(json.dumps({"report": report, "check": check_result}, indent=2))
+    else:
+        print_report(report, check_result)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

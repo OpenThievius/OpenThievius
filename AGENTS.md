@@ -8,8 +8,9 @@ repository follows the structure of OpenRAC: keep it that way.
 
 The umbrella of the OpenThievius project: the game registry (`games/*/game.json`), the tools
 that set up every game from your discs, the policies, and later the native PC port (`port/`).
-The decompilation itself is a sister repository, sly1-decomp, checked out beside this one
-(`../sly1-decomp`, or `OPENTHIEVIUS_SOURCE_SLY1`). Decompilation work happens there, under its
+The decompilations are sister repositories checked out beside this one: sly1-decomp
+(`../sly1-decomp`, or `OPENTHIEVIUS_SOURCE_SLY1`) and sly2-decomp (`../sly2-decomp`, or
+`OPENTHIEVIUS_SOURCE_SLY2`; GPL-3.0-or-later, not AGPL). Decompilation work happens there, under its
 own AGENTS.md.
 
 ## Commands
@@ -21,6 +22,12 @@ own AGENTS.md.
 | `python3 tools/openthievius.py tables [--check]` | regenerates the README tables from `games/*/game.json` |
 | `python3 tools/openthievius.py check` | `game.json` against each project's `config/versions.json`, and the shared files |
 | `python3 -m unittest discover -s tests` | the tools' tests (CI) |
+| `python3 port/tools/sly2.py status [--version us\|eu] [--source DIR]` | what sly2-decomp matches, what is left and what stays assembly (committed reports only) |
+| `python3 port/tools/sly2.py hostable [--source DIR] [--tsv FILE]` | matched Sly 2 C by what a host build needs: plain, shared asm helpers, blockers |
+| `python3 port/tools/stage_sly2.py --source DIR --out DIR [--check]` | stage the plain C of sly2-decomp for a 64-bit host build and syntax-check it for x86-64 (decomp untouched) |
+| `python3 port/tools/sly2.py services [--source DIR]` | how far the host kernel services (port/sly2/host/kernel.h) cover the system blockers the matched C references |
+| `python3 port/tools/link_report.py --source DIR --out DIR [--stubs FILE] [--aliases FILE]` | symbols a link of the staged Sly 2 code would still lack, by category; traps for the missing functions, aliases for the linkage mismatches |
+| `python3 port/tools/width_debt.py [--game sly1\|sly2] [--source DIR]` | 64-bit pointer debt of a decompilation: sites by kind and file (needs Clang) |
 | `python3 tools/proprietary.py` | scans what git would commit for game data and proprietary material |
 | `python3 tests/check_repository.py` | `proprietary.py`, licence headers, tables current (CI) |
 
