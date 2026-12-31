@@ -23,6 +23,7 @@
 // The visible window starts on the full screen; --windowed starts it as a window, and Alt+Enter goes from one to the other.
 // --mods (or SLY2_MODS) is the list of native mods to load (docs/port/MODS.md); with a visible window the player's own is read when it is
 // left out. --no-mods loads none.
+// SLY2_MOVIES=0 passes the movies over, as a run with an input script does unless it is 1 (docs/port/SLY2_MOVIES.md).
 // SLY2_INTERPRET_VU1 leaves the translated VU1 programs (tools/vu1_programs.py) out.
 // SLY2_TRACE_FRAMES prints how many frames were shown in each second, and the processor time each thread took for one (host/frame_work.h).
 // tools/build_sly2.py builds this file with every staged unit of sly2-decomp (it puts the double-buffer data aliases of
@@ -67,6 +68,7 @@
 #include "renderer/renderer.h"
 #include "settings.h"
 #include "sly2_host_mmio.h"
+#include "movie_services.h"
 #include "sound_mixer.h"
 #include "sound_services.h"
 #include "texture_files.h"
@@ -198,6 +200,10 @@ int main(int argument_count, char **arguments) {
     sly2_host_sound_set_player([](void *context, int command, const void *payload, int size) {
         return static_cast<sly2::host::SoundMixer *>(context)->command(command, payload, size);
     }, &mixer);
+    sly2::host::set_movie_mixer(&mixer);
+    // the times in an input script are those of a game without movies
+    const char *movies = getenv("SLY2_MOVIES");
+    sly2_host_movies_play(movies ? atoi(movies) : !has_script);
     std::string audio_error;
     std::unique_ptr<openrac::platform::AudioOutput> speakers;
     if (show || getenv("SLY2_SPEAKERS")) {

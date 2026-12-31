@@ -1,0 +1,10 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of mpeg/UploadMovieFrame.cpp (sly2-decomp, GPL-3.0-or-later).
+
+The pointer to the picture stays whole: the DMA of the host takes a pointer, not a physical address of 28 bits.
+
+<<<<<<< old
+            AddDmaRefs__4DMASiP2QW(&gifs, MACROBLOCK_QUADWORDS, (QW *)EE_PHYSICAL(macroblock));
+=======
+            AddDmaRefs__4DMASiP2QW(&gifs, MACROBLOCK_QUADWORDS, (QW *)macroblock);
+>>>>>>> new

@@ -9,7 +9,8 @@ boundaries with native services, and do not model the EE, IOP, DMA or GS as the 
 
 The game reaches the IOP through the SDK's SIF and RPC layer, which is matched C sitting on five calls (`sceSifSetDma`,
 `sceSifDmaStat`, `sceSifStopDma`, `sceSifGetReg`, `sceSifSetReg`). Those five are used by two things only: the boot
-sequence that reboots the IOP and loads its modules, and the movie audio path (`CQueueOutputIop_SendToIop`). The rest of
+sequence that reboots the IOP and loads its modules, and the movie audio path (`CQueueOutputIop_SendToIop`), which the host's
+movie player does without ([SLY2_MOVIES.md](SLY2_MOVIES.md)). The rest of
 the game uses the SDK's *client* APIs, so those are where native services go:
 
 | Domain | SDK functions the game's code calls | Replaced by |

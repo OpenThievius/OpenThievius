@@ -78,8 +78,8 @@ velocity (`scratch/tmp/dbg/watch_velocity.py`) names who wrote it, and `script_v
   that the autosave works and loads again (Mac, 2026-12-31).
 - *Options has "Invert Camera Left/Right"* (`options_menu.cpp`); seen: the same push of the right stick turns the camera the other way. It is kept in
   `settings.txt`.
-- Not done: hold Start to skip a scene. No movie plays on the host, so it is for the scenes the engine plays, and the game has no skip for them: they have to
-  be run fast.
+- *Movies play, with sound, and Start held for a second skips one* ([SLY2_MOVIES.md](SLY2_MOVIES.md) names all 46). Not done: the same for the scenes the
+  engine plays. The game has no skip for them: they have to be run fast.
 
 The build now prints `unit left out, it does not compile` for a whole unit (C++98: no `static_assert`); before, only `stubs.c` showed it.
 
@@ -181,7 +181,7 @@ In task 1680 the original's log needs `--bank 531a0`; the port's recording is ab
   proven; the tones it takes in turn come in the original's order); 11 of the 12 sound handles the game names are the ones
   the driver's numbering gives. Quieter tones are hidden under the original's music and speech.
 - Gaps: no reverb, no ducking, no 48-voice limit or theft, a smooth pan (command 0x21, flag 4) is set at once, the streams do not
-  follow the specification yet, movie sound (command 0x3B family), the answers to extension commands 0xB and 0xC. The mixer's
+  follow the specification yet, the answers to extension commands 0xB and 0xC. The mixer's
   output has not been diffed against snd989 in its simulator.
 
 **Input and card:** `--input FILE` / `SLY2_INPUT` (format: `host/input_script.h`), `--card` / `SLY2_CARD`. Sly 2 reads the two button bytes in the
@@ -366,7 +366,7 @@ Found while starting every task (2026-12-30), each worth a search before the nex
 
 ## Open gaps
 
-Option type 4 (VU0). Movies are not there. `D_002C40A0`-like
+Option type 4 (VU0). `D_002C40A0`-like
 data words that hold a retail address are only numbers on a host: name the object in the unit that reads them. The built-in font's
 bitmap and palette headers (`InitStaticBitmapA/B`: `PALH`, `BMPH`, `CopyPaletteHeader`) are copied as retail's 32 bytes.
 

@@ -56,8 +56,8 @@ Playable:
 - Menus: Load Game from the pause menu and from the title, autosave, New Game over a used slot, every row of Options.
 - Hold Start to skip a scene, with an icon that fills while it is held. The game has no skip for scenes played by its engine, so
   they have to be run fast to their end, silently, so that whatever they set is set. Offer it only while a scene plays.
-- Movies: none plays on the host (port/sly2/host/movie_services.cpp). Find out which ones the disc holds and when the game asks for
-  them; they need a decoder written here from public documents, with their sound.
+- Movies: they play (docs/port/SLY2_MOVIES.md). A run with an input script passes them over unless `SLY2_MOVIES=1`. Not seen in the game
+  yet: the bonus movies of the episode selector.
 - Speed: 60 frames a second on a Steam Deck is the target. The figures of this machine do not prove it; keep the frame time from
   growing, and keep the code building for Linux.
 
@@ -73,8 +73,8 @@ Textures and picture:
 
 Sound:
 - Every sound command the game sends must do what the console's sound library does with it: list with `SLY2_TRACE_SOUND=1` those
-  that are ignored or approximated, per level, and close them. Known gaps are in the progress file (step kinds, movie sound, the
-  answers to two extension commands).
+  that are ignored or approximated, per level, and close them. Known gaps are in the progress file (step kinds, the answers
+  to two extension commands).
 - Compare with the disc, not by ear: the decoded samples of a bank or a stream must be the disc's exactly, at the right rate and
   loop points; pitch, volume, pan, envelope, reverb and the ducking of the music under speech must follow the commands and the
   console's public hardware documents. Test these on numbers. Check that speech runs to its end and matches its text, that music
