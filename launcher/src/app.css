@@ -1,0 +1,228 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* The look follows OpenRAC's launcher: its colour tokens, type, corners and control fills are adapted from launcher/src/app.css
+   and launcher/docs/STYLE.md at 79f28d33cb275df8342a91a02ae62d5740355675 (THIRD_PARTY_NOTICES.md). */
+:root {
+  --ink: #14171d;
+  --ink-deep: #0d0f14;
+  --panel: #1d222b;
+  --panel-high: #252b36;
+  /* The blue of the logo for fills, and lighter ones of the same hue for words on the dark page. */
+  --accent: #0b66ff;
+  --accent-text: #74acff;
+  --accent-light: #bcd7ff;
+  --soft: #b4b4bf;
+  --dim: #9393a0;
+  --line: rgb(255 255 255 / 0.09);
+  --text: #e6e6eb;
+  --on-accent: #ffffff;
+  /* A control is one step lighter than what is behind it: the page, or a panel. */
+  --control: #1d222b;
+  --control-high: #272d38;
+  --control-panel: #2a313d;
+  --control-panel-high: #343c4a;
+  --on-fill: color-mix(in srgb, var(--accent) 30%, var(--ink));
+  --ok: #8fd694;
+  --error: #ff8a7a;
+  --font: 'Inter Variable', system-ui, sans-serif;
+  --mono: ui-monospace, 'Cascadia Mono', 'SFMono-Regular', Menlo, Consolas, monospace;
+  --radius: 8px;
+  --radius-small: 6px;
+  --radius-tiny: 4px;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --header: 56px;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+html {
+  font: 93.75%/1.55 var(--font);
+  background: var(--ink);
+}
+
+body {
+  font-size: 0.9375rem;
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  cursor: default;
+}
+
+/* A faint light along the top of the window. */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(
+    70% 160px at 50% 0,
+    color-mix(in srgb, var(--accent) 12%, transparent),
+    transparent 100%
+  );
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+h1 {
+  font-size: 1.625rem;
+  font-weight: 600;
+  color: var(--accent-light);
+  letter-spacing: 0.01em;
+}
+h2 {
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--accent-light);
+  letter-spacing: 0.01em;
+}
+h3 {
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: var(--radius-small);
+  background: var(--control);
+  color: var(--text);
+  font: 600 0.875rem/1.2 var(--font);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    color 0.15s,
+    filter 0.15s;
+}
+
+button:hover:not(:disabled) {
+  background: var(--control-high);
+}
+button:active:not(:disabled) {
+  filter: brightness(0.88);
+}
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+button:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 2px;
+}
+
+button.primary {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+button.primary:hover:not(:disabled) {
+  background: #2f7dff;
+}
+button.primary:disabled {
+  background: var(--control-panel-high);
+  color: var(--soft);
+  opacity: 1;
+}
+
+.panel {
+  --control: var(--control-panel);
+  --control-high: var(--control-panel-high);
+  padding: 20px 22px;
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+
+.muted {
+  color: var(--soft);
+}
+
+.path {
+  overflow: hidden;
+  font: 0.8125rem/1.5 var(--mono);
+  color: var(--soft);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A row per setting: what it is on the left, its control on the right. */
+.setting {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-height: 64px;
+  padding: 12px 0;
+}
+.setting + .setting {
+  border-top: 1px solid var(--line);
+}
+.setting > div:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.setting p {
+  font-size: 0.8125rem;
+  color: var(--soft);
+}
+
+.segmented {
+  display: inline-flex;
+  flex: none;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--radius-small);
+  background: var(--control);
+}
+.segmented button {
+  min-height: 36px;
+  background: transparent;
+  color: var(--soft);
+}
+.segmented button[aria-pressed='true'] {
+  background: var(--on-fill);
+  color: var(--accent-text);
+}
+
+.spinner {
+  width: 1em;
+  height: 1em;
+  flex: none;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: turn 0.8s linear infinite;
+}
+
+@keyframes turn {
+  to {
+    rotate: 1turn;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,150 @@
+# Tauri launcher
+
+The desktop launcher lives in `launcher/`. It uses a Rust and Tauri 2 backend
+with a Svelte 5 interface. Rust owns disc recognition, setup, configuration,
+data movement, and launching. The interface calls discrete Tauri commands and
+listens for scan and setup events.
+
+## Current support
+
+Sly 1 has NTSC-U and PAL retail definitions. The launcher reads the registry in
+`games/sly1/game.json` and checks its IDs, roles, boot paths, and SHA-1 values
+against `../sly1-decomp/config/versions.json` during the Rust build when that
+checkout is present. Reference versions are omitted from installable versions.
+If another game's registry and project definitions are added, the launcher
+build discovers them the same way. It does not embed prototype entries.
+
+Sly 2 has the same definitions in `games/sly2/game.json`; its decompilation has
+no versions file to check them against. Both retail versions can be set up, but
+the native port runs NTSC-U only, so the PAL version is marked as not playable
+yet.
+
+Sly 1 is marked as not playable yet too: its port is not ready. Which versions
+can be played is decided in one place, `runs_version` in `launcher/src/port.rs`.
+
+Sly 3 has a page and a reserved data directory, but no maintained retail
+definitions or native port yet. It is marked as not playable yet.
+
+## Interface
+
+The layout and look follow OpenRAC's launcher (credited in
+`THIRD_PARTY_NOTICES.md`): the games on the left, the open game beside them with
+one main button that always does the next step, a menu of three dots beside it,
+and tiles with its saves, display and game program. The Mods tab has the same
+list of games. `src/lib/launcher.svelte.ts` holds the state and
+the commands; the components in `src/components/` only show it. The pictures in
+`public/` are drawn for this project. Never add game art or scans of discs.
+
+## Development
+
+Install Rust, Node.js, npm, and the Tauri Linux development packages. Tauri's
+Linux prerequisites include GTK 3 and WebKitGTK development libraries. From
+`launcher/`, install the frontend dependencies and start the app:
+
+```sh
+npm install
+npm run tauri -- dev
+```
+
+Before a commit, run what the GitHub checks run (`npm run format` and
+`cargo fmt` fix the format, `npm run lint -- --fix` most of the rest):
+
+```sh
+npm run check && npm run lint && npm run format:check
+cargo fmt --check && cargo clippy --all-targets -- --deny warnings && cargo test
+```
+
+The repository's Python is linted with [Ruff](https://docs.astral.sh/ruff/)
+(`ruff check`, settings in `ruff.toml`).
+
+Build the frontend and Rust bundle with:
+
+```sh
+npm run build
+npm run tauri -- build --bundles appimage
+```
+
+`packaging/build-appimage.sh` runs the AppImage build and prints the generated
+artifact path. The AppImage and all other build products are under the ignored
+`launcher/target/` directory. The first release target is x86-64 Linux
+AppImage; Windows and macOS packaging remain future work.
+
+## From a disc to a game
+
+**Choose disc image…** in the three-dots menu (or the main button, before there is
+a disc) takes an image from anywhere, recognizes it, sets it up and compiles the
+game. The main button says **Build and play** when a disc is known but nothing is
+built yet.
+
+The build is one command of the port, `port/tools/prepare_sly2.py`. It gets
+sly2-decomp from its repository at the revision named by `project.port_revision`
+in `games/sly2/game.json`, compiles it and leaves the program in
+`sly2/port/sly2` in the data folder. The first build takes some minutes; later
+ones reuse the cache beside it. It needs Python 3, git, Clang (20 or later,
+or Apple's), pkg-config and SDL 3. The launcher finds the tool in the OpenThievius folder it was built in, or
+in the one `OPENTHIEVIUS_ROOT` names. Without either, choose a program that is
+already built from the same menu. The program holds code translated from the disc:
+never share it.
+
+## Mods
+
+A mod is a texture pack for now ([format](../port/SLY2_TEXTURE_PACKS.md)). Adding
+one copies its pictures into `sly2/mods/<name>/` in the data folder. When the game
+starts, the pictures of every mod that is on are linked into `sly2/active-mods/`,
+which the game gets as `SLY2_TEXTURE_PACK`. If two mods replace the same texture,
+the first by name is used.
+
+## Data and setup
+
+The default data root is the platform's standard application data directory
+under `openthievius` (on Linux, `~/.local/share/openthievius`). It contains
+`config.json`, launcher files, and a `sly1/`, `sly2/`, and `sly3/` directory;
+each game directory has a separate `saves/` folder. The first configuration
+uses JSON and can be edited by hand. Setup state is tracked in `installed`.
+
+The launcher scans `.iso`, `.img`, and `.bin` files recursively. An extension
+only determines which files to inspect. Recognition reads `SYSTEM.CNF`, opens
+its boot path, and compares the boot executable's SHA-1 with a supported retail
+definition. A matched retail executable is written to the user's data root as
+`<game>/<version>/boot.elf`; no disc data is written to this repository. The
+prototype is not embedded as an installable version.
+
+Setup progress and individual scan results use Tauri events. The saved disc
+folder is scanned after startup and when the user selects **Scan discs**. A data
+directory move stages a complete copy, hashes the copied files to verify it,
+switches the saved root pointer, and only then removes the old directory. A
+failed copy leaves the old data in place.
+
+## Native port launch contract
+
+Each port is started with its own command line (`launcher/src/port.rs`):
+
+- Sly 1: the verified local `boot.elf` path and the selected source image path.
+- Sly 2 (built by `port/tools/build_sly2.py`): `--disc IMAGE --card SAVES --show`,
+  and `--windowed` unless borderless fullscreen is chosen. Its settings stay in
+  the standard data directory when the data root is moved; its saves move.
+
+The launcher also sets these environment variables. The Sly 2 port does not read
+them:
+
+| Variable | Value |
+|---|---|
+| `OPENTHIEVIUS_GAME_ID` | `sly1`, `sly2`, or `sly3` |
+| `OPENTHIEVIUS_GAME_DATA_DIR` | That game's data directory |
+| `OPENTHIEVIUS_SAVE_DIR` | That game's `saves/` directory |
+| `OPENTHIEVIUS_DISPLAY_MODE` | `windowed` or `borderless` |
+| `OPENTHIEVIUS_WINDOW_WIDTH` | `1280` |
+| `OPENTHIEVIUS_WINDOW_HEIGHT` | `720` |
+
+The display mode and default window dimensions are launcher preferences for the
+native port to consume. The launcher does not emulate the game or provide a
+native port executable itself. Play requires a version that the port runs, a
+verified setup and a built or chosen port executable.
+
+## Source and packaging constraints
+
+Launcher code is AGPL-3.0-or-later, except the files adapted from OpenRAC, which
+keep its GPL-3.0-or-later notice. The Rust disc reader and configuration
+logic are project code; they use no game or third-party source. Disc images,
+extracted executables, and build outputs stay outside version control. Do not
+weaken `tools/proprietary.py` to package local game data.

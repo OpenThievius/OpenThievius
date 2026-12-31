@@ -8,6 +8,7 @@
     "repository": "https://github.com/OpenThievius/sly2-decomp",
     "dir": "../sly2-decomp",
     "env": "OPENTHIEVIUS_SOURCE_SLY2",
+    "port_revision": "d4b7eecb5d72a935bdd07888df533adcc435a75e",
     "versions_file": null,
     "setup_next": "./setup.sh && make elf",
     "license": "GPL-3.0-or-later"

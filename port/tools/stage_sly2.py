@@ -1635,6 +1635,16 @@ TYPED_EDITS["step-rwm/ApplyAnimrefMotion.cpp"] = TYPED_EDITS.get("step-rwm/Apply
     (r"struct AnimrefObjectInstance \{[^}]*\};", '#include "sma.h"\ntypedef SMA AnimrefObjectInstance;', 1),
     (r"struct AnimrefDirectionInstance \{[^}]*\};", '#include "sly2_host_diranim.h"', 1),
     (r"\(\(AnimrefDirectionInstance \*\)ref->pinst\)->vel", "((DIRANIM *)ref->pinst)->direction", 1)]
+# Pointers that retail's types carry as an int. An x86-64 host cuts them there; an arm64 one passes the whole register on, and none of it showed.
+POINTERS_KEPT_WHOLE = {
+    "include/goal.h": (r"virtual int FHandleMessage\(int arg1, int arg2\);", "virtual int FHandleMessage(int arg1, __INTPTR_TYPE__ arg2);"),
+    "include/keypad.h": (r"s32 stream; ", "__INTPTR_TYPE__ stream; "),
+    "joy-jt/HandleSlyMessage.cpp": (r"int leap = FindStepGoal", "__INTPTR_TYPE__ leap = FindStepGoal"),
+    "new_100008/fun_00104e80.cpp": (r"virtual void Slot78\(int pobject,", "virtual void Slot78(__INTPTR_TYPE__ pobject,"),
+    "unsorted/fun_001e0128.cpp": (r'extern "C" int func_001E0128', 'extern "C" __INTPTR_TYPE__ func_001E0128'),
+}
+for unit, (declared, whole) in POINTERS_KEPT_WHOLE.items():
+    TYPED_EDITS[unit] = [*TYPED_EDITS.get(unit, []), (declared, whole, 1)]
 # The animation a reference plays, and the events it sends: message 9 carries the animation, a time and the event's value, each a pointer's width on a host.
 ANIMATION_OF_REFERENCE = "step-rwm/PasegaFromAnimref.cpp"
 TYPED_EDITS[ANIMATION_OF_REFERENCE] = [
@@ -2767,9 +2777,10 @@ def first_parameters(sources, defined):
 
 
 def returned_classes(sources, defined):
-    """{function: the first class of `defined` a definition or declaration of it returns a pointer to}."""
+    """{function: the class of `defined` its definition returns a pointer to, or else the first a declaration of it does}."""
     returned = {}
-    for match in re.finditer(r"\b(\w+)\s*\*\s*(\w+)\s*\(", sources):
+    definitions = "\n".join(match.group(0) for match in FUNCTION_OPENING.finditer(sources))
+    for match in re.finditer(r"\b(\w+)\s*\*\s*(\w+)\s*\(", definitions + "\n" + sources):
         if match.group(1) in defined:
             returned.setdefault(match.group(2), match.group(1))
     return returned
@@ -2818,12 +2829,21 @@ def installed_classes(sources, defined):
     return {table: classes.pop() for table, classes in installed.items() if len(classes) == 1}
 
 
+def method_classes(sources, defined, bases):
+    """{method: the class it is of}, by the class its first parameter points to. The method's definition decides. Its declarations in other
+    units, which may name a class derived from it, count only without one: then it is the class all of them share."""
+    declared = first_parameters(sources, defined)
+    own = first_parameters("\n".join(match.group(0) for match in FUNCTION_OPENING.finditer(sources)), defined)
+    return {method: own[method][0] if own.get(method) else unit_views.common_class(classes, bases) or classes[0]
+            for method, classes in declared.items()}
+
+
 def class_offset_map_unit(staged_root, defined, unit_bases=None):
     """The source of the table of vtable tables and the structs of their classes, or None. unit_bases: {class only a unit defines: its base}
     (add_unit_class_offsets); such a class is taken where no header's class is, or below the header's class the methods lead to."""
     unit_bases = unit_bases or {}
     source_text = {}
-    for path in (staged_root / "src").rglob("*"):
+    for path in sorted((staged_root / "src").rglob("*")):  # in one order on every computer: the first of several classes is taken in places
         if path.suffix in (".cpp", ".c") and not path.relative_to(staged_root / "src").parts[0] == "data":
             source_text[path] = path.read_text(errors="replace")
     joined = "\n".join(source_text.values())
@@ -2835,6 +2855,7 @@ def class_offset_map_unit(staged_root, defined, unit_bases=None):
         for match in CLASS_OFFSET_STRUCT.finditer(cplusplus_view(header.read_text(errors="replace"))):
             if match.group(2):
                 bases[match.group(1)] = match.group(2)
+    classes = method_classes(joined, defined, bases)
     for path in sorted((staged_root / "src" / "data").glob("*.cpp")):
         for match in CLASS_OFFSET_TABLE.finditer(path.read_text(errors="replace")):
             items = [item.strip() for item in match.group(3).split(",")]
@@ -2847,8 +2868,8 @@ def class_offset_map_unit(staged_root, defined, unit_bases=None):
                 function = items[2 * slot + 1].replace("(void *)", "").strip()
                 if not re.fullmatch(r"[A-Za-z_]\w*", function):
                     continue
-                if parameters.get(function):
-                    mapping[match.group(1)] = parameters[function][0]
+                if function in classes:
+                    mapping[match.group(1)] = classes[function]
                     break
     if not mapping:
         return None

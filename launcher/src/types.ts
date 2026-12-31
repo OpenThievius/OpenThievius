@@ -1,0 +1,101 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+export type GameId = 'sly1' | 'sly2' | 'sly3';
+
+export type DisplayMode = 'windowed' | 'borderless_fullscreen';
+
+export interface VersionDefinition {
+  game_id: GameId;
+  id: string;
+  label: string;
+  boot_name: string;
+  boot_sha1: string;
+}
+
+export interface FoundVersion {
+  game_id: GameId;
+  version_id: string;
+  label: string;
+  image: string;
+}
+
+export interface InstalledVersion {
+  image: string;
+  executable: string;
+}
+
+export interface ModSettings {
+  enabled: boolean;
+  switched_off: string[];
+}
+
+export interface Mod {
+  name: string;
+  textures: number;
+  bytes: number;
+  enabled: boolean;
+}
+
+export interface LauncherConfig {
+  disc_folder: string | null;
+  game_ports: Record<string, string>;
+  display_mode: Record<string, DisplayMode>;
+  installed: Record<string, InstalledVersion>;
+  mods: Record<string, ModSettings>;
+}
+
+export interface SavesSummary {
+  bytes: number;
+  modified: number | null;
+}
+
+export interface AppSnapshot {
+  data_root: string;
+  config: LauncherConfig;
+  versions: VersionDefinition[];
+  installed_versions: string[];
+  port_versions: string[];
+  saves: Record<string, SavesSummary>;
+  programs: Record<string, string>;
+  mods: Record<string, Mod[]>;
+  startup_status: string | null;
+}
+
+export interface ScanFinished {
+  inspected: number;
+  errors: string[];
+  found_count: number;
+}
+
+export interface SetupProgress {
+  game_id: GameId;
+  version_id: string;
+  message: string;
+}
+
+export interface SetupFinished {
+  game_id: GameId;
+  version_id: string;
+  success: boolean;
+  message: string;
+  installed: InstalledVersion | null;
+}
+
+export interface BuildProgress {
+  game_id: GameId;
+  step: string | null;
+  percent: number | null;
+  line: string | null;
+}
+
+export interface BuildFinished {
+  game_id: GameId;
+  success: boolean;
+  stopped: boolean;
+  message: string;
+}
+
+export interface LaunchFinished {
+  game_id: GameId;
+  success: boolean;
+  message: string;
+}

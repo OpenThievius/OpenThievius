@@ -1395,24 +1395,29 @@ bool GpuGs::open(GetProcedure get, int scale, std::string& error) {
 }
 
 bool GpuGs::play() {
-    bool played = false;
-    for (;;) {
+    // Only what is ready now: a card slower than the game would find a new list each time, and its pictures would never be shown.
+    std::size_t waiting;
+    {
+        std::lock_guard<std::mutex> lock(m_shared->mutex);
+        waiting = m_shared->ready.size();
+    }
+    const bool played = waiting != 0;
+    for (; waiting != 0; --waiting) {
         std::unique_ptr<List> list;
         {
             std::lock_guard<std::mutex> lock(m_shared->mutex);
-            if (m_shared->ready.empty()) return played;
             list = std::move(m_shared->ready.front());
             m_shared->ready.pop_front();
         }
         m_shared->taken.notify_one();
         m_player->play(*list);
-        played = true;
         list->vertices.clear();
         list->commands.clear();
         list->pixels.clear();
         std::lock_guard<std::mutex> lock(m_shared->mutex);
         m_shared->empty.push_back(std::move(list));
     }
+    return played;
 }
 
 bool GpuGs::copy_picture(unsigned framebuffer, const PicturePlace& place) {

@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Real mistakes only: syntax, names that do not exist, imports and variables that are not used. The layout is left to its authors.
+line-length = 160
+extend-exclude = [
+    "port/sly2/scratch",
+    # imported from OpenRAC, kept as they are there
+    "port/tools/hostgen",
+    "tools/openrac_common",
+]
+
+[lint]
+select = ["E4", "E9", "F"]

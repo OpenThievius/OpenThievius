@@ -14,7 +14,6 @@ floating-point arguments stay where they are. On x86-64 both forms are the same 
 
 import re
 
-import forwarded_arguments
 import pointer_words
 
 BY_VALUE, BY_ADDRESS = "ByValue", "ByAddress"

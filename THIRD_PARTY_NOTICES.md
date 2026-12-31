@@ -34,8 +34,19 @@ Later imports list their specific OpenRAC revision in the corresponding row.
 | `port/renderer/texture_pack.*` (reader thread, cache) | `port/polaris/assets/textures/texture_pack.*` at `ea9882b21a2dcc44b88c5821756e3f1f95532f1a` | written anew, much smaller, after OpenRAC's read-ahead smallest first, urgent queue, least-recently-used budget and per-frame upload limit; no animations, KTX2, SVG, level or PCSX2 packs |
 | `port/runtime/kernel.cpp` | `tools/interpreter/src/sys/machine.cpp` | boot subset of the documented EE syscall model (thread setup, heap setup, and single-thread exit) |
 | `port/runtime/vu1_native.cpp` | `tools/interpreter/src/ps2/vu.cpp` at `6786a882d6b385458e05dc732af3c1bcd51e7437` | adapts VU instruction semantics including lower-special opcode indexing, ILW/ISW and LQI/SQI/LQD/SQD operands and lane behavior, OPMULA, ERSQRT, WAITP and the documented XGKICK delay; native GIF validation remains strict |
+| `launcher/src/app.css`, `launcher/src/components/GameDisc.svelte` | `launcher/src/app.css`, `launcher/docs/STYLE.md`, `launcher/src/components/Disc.svelte` at `79f28d33cb275df8342a91a02ae62d5740355675` | the colour tokens, type, corners, control fills and the shape of the disc adapted; upstream GPL notices retained |
+| `launcher/eslint.config.js` | same path at `79f28d33cb275df8342a91a02ae62d5740355675` | the same rules, with this launcher's folders; upstream GPL notice retained |
+| `launcher/src/components/Menu.svelte`, `launcher/src/components/BuildProgress.svelte` | `launcher/src/components/Menu.svelte`, `launcher/src/components/JobProgress.svelte` at `79f28d33cb275df8342a91a02ae62d5740355675` | the three-dots menu and the progress strip under the main button, reduced to what this launcher does; upstream GPL notices retained |
+| the other components in `launcher/src/components/`, `launcher/src/App.svelte` | the launcher's `Header`, `SideList`, `GameTiles`, `GamePlayer`, `Mods` and `Settings` at `79f28d33cb275df8342a91a02ae62d5740355675` | written anew after the layout of OpenRAC's launcher; none of its pictures, disc prints or logo are used, the pictures here are drawn for this project |
 | `baserom/README.md`, `toolchains/README.md`, `.gitignore` | the same files | this project's discs, compiler and paths |
 | `.github/workflows/checks.yml` | rac3-decomp's `checks.yml` | this repository's checks |
+
+## Fonts
+
+The launcher bundles the Inter typeface (copyright 2020 The Inter Project
+Authors) from the npm package `@fontsource-variable/inter`, under the SIL Open
+Font License 1.1. The license ships with it as
+[`launcher/public/inter-license.txt`](launcher/public/inter-license.txt).
 
 ## From sly1-nx
 
