@@ -105,7 +105,7 @@ HOST_ASSERTION_MACROS = (
 LAYOUT_ASSERTION_TYPEDEF = re.compile(r"^[ \t]*typedef[ \t]+char[ \t]+check_\w+\[.*\];[ \t]*$", re.MULTILINE)
 HOST_HELPERS = Path(__file__).resolve().parents[1] / "sly2" / "host" / "include"
 HOST_HELPER_FILES = ("ps2inline.h", "vu0inline.h", "sly2_host_float.h", "sly2_host_varargs.h", "sly2_host_mmio.h", "sly2_host_dma.h", "sly2_host_ee.h",
-                     "sly2_host_diranim.h", "sly2_host_frame_clock.h")
+                     "sly2_host_diranim.h", "sly2_host_frame_clock.h", "sly2_host_text_outline.h")
 INCLUDE_ASM_HEADER = "include/include_asm.h"
 # headers the port replaces whole: the decompilation's inline assembly, its INCLUDE_ASM marker and its VU0 microprogram helpers
 REPLACED_HEADERS = (INCLUDE_ASM_HEADER, "include/microprograms.h")
