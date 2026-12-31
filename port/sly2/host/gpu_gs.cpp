@@ -4,6 +4,7 @@
 #include "gpu_gs.h"
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cmath>
 #include <condition_variable>
@@ -881,9 +882,23 @@ struct GpuGs::Player {
         std::uint32_t width = 0, height = 0, levels = 1;
         bool depth = false;
     };
+    // Four numbers of a program. Most stay the same from one material to the next, and telling a driver so costs it much more than looking here.
+    struct Uniform {
+        GLint place = -1;
+        bool known = false;
+        std::array<float, 4> value{};
+
+        void set(float x, float y, float z, float w) {
+            const std::array<float, 4> wanted = {x, y, z, w};
+            if (known && wanted == value) return;
+            known = true;
+            value = wanted;
+            glUniform4f(place, x, y, z, w);
+        }
+    };
     struct Program {
         GLuint name = 0;
-        GLint target, texture, frame, palette, size, level, wrap, region, function, fog_colour, blend, fixed, gate, mask;
+        Uniform target, size, level, wrap, region, function, fog_colour, blend, fixed, gate, mask;
     };
 
     int scale = 1;
@@ -963,28 +978,35 @@ struct GpuGs::Player {
         attribute(2, 3, GL_FLOAT, offsetof(GpuVertex, s));
         attribute(3, 1, GL_FLOAT, offsetof(GpuVertex, fog));
         glBindVertexArray(0);
+        // The programs the game was seen to use (SLY2_TRACE_GPU says when one is made): made at their first draw, each held up a frame of play.
+        for (const std::uint32_t key : {0x1u, 0x3u, 0x10u, 0x14u, 0x20u, 0x100u, 0x120u, 0x1001u, 0x1002u, 0x2001u}) program(key);
+        glUseProgram(0);
         return true;
     }
 
-    const Program& program(const Material& material) {
+    static std::uint32_t program_key(const Material& material) {
         const std::uint32_t test = material.alpha_test == gs::AlphaTest::Always ? 0 : material.part == AlphaPart::kPassing ? 1 : 2;
-        const std::uint32_t key = static_cast<std::uint32_t>(material.texels) | static_cast<std::uint32_t>(material.way) << 4 | (material.date ? 1u : 0u) << 8 | test << 12;
+        return static_cast<std::uint32_t>(material.texels) | static_cast<std::uint32_t>(material.way) << 4 | (material.date ? 1u : 0u) << 8 | test << 12;
+    }
+
+    Program& program(std::uint32_t key) {
         const auto [found, added] = programs.try_emplace(key);
         Program& result = found->second;
         if (!added) return result;
+        if (tracing) std::fprintf(stderr, "shader %#x is made\n", key);
         const auto define = [](const char* name, std::uint32_t value) { return "#define " + std::string(name) + " " + std::to_string(value) + "\n"; };
         std::string error;
         const GLuint fragment = compile(GL_FRAGMENT_SHADER,
-                                        "#version 410 core\n" + define("TEXELS", static_cast<std::uint32_t>(material.texels)) + define("WAY", static_cast<std::uint32_t>(material.way)) +
-                                            define("DATE", material.date ? 1 : 0) + define("TEST", test) + kFragmentShader,
+                                        "#version 410 core\n" + define("TEXELS", key & 15) + define("WAY", key >> 4 & 15) +
+                                            define("DATE", key >> 8 & 15) + define("TEST", key >> 12) + kFragmentShader,
                                         error);
         result.name = link(vertex_shader, fragment, error);
         glDeleteShader(fragment);
         if (!error.empty()) std::fprintf(stderr, "GPU GS: a shader does not compile: %s\n", error.c_str());
         const auto place = [&](const char* name) { return glGetUniformLocation(result.name, name); };
-        result.target = place("uTarget"), result.size = place("uSize"), result.level = place("uLevel"), result.wrap = place("uWrap"), result.region = place("uRegion");
-        result.function = place("uFunction"), result.fog_colour = place("uFogColour"), result.blend = place("uBlend"), result.fixed = place("uFixed");
-        result.gate = place("uGate"), result.mask = place("uMask");
+        result.target.place = place("uTarget"), result.size.place = place("uSize"), result.level.place = place("uLevel"), result.wrap.place = place("uWrap");
+        result.region.place = place("uRegion"), result.function.place = place("uFunction"), result.fog_colour.place = place("uFogColour");
+        result.blend.place = place("uBlend"), result.fixed.place = place("uFixed"), result.gate.place = place("uGate"), result.mask.place = place("uMask");
         glUseProgram(result.name);
         glUniform1i(place("uTexture"), 0);
         glUniform1i(place("uFrame"), 1);
@@ -1206,16 +1228,23 @@ struct GpuGs::Player {
         }
     }
 
+    // Sets what differs from the material drawn before, or everything after something else has changed the context (`bound` is null then).
     void set(const Material& material, bool sum, bool reads_frame) {
         const Image& target = images[material.target];
-        glBindFramebuffer(GL_FRAMEBUFFER, sum ? sums.framebuffer : framebuffer(material.target, material.depth));
-        glViewport(0, 0, static_cast<GLsizei>(target.width), static_cast<GLsizei>(target.height));
-        glEnable(GL_SCISSOR_TEST);
+        const bool all = bound == nullptr, same_way = !all && last.way == material.way;
+        if (all || !same_way || last.target != material.target || last.depth != material.depth) {
+            glBindFramebuffer(GL_FRAMEBUFFER, sum ? sums.framebuffer : framebuffer(material.target, material.depth));
+            glViewport(0, 0, static_cast<GLsizei>(target.width), static_cast<GLsizei>(target.height));
+        }
+        if (all) glEnable(GL_SCISSOR_TEST);
         const bool halves = material.texels == Texels::kHalves;
         const GLint left = halves ? 0 : static_cast<GLint>(material.scissor[0]), top = static_cast<GLint>(material.scissor[1]) / (halves ? 2 : 1);
         const GLint right = static_cast<GLint>(material.scissor[2]) + 1, bottom = (static_cast<GLint>(material.scissor[3]) + 1) / (halves ? 2 : 1);
-        glScissor(left * scale, top * scale, std::max(right - left, 0) * scale, std::max(bottom - top, 0) * scale);
-        if (material.depth != 0) {
+        if (all || (last.texels == Texels::kHalves) != halves || !std::equal(std::begin(material.scissor), std::end(material.scissor), last.scissor))
+            glScissor(left * scale, top * scale, std::max(right - left, 0) * scale, std::max(bottom - top, 0) * scale);
+        if (!all && last.depth == material.depth && last.depth_test == material.depth_test && last.depth_write == material.depth_write) {
+            // as it is
+        } else if (material.depth != 0) {
             glEnable(GL_DEPTH_TEST);
             glDepthFunc(material.depth_test == gs::DepthTest::Gequal ? GL_GEQUAL : material.depth_test == gs::DepthTest::Greater ? GL_GREATER
                         : material.depth_test == gs::DepthTest::Never ? GL_NEVER : GL_ALWAYS);
@@ -1223,10 +1252,14 @@ struct GpuGs::Player {
         } else {
             glDisable(GL_DEPTH_TEST);
         }
-        if (!material.colour_write) glColorMask(0, 0, 0, 0);
+        if (same_way && last.colour_write == material.colour_write && last.mask == material.mask) {
+            // as it is
+        } else if (!material.colour_write) glColorMask(0, 0, 0, 0);
         else if (material.way == Way::kExact) glColorMask(1, 1, 1, 1);
         else colour_mask(material.mask);
-        if (sum) {
+        if (same_way && last.blended == material.blended) {
+            // as it is
+        } else if (sum) {
             glEnable(GL_BLEND);
             glBlendFuncSeparate(GL_ONE, GL_ONE, GL_ONE, GL_ONE);
         } else if (material.way == Way::kBlend && material.blended) {
@@ -1236,22 +1269,22 @@ struct GpuGs::Player {
             glDisable(GL_BLEND);
         }
 
-        const Program& uniforms = program(material);
+        Program& uniforms = program(program_key(material));
         glUseProgram(uniforms.name);
-        const auto channels = [](GLint place, std::uint32_t value) {
-            glUniform4f(place, static_cast<float>(value & 255), static_cast<float>(value >> 8 & 255), static_cast<float>(value >> 16 & 255), static_cast<float>(value >> 24));
+        const auto channels = [](Uniform& uniform, std::uint32_t value) {
+            uniform.set(static_cast<float>(value & 255), static_cast<float>(value >> 8 & 255), static_cast<float>(value >> 16 & 255), static_cast<float>(value >> 24));
         };
         const auto flag = [](bool value) { return value ? 1.0f : 0.0f; };
-        glUniform4f(uniforms.target, static_cast<float>(target.width) / static_cast<float>(scale), static_cast<float>(target.height) / static_cast<float>(scale), static_cast<float>(scale), 0);
-        glUniform4f(uniforms.size, material.texture_width, material.texture_height, flag(material.palette != 0), flag(material.take_texture_alpha));
-        glUniform4f(uniforms.level, material.level_bias, material.level_scale, material.last_level, flag(material.replaced));
-        glUniform4f(uniforms.wrap, material.wrap_s, material.wrap_t, static_cast<float>(material.offset_x), static_cast<float>(material.offset_y));
-        glUniform4f(uniforms.region, static_cast<float>(material.region[0]), static_cast<float>(material.region[1]), static_cast<float>(material.region[2]), static_cast<float>(material.region[3]));
-        glUniform4f(uniforms.function, static_cast<float>(material.function), flag(material.fogged), static_cast<float>(material.alpha_test), material.alpha_reference);
+        uniforms.target.set(static_cast<float>(target.width) / static_cast<float>(scale), static_cast<float>(target.height) / static_cast<float>(scale), static_cast<float>(scale), 0);
+        uniforms.size.set(material.texture_width, material.texture_height, flag(material.palette != 0), flag(material.take_texture_alpha));
+        uniforms.level.set(material.level_bias, material.level_scale, material.last_level, flag(material.replaced));
+        uniforms.wrap.set(material.wrap_s, material.wrap_t, static_cast<float>(material.offset_x), static_cast<float>(material.offset_y));
+        uniforms.region.set(static_cast<float>(material.region[0]), static_cast<float>(material.region[1]), static_cast<float>(material.region[2]), static_cast<float>(material.region[3]));
+        uniforms.function.set(static_cast<float>(material.function), flag(material.fogged), static_cast<float>(material.alpha_test), material.alpha_reference);
         channels(uniforms.fog_colour, material.fog_colour);
-        glUniform4f(uniforms.blend, material.alpha.a, material.alpha.b, material.alpha.c, material.alpha.d);
-        glUniform4f(uniforms.fixed, material.alpha.fix, flag(material.blended), flag(material.clamp_colour), material.set_alpha_bit ? 128.0f : 0.0f);
-        glUniform4f(uniforms.gate, flag(material.alpha_gate), flag(material.datm), flag(material.from_high), flag(material.to_high));
+        uniforms.blend.set(material.alpha.a, material.alpha.b, material.alpha.c, material.alpha.d);
+        uniforms.fixed.set(material.alpha.fix, flag(material.blended), flag(material.clamp_colour), material.set_alpha_bit ? 128.0f : 0.0f);
+        uniforms.gate.set(flag(material.alpha_gate), flag(material.datm), flag(material.from_high), flag(material.to_high));
         channels(uniforms.mask, halves ? material.half_mask : material.mask);
 
         if (material.texels == Texels::kMemory) bind(0, images[material.texture].texture, sampler(material));
