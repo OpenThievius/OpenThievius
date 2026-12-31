@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: AGPL-3.0-or-later
+# SPDX-License-Identifier: MIT
 # find_package(OpenThieviusMod) then openthievius_add_mod(<target> MANIFEST openthievius-mod.json SOURCES ...): builds the mod's shared
 # library and lays it out, with its manifest, in <build>/package/<id>, the folder a player puts beside plugins.json.
 get_filename_component(OPENTHIEVIUS_SDK "${CMAKE_CURRENT_LIST_DIR}/.." ABSOLUTE)

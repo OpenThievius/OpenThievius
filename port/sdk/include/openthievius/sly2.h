@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: AGPL-3.0-or-later
+/* SPDX-License-Identifier: MIT
  *
  * Sly 2's hook points: a name, a signature and the C type of each (port/sly2/hooks.tsv). Pointers are the game's objects: their
  * layouts are the decompilation's, and experimental.

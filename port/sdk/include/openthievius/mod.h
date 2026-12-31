@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: AGPL-3.0-or-later
+/* SPDX-License-Identifier: MIT
  *
  * The interface between OpenThievius' native ports and a native mod (docs/port/MODS.md). The design follows OpenRAC's mod SDK.
  *

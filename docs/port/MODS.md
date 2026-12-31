@@ -8,7 +8,7 @@ A native mod is a program: it runs with the game's rights. Install mods only fro
 ## Make one
 
 The SDK is `port/sdk`: the headers (`include/openthievius`), a CMake package and two examples. It needs CMake 3.20 and a C or C++
-compiler. Mods build for macOS and Linux.
+compiler. Mods build for macOS and Linux. The SDK is MIT ([LICENSE](../../port/sdk/LICENSE)): a mod may be under any license.
 
 ```sh
 cmake -S port/sdk/examples/swap-buttons -B /tmp/swap-buttons

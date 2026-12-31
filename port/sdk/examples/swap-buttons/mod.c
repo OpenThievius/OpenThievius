@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: AGPL-3.0-or-later
+/* SPDX-License-Identifier: MIT
  * Swaps cross and circle: a pad callback and a setting. */
 #include <openthievius/mod.h>
 

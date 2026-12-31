@@ -9,7 +9,7 @@ untracked ones that are not ignored), and needs no disc and no compiler.
 1. tools/proprietary.py: no binaries, disc images, game data, toolchains,
    Sony SDK headers or banners, or dumps of retail data.
 2. Project source uses AGPL; credited OpenRAC components keep their upstream
-   GPL-3.0-or-later notices.
+   GPL-3.0-or-later notices; the mod SDK (port/sdk) is MIT.
 3. LICENSE is the GNU Affero General Public License.
 4. The README tables are current (tools/openthievius.py tables --check).
 """
@@ -24,6 +24,7 @@ import proprietary  # noqa: E402
 
 SPDX = "SPDX-License-Identifier: AGPL-3.0-or-later"
 OPENRAC_SPDX = "SPDX-License-Identifier: GPL-3.0-or-later"
+SDK_SPDX = "SPDX-License-Identifier: MIT"  # port/sdk/LICENSE
 NEEDS_SPDX = {".py", ".sh", ".c", ".cpp", ".h", ".hpp", ".s", ".inc", ".ld"}
 LOCAL_RUNTIME = {
     "port/runtime/disc_image.cpp", "port/runtime/disc_reader.cpp", "port/runtime/dma.cpp", "port/runtime/gs_dma.cpp",
@@ -52,7 +53,7 @@ def main():
                                        "port/common/", "port/platform/", "port/renderer/",
                                        "port/runtime/")) and rel not in LOCAL_RUNTIME
             imported = imported and rel not in LOCAL_PLATFORM
-            expected = OPENRAC_SPDX if imported else SPDX
+            expected = SDK_SPDX if rel.startswith("port/sdk/") else OPENRAC_SPDX if imported else SPDX
             if expected not in header:
                 errors.append("%s: no '%s' line at the top" % (rel, expected))
     if "GNU AFFERO GENERAL PUBLIC LICENSE" not in (ROOT / "LICENSE").read_text()[:200]:

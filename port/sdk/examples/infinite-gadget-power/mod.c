@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: AGPL-3.0-or-later
+/* SPDX-License-Identifier: MIT
  * Gadgets take no gadget power: a hook that replaces the game's function and never calls it. */
 #include <openthievius/mod.h>
 #include <openthievius/sly2.h>
