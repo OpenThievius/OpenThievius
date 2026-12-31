@@ -29,3 +29,9 @@ Thumbs.db
 
 # Local scratch for the Sly 2 port: the pinned sly2-decomp clone, build trees, probes
 /port/sly2/scratch/
+
+# Tauri launcher build output and installed JavaScript dependencies.
+/launcher/node_modules/
+/launcher/dist/
+/launcher/target/
+/launcher/.svelte-kit/
