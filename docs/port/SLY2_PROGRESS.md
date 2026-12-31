@@ -14,7 +14,8 @@ sample; 82 to 86 % before the sound processor's interpolation, which softens the
 
 **The prologue plays to its end and the first Paris job starts, both with scripts that move the player between places.** By input alone: opening,
 title (about 40 s), START, briefing, then control: run, jump, climb, camera, cane, gadget grid, pause menu; a hit returns the player to the safe
-point. The owner has played from the first hall to the den in Paris by hand; no script does. Keyboard and gamepads work with `--show`; a real gamepad was NOT tried.
+point. The owner has played from the first hall to the den in Paris by hand; no script does. Keyboard and gamepads work with `--show`; the owner played on a Mac
+with an Xbox controller (reported 2026-12-31). Other controllers, and any on Linux or a Steam Deck, were not tried.
 
 **Input scripts** in `port/sly2/input`: `start_without_card.txt`, `start_new_game.txt`, `random_play.txt`, `task_1680.txt` (about 125 s),
 `prologue_end.txt` (1689 to the episode selector, 60 s), `first_paris_level.txt` (row 2 to task 1762, 75 s), `paris_job_1760.txt` (the first Paris
@@ -69,11 +70,12 @@ velocity (`scratch/tmp/dbg/watch_velocity.py`) names who wrote it, and `script_v
   went to the console through an old stand-in of ours, so every number in a text was. The trace prints `breakable N ... stage A of B`.
 - *The den's labels were missing* (`FindHudLabelBlot`, `GetHudLabelPending`: C views with the retail head).
 - *Sly's shadow was lighter than a dark floor*: `UploadSwClut` read the three strengths from the 12 bytes before the palette; now by name.
-- The window: full screen with `--show`, `--windowed` for a window, Alt+Enter between the two, the picture always 4:3 with black at the sides.
+- The window: full screen with `--show`, `--windowed` for a window, Alt+Enter between the two, Start and Select held for two seconds to leave the game, the picture always 4:3 with black at the sides.
 - *Saving without a memory card*: with `--show` the card is the folder `saves` beside `settings.txt` (`data_folder.h`), made without a question. A save is
   written beside the card and renamed into place, the one before is kept in `saves.previous`. Two faults had made every first save fail:
   `sceMcGetEntSpace` was the game's own and asked a server that is not there, and the slot items were read at retail offsets (`SLOTITEM`). Seen: slot 1
-  saved from the pause menu, then "Press START button to Resume Game" in the next run, and the game goes on. Loading from the menu is not tried.
+  saved from the pause menu, then "Press START button to Resume Game" in the next run, and the game goes on. The owner reports
+  that the autosave works and loads again (Mac, 2026-12-31).
 - *Options has "Invert Camera Left/Right"* (`options_menu.cpp`); seen: the same push of the right stick turns the camera the other way. It is kept in
   `settings.txt`.
 - Not done: hold Start to skip a scene. No movie plays on the host, so it is for the scenes the engine plays, and the game has no skip for them: they have to
@@ -95,7 +97,8 @@ runs of the same script (2026-12-31). Twelve repeats did not show it, so it hang
 2. Not looked at again since the shadow volumes were fixed: shadows of characters as solid rectangles on some floors, large purple, black and grey
    polygons on the left of the rooftop scene. In doubt, not compared with retail: glass and statues with rainbow-coloured facets in the first corridor.
 3. The cane has no hook in the opening (reference 07).
-4. The picture has retail's 224 lines. It is drawn by the graphics card at three times that (`--scale N`; 0 is the
+4. The picture has retail's 224 lines. It is drawn by the graphics card at the least multiple of the console's columns and lines
+   that covers the window, chosen again when that changes (`--scale N` fixes it; 0 is the
    software GS) and shows 60 frames a second (`random_play.txt`: 59.6 on average), 113 to 123 with `--fps 240`.
 
 **The original game, for comparison** (`port/tools/console_capture.py`, no window, no speakers, about five times real time):

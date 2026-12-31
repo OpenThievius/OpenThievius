@@ -33,6 +33,7 @@ struct DisplayWindow::Impl {
     std::vector<std::uint8_t> queued;
     std::vector<std::uint8_t> last;
     bool repeat = false;
+    bool follows_window = false;  // the scale is the window's
     std::unique_ptr<GpuGs> gpu;  // draws for `software`, whose thread uses it: it goes after it
     std::unique_ptr<GsThread> software;
     std::uint64_t primitives_shown = 0;
@@ -104,6 +105,7 @@ struct DisplayWindow::Impl {
                 from_outside = captures;
             }
             if (!from_outside) show_on_card();
+            if (follows_window) gpu->set_scale(covering_scale(place));
             gpu->play();
             gpu->copy_picture(frame, place);
             return;
@@ -199,10 +201,12 @@ std::unique_ptr<DisplayWindow> DisplayWindow::open(const DisplayWindowConfig& co
         openrac::renderer::DirectConfig{config.picture_width, config.picture_height, 0}, openrac::renderer::DirectRenderer::Input::Gif);
     if (!impl.direct->init(state, error)) return nullptr;
     if (config.software) impl.software = std::make_unique<GsThread>();
-    if (config.software && config.scale > 0) {
+    if (config.software && config.scale != 0) {
+        impl.follows_window = config.scale == kScaleOfWindow;
+        const PictureScale scale = impl.follows_window ? covering_scale(place_picture(width, height)) : PictureScale{config.scale, config.scale};
         impl.gpu = std::make_unique<GpuGs>();
         std::string reason;
-        if (impl.gpu->open(openrac::platform::Window::gl_loader(), config.scale, reason)) {
+        if (impl.gpu->open(openrac::platform::Window::gl_loader(), scale, reason)) {
             impl.software->with([&](SoftwareGs& gs) { gs.set_drawer(impl.gpu.get()); });
         } else {
             std::fprintf(stderr, "[warn] the graphics card does not draw, the software GS does: %s\n", reason.c_str());

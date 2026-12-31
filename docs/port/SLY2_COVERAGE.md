@@ -165,7 +165,8 @@ The jobs, read from the disc (2026-12-30). A task that names a row can be starte
 | Thing | State | How, and what was seen |
 | --- | --- | --- |
 | Save from the pause menu, resume from the title | ends | input |
-| Load Game, autosave, New Game over a used slot | not tried | |
+| Autosave, and loading it again | ends | by hand on a Mac, reported by the owner (2026-12-31); by which menu it was loaded was not noted |
+| New Game over a used slot | not tried | |
 | Options: Invert Camera Left/Right | ends | input |
 | Options: the other rows | not tried | |
 

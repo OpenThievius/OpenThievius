@@ -6,3 +6,39 @@ Host edits of font-break/DrawMovieTextCharacter.cpp (sly2-decomp, GPL-3.0-or-lat
 =======
             g_adyntext[index].pfnFormat(str, g_adyntext[index].arg, pchar->blot);
 >>>>>>> new
+
+<<<<<<< old
+extern "C" void DrawMovieTextCharacter(TEXTCHARACTER *pchar, AFFINE2D *pxf, SHAPEPARAM *pparam)
+{
+=======
+#include "sly2_host_text_outline.h"
+/* host: the pause menu's title has black copies around it, which are joined (sly2_host_text_outline.h) */
+static void CloseOutline(CMOVIETEXT *text, TEXTCHARACTER *pchar, AFFINE2D *pxf, SHAPEPARAM *pparam)
+{
+    if (text->baseColor.r | text->baseColor.g | text->baseColor.b) return;
+    OUTLINETEXT outline = {pchar->blot, pchar->kind, pchar->id, g_2dded0.t, pxf->a, pxf->b, pxf->c, pxf->d, pxf->e, pxf->f, pchar->lineHeight};
+    float places[OUTLINE_PLACES][2];
+    int count = sly2_host_outline_places(&outline, places);
+    for (int index = 0; index < count; index++) {
+        AFFINE2D xf = *pxf;
+        SHAPEPARAM param = *pparam;
+        xf.e = places[index][0];
+        xf.f = places[index][1];
+        CMovieText_DrawAffine(text, &xf, &param);
+    }
+}
+extern "C" void DrawMovieTextCharacter(TEXTCHARACTER *pchar, AFFINE2D *pxf, SHAPEPARAM *pparam)
+{
+>>>>>>> new
+<<<<<<< old
+    InitCharacterMovieText(&text, str, pchar, *pparam);
+    CMovieText_ClineWrap(&text);
+    CMovieText_DrawAffine(&text, pxf, pparam);
+}
+=======
+    InitCharacterMovieText(&text, str, pchar, *pparam);
+    CMovieText_ClineWrap(&text);
+    CloseOutline(&text, pchar, pxf, pparam);
+    CMovieText_DrawAffine(&text, pxf, pparam);
+}
+>>>>>>> new

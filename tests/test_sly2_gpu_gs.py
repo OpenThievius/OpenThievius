@@ -173,6 +173,7 @@ int main(int argument_count, char **arguments) {
     std::string error;
     if (!openrac::gl::load((openrac::gl::GetProcAddress)SDL_GL_GetProcAddress, error)) return 77;
     namespace texture_pack = openrac::renderer::texture_pack;
+    const bool resized = argument_count == 3;       // scale, the scale after: the window changes between two frames
     const bool with_folders = argument_count >= 4;  // scale, pack, dump: the textured picture alone
     const bool late = argument_count == 5;          // and the pack is read only once a texture asks for it
     if (with_folders) use_texture_folders(arguments[2], arguments[3], !late);
@@ -180,7 +181,9 @@ int main(int argument_count, char **arguments) {
     for (const auto &[name, picture] : kPictures) {
         if (with_folders && name != "texture") continue;
         GpuGs card;
-        if (!card.open((GpuGs::GetProcedure)SDL_GL_GetProcAddress, atoi(arguments[1]), error)) { puts(error.c_str()); return 1; }
+        PictureScale size;  // "3x4": across and down
+        sscanf(arguments[1], "%dx%d", &size.across, &size.down);
+        if (!card.open((GpuGs::GetProcedure)SDL_GL_GetProcAddress, size, error)) { puts(error.c_str()); return 1; }
         SoftwareGs reference, front;
         front.set_drawer(&card);
         g = [&](std::uint8_t address, std::uint64_t value) { reference.write_register(address, value); front.write_register(address, value); };
@@ -201,13 +204,21 @@ int main(int argument_count, char **arguments) {
             card.show(front, 0, 8, 0, 0, 0, 512, 224);
             card.play();
         }
+        if (resized) {
+            sscanf(arguments[2], "%dx%d", &size.across, &size.down);
+            card.set_scale(size);
+            if (name == "depth") sprite(0, 0, 512, 224, 450, 0x80FFFFFF);  // behind some of what the first frame drew
+            front.draw_queued();
+            card.show(front, 0, 8, 0, 0, 0, 512, 224);
+            card.play();
+        }
         std::vector<std::uint8_t> drawn;
         int width = 0, height = 0, wrong = 0;
         if (!card.read_picture(drawn, width, height)) return 1;
-        const int scale = width / 512;
+        const int across = width / 512, down = height / 224;
         if (with_folders) {
             for (const auto &[x, y] : {std::pair{50, 50}, std::pair{200, 100}}) {
-                const std::uint8_t *pixel = &drawn[(std::size_t(y) * scale * width + std::size_t(x) * scale) * 4];
+                const std::uint8_t *pixel = &drawn[(std::size_t(y) * down * width + std::size_t(x) * across) * 4];
                 printf("%d %d %d\n", pixel[0], pixel[1], pixel[2]);
             }
             continue;
@@ -215,7 +226,7 @@ int main(int argument_count, char **arguments) {
         for (int y = 0; y < 224; ++y) {
             for (int x = 0; x < 512; ++x) {
                 const std::uint32_t right = reference.peek(0, 8, 0, x, y);
-                const std::uint8_t *pixel = &drawn[(std::size_t(y) * scale * width + std::size_t(x) * scale) * 4];
+                const std::uint8_t *pixel = &drawn[(std::size_t(y) * down * width + std::size_t(x) * across) * 4];
                 bool same = true;
                 for (int channel = 0; channel < 4; ++channel) same &= std::abs(int(pixel[channel]) - int(right >> (channel * 8) & 255)) <= 4;
                 wrong += !same;
@@ -250,8 +261,8 @@ class GpuGsTest(unittest.TestCase):
                                                  port / "common" / "log.cpp", port / "renderer" / "texture_pack.cpp",
                                                  port / "renderer" / "gl.cpp", HOST / "texture_files.cpp")), *sdl, "-o", str(build / "driver")], check=True)
         cls.wrong = {}
-        for scale in (1, 3):
-            done = subprocess.run([str(build / "driver"), str(scale)], capture_output=True, text=True, timeout=120)
+        for scale in ("1x1", "3x3", "3x4", "2x3 5x7"):
+            done = subprocess.run([str(build / "driver"), *scale.split()], capture_output=True, text=True, timeout=120)
             if done.returncode == 77:
                 raise unittest.SkipTest("needs OpenGL 4.1")
             assert done.returncode == 0, done.stdout + done.stderr
@@ -263,13 +274,13 @@ class GpuGsTest(unittest.TestCase):
         cls.directory.cleanup()
 
     def test_the_picture_is_the_software_gs_s(self):
-        for name, wrong in self.wrong[1].items():
+        for name, wrong in self.wrong["1x1"].items():
             with self.subTest(name):
                 # of 114688: pixels right on an edge, and with a palette those whose index is rounded to the next one
                 self.assertLessEqual(wrong, 200 if name == "palette of alpha" else 30)
 
     def pixels_with(self, pack, dump, *more):
-        done = subprocess.run([str(self.driver), "3", str(pack), str(dump), *more], capture_output=True, text=True, timeout=120)
+        done = subprocess.run([str(self.driver), "3x3", str(pack), str(dump), *more], capture_output=True, text=True, timeout=120)
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         return [tuple(map(int, line.split())) for line in done.stdout.splitlines()]
 
@@ -288,12 +299,21 @@ class GpuGsTest(unittest.TestCase):
             # not read ahead: the original is drawn while the reader thread reads, and the pack's picture after
             self.assertEqual(self.pixels_with(pack, "", "late"), [original[0], (255, 0, 0), (255, 0, 0)])
 
-    def test_at_three_times_the_size_it_is_the_same_picture(self):
-        for name, wrong in self.wrong[3].items():
+    def assert_the_same_picture(self, scale):
+        for name, wrong in self.wrong[scale].items():
             if name == "texture":  # finer than the console's: other pixels of the pattern
                 continue
             with self.subTest(name):
                 self.assertLessEqual(wrong, 600)
+
+    def test_at_three_times_the_size_it_is_the_same_picture(self):
+        self.assert_the_same_picture("3x3")
+
+    def test_with_more_lines_than_columns_for_each_pixel_it_is_the_same_picture(self):
+        self.assert_the_same_picture("3x4")
+
+    def test_a_new_size_between_two_frames_keeps_colours_and_depths(self):
+        self.assert_the_same_picture("2x3 5x7")
 
 
 if __name__ == "__main__":

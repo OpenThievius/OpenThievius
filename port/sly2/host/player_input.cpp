@@ -161,6 +161,11 @@ void PlayerInput::update(std::uint64_t now_milliseconds) {
     for (std::size_t key = 0; key < keys.size(); ++key) keys[key] |= now_milliseconds < m_key_held_until[key];
     apply_keyboard(keys, pad);
 
+    const bool quit_buttons_held = pad.held(Button::Start) && pad.held(Button::Select);
+    if (quit_buttons_held && !m_quit_buttons_held) m_quit_buttons_since = now_milliseconds;
+    m_quit_buttons_held = quit_buttons_held;
+    m_asks_to_quit = quit_buttons_held && now_milliseconds - m_quit_buttons_since >= kQuitMilliseconds;
+
     bool small_motor = false;
     std::uint8_t large_motor = 0;
     {

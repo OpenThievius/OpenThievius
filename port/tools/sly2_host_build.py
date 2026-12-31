@@ -376,7 +376,8 @@ MEMBER_NAMES = {
     "g_save": ("memcard.h", "SAVE", {"B_002F633C": "mc"}),
     "g_pausemenu": ("pausemenu.h", "PAUSEMENU", {"B_003DA0B8": "state"}),
     "g_hudlabel": ("hudlabel.h", "HUDLABEL", {"B_003DA0D8": "label"}),
-    "g_sndsystem": ("sndsystem.h", "SNDSYSTEM", {"B_003DD050": "field_0x10", "g_dlAmbActive": "dl", "B_003DD0E4": "field_0xA4",
+    "g_sndsystem": ("sndsystem.h", "SNDSYSTEM", {"B_003DD050": "field_0x10", "g_slotheapAmb": "heapAmb", "g_slotheapStreamAmb": "heapStreamAmb",
+                                                 "g_dlAmbActive": "dl", "B_003DD0E4": "field_0xA4",
                                                  "g_uEffectsVolumeOption": "grid[1][0]", "g_uMusicVolumeOption": "grid[1][1]"}),
     "g_subtitle": ("subtitle.h", "SUBTITLE", {"B_004435F4": "color", "B_004435F8": "grf"}),
 }
@@ -582,6 +583,8 @@ def build_program(program_source, build, executable, units=UNITS, tables=TABLES,
         merged = [pair for pair in merge_stand_ins(build / "stubs.c", addresses, object_names) if pair[0] not in aliased]
         size_stand_ins(build / "stubs.c", addresses)
         place_world_aliases(build / "stubs.c", sw_pairs, sw_size)
+        # a second definition would win the link on ELF and leave these names behind in the placeholder: the sounds were queued where no one looks
+        assert not host_defined & set(MEMBER_NAMES), "defined by the host too: %s" % sorted(host_defined & set(MEMBER_NAMES))
         place_member_names(build / "stubs.c", staged, build)
         if ("disc_data", HOST) in host_modules:
             texts = [path.read_text(errors="replace") for path in sorted(staged.rglob("*")) if path.suffix in (".c", ".cpp", ".h")]

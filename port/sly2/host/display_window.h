@@ -15,6 +15,8 @@
 
 namespace sly2::host {
 
+constexpr int kScaleOfWindow = -1;
+
 struct DisplayWindowConfig {
     std::string title = "OpenThievius - Sly 2";
     int width = 640;   // the window's client area
@@ -25,7 +27,8 @@ struct DisplayWindowConfig {
     bool hidden = false;  // never shown: checks
     bool vsync = true;
     bool software = false;  // the software GS instead of the direct renderer
-    int scale = 0;  // with `software`: the graphics card draws in its place (gpu_gs.h), at this multiple of the console's resolution; 0: it does not
+    int scale = 0;  // with `software`: the graphics card draws in its place (gpu_gs.h), at this multiple of the console's resolution or at the least that covers
+                    // the window (kScaleOfWindow); 0: it does not
     bool repeat_last_frame = false;  // a present() with no new packets draws the last frame again (a demo; the game sends one each frame)
 };
 

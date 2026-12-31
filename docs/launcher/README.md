@@ -69,12 +69,19 @@ artifact path. The AppImage and all other build products are under the ignored
 `launcher/target/` directory. The first release target is x86-64 Linux
 AppImage; Windows and macOS packaging remain future work.
 
+`packaging/build-appimage.sh PROGRAM` puts a Sly 2 program for Linux into the
+AppImage, as OpenRAC's launcher carries its games: the player chooses a disc and
+plays, without a compiler. Never share one whose program was built with a disc
+(`build_sly2.py --disc`, `prepare_sly2.py`): the five VU1 programs in it are
+translated from that disc. A program built without a disc interprets them and is
+slower, until their source is in sly2-decomp, as Sly 1's is in sly1-decomp.
+
 ## From a disc to a game
 
 **Choose disc image…** in the three-dots menu (or the main button, before there is
 a disc) takes an image from anywhere, recognizes it, sets it up and compiles the
 game. The main button says **Build and play** when a disc is known but nothing is
-built yet.
+built yet. A game that came with the launcher (above) is not compiled: it says **Play**.
 
 The build is one command of the port, `port/tools/prepare_sly2.py`. It gets
 sly2-decomp from its repository at the revision named by `project.port_revision`
@@ -137,7 +144,8 @@ them:
 | `OPENTHIEVIUS_WINDOW_HEIGHT` | `720` |
 
 The display mode and default window dimensions are launcher preferences for the
-native port to consume. The launcher does not emulate the game or provide a
+native port to consume. A resolution chosen for Sly 2 is passed as `--scale N`;
+with Auto the game picks the least that covers its window. The launcher does not emulate the game or provide a
 native port executable itself. Play requires a version that the port runs, a
 verified setup and a built or chosen port executable.
 

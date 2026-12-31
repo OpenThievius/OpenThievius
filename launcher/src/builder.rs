@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! Compiles a game's native port from the user's disc with the port's own tool (port/tools/prepare_sly2.py).
+use crate::bundle::system_command;
 use std::{
     env,
-    ffi::OsString,
     io::{self, BufRead, BufReader},
     path::{Path, PathBuf},
     process::{Child, Command, Stdio},
@@ -18,6 +18,11 @@ pub fn build_folder(data_root: &Path, game_id: &str) -> PathBuf {
 
 pub fn built_program(data_root: &Path, game_id: &str) -> PathBuf {
     build_folder(data_root, game_id).join(game_id)
+}
+
+/// The game program that comes with a packaged launcher (packaging/build-appimage.sh).
+pub fn included_program(resources: &Path, game_id: &str) -> PathBuf {
+    resources.join("programs").join(game_id)
 }
 
 /// The OpenThievius folder with the port's tools: OPENTHIEVIUS_ROOT, or the one the launcher was built in.
@@ -56,12 +61,13 @@ pub fn read_line(line: &str) -> Line {
 }
 
 /// A program started from the desktop does not have the folders a terminal adds to PATH.
-fn search_path() -> OsString {
+#[cfg(target_os = "macos")]
+fn search_path() -> std::ffi::OsString {
     let mut folders = env::var_os("PATH")
         .map(|path| env::split_paths(&path).collect::<Vec<_>>())
         .unwrap_or_default();
     for folder in ["/opt/homebrew/bin", "/usr/local/bin"].map(PathBuf::from) {
-        if cfg!(target_os = "macos") && !folders.contains(&folder) {
+        if !folders.contains(&folder) {
             folders.insert(0, folder);
         }
     }
@@ -69,7 +75,7 @@ fn search_path() -> OsString {
 }
 
 pub fn start(project: &Path, image: &Path, folder: &Path) -> io::Result<Child> {
-    let mut command = Command::new(if cfg!(windows) { "python" } else { "python3" });
+    let mut command = system_command(if cfg!(windows) { "python" } else { "python3" });
     command
         .arg(project.join(PREPARE_TOOL))
         .arg("--disc")
@@ -77,11 +83,12 @@ pub fn start(project: &Path, image: &Path, folder: &Path) -> io::Result<Child> {
         .arg("--out")
         .arg(folder)
         .current_dir(project)
-        .env("PATH", search_path())
         .env("PYTHONUNBUFFERED", "1")
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
+    #[cfg(target_os = "macos")]
+    command.env("PATH", search_path());
     // A group of its own, so that stopping it stops the compilers it started too.
     #[cfg(unix)]
     std::os::unix::process::CommandExt::process_group(&mut command, 0);
