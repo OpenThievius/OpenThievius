@@ -3,12 +3,16 @@
 import { invoke } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { open } from '@tauri-apps/plugin-dialog';
+
 import type {
   AppSnapshot,
+  BuildFinished,
+  BuildProgress,
   DisplayMode,
   FoundVersion,
   GameId,
   LaunchFinished,
+  Mod,
   ScanFinished,
   SetupFinished,
   SetupProgress,
@@ -16,30 +20,57 @@ import type {
 } from '../types';
 
 export type Tone = 'neutral' | 'success' | 'error';
+
 /** What the game's main button does next, from an empty launcher to a game that runs. */
-export type Step = 'not-playable' | 'running' | 'setting-up' | 'choose-discs' | 'scanning' | 'no-disc' | 'set-up' | 'choose-program' | 'play';
+export type Step =
+  | 'not-playable'
+  | 'running'
+  | 'building'
+  | 'setting-up'
+  | 'scanning'
+  | 'choose-disc'
+  | 'build'
+  | 'play';
+
+export type Page = 'games' | 'mods' | 'settings';
+
+export interface Build {
+  game: GameId;
+  step: string;
+  percent: number | null;
+  lines: string[];
+}
+
+const KEPT_LINES = 200;
 
 class Launcher {
   snapshot = $state<AppSnapshot | null>(null);
-  page = $state<'games' | 'settings'>('games');
+  page = $state<Page>('games');
   selectedGame = $state<GameId>('sly2');
   selectedVersions = $state<Partial<Record<GameId, string>>>({});
   found = $state<FoundVersion[]>([]);
   scanning = $state(false);
   scanErrors = $state<string[]>([]);
   settingUp = $state('');
+  build = $state<Build | null>(null);
   running = $state<GameId | null>(null);
   movingData = $state(false);
   message = $state<{ text: string; tone: Tone } | null>(null);
+  private setupEnded?: (success: boolean) => void;
+  private buildEnded?: (success: boolean) => void;
 
   versionsOf(game: GameId): VersionDefinition[] {
     const versions = this.snapshot?.versions.filter((version) => version.game_id === game) ?? [];
-    return [...versions].sort((first, second) => Number(this.runs(game, second.id)) - Number(this.runs(game, first.id)));
+
+    return [...versions].sort(
+      (first, second) => Number(this.runs(game, second.id)) - Number(this.runs(game, first.id))
+    );
   }
 
   /** The version picked for the game, or the first one that the native port runs. */
   versionOf(game: GameId): VersionDefinition | undefined {
     const versions = this.versionsOf(game);
+
     return versions.find((version) => version.id === this.selectedVersions[game]) ?? versions[0];
   }
 
@@ -56,15 +87,29 @@ class Launcher {
   }
 
   imageOf(game: GameId, version: string): string {
+    const setUp = this.snapshot?.config.installed[`${game}:${version}`]?.image;
+
+    if (setUp) return setUp;
+
     return (
-      this.found.find((item) => item.game_id === game && item.version_id === version)?.image ??
-      this.snapshot?.config.installed[`${game}:${version}`]?.image ??
-      ''
+      this.found.find((item) => item.game_id === game && item.version_id === version)?.image ?? ''
     );
   }
 
   programOf(game: GameId): string {
-    return this.snapshot?.config.game_ports[game] ?? '';
+    return this.snapshot?.programs[game] ?? '';
+  }
+
+  isModdable(game: GameId): boolean {
+    return !!this.snapshot?.mods[game];
+  }
+
+  modsOf(game: GameId): Mod[] {
+    return this.snapshot?.mods[game] ?? [];
+  }
+
+  playsWithMods(game: GameId): boolean {
+    return this.snapshot?.config.mods[game]?.enabled ?? true;
   }
 
   displayOf(game: GameId): DisplayMode {
@@ -73,15 +118,14 @@ class Launcher {
 
   stepOf(game: GameId): Step {
     const version = this.versionOf(game)?.id;
+
     if (!version || !this.runs(game, version)) return 'not-playable';
     if (this.running === game) return 'running';
+    if (this.build?.game === game) return 'building';
     if (this.settingUp === `${game}:${version}`) return 'setting-up';
-    if (!this.imageOf(game, version)) {
-      if (!this.snapshot?.config.disc_folder) return 'choose-discs';
-      return this.scanning ? 'scanning' : 'no-disc';
-    }
-    if (!this.isSetUp(game, version)) return 'set-up';
-    return this.programOf(game) ? 'play' : 'choose-program';
+    if (!this.imageOf(game, version)) return this.scanning ? 'scanning' : 'choose-disc';
+
+    return this.programOf(game) ? 'play' : 'build';
   }
 
   say(text: string, tone: Tone = 'neutral') {
@@ -106,25 +150,49 @@ class Launcher {
     let stopped = false;
     const on = async <Payload>(name: string, handle: (payload: Payload) => void) => {
       const stop = await listen<Payload>(name, (event) => handle(event.payload));
+
       if (stopped) stop();
       else stops.push(stop);
     };
+
     void this.attempt(async () => {
       await on<FoundVersion>('scan-version-found', (item) => {
-        if (!this.found.some((known) => known.image === item.image && known.version_id === item.version_id)) this.found.push(item);
+        if (
+          !this.found.some(
+            (known) => known.image === item.image && known.version_id === item.version_id
+          )
+        )
+          this.found.push(item);
       });
       await on<ScanFinished>('scan-finished', (result) => {
         this.scanning = false;
         this.scanErrors = result.errors;
         if (result.found_count > 0) return;
         const failed = result.inspected === 0 && result.errors.length > 0;
-        this.say(failed ? `The disc folder could not be read: ${result.errors[0]}` : 'No disc of these games was found in the folder.', failed ? 'error' : 'neutral');
+
+        this.say(
+          failed
+            ? `The disc folder could not be read: ${result.errors[0]}`
+            : 'No disc of these games was found in the folder.',
+          failed ? 'error' : 'neutral'
+        );
       });
       await on<SetupProgress>('setup-progress', (progress) => this.say(progress.message));
       await on<SetupFinished>('setup-finished', (result) => {
         this.settingUp = '';
-        this.say(result.message, result.success ? 'success' : 'error');
-        void this.attempt(() => this.refresh());
+        if (!result.success) this.say(result.message, 'error');
+        void this.attempt(() => this.refresh()).then(() => this.setupEnded?.(result.success));
+      });
+      await on<BuildProgress>('build-progress', ({ step, percent, line }) => {
+        if (!this.build) return;
+        if (step !== null) Object.assign(this.build, { step, percent: null });
+        if (percent !== null) this.build.percent = percent;
+        if (line) this.build.lines = [...this.build.lines, line].slice(-KEPT_LINES);
+      });
+      await on<BuildFinished>('build-finished', (result) => {
+        this.build = null;
+        this.say(result.message, result.success ? 'success' : result.stopped ? 'neutral' : 'error');
+        void this.attempt(() => this.refresh()).then(() => this.buildEnded?.(result.success));
       });
       await on<LaunchFinished>('launch-finished', (result) => {
         this.running = null;
@@ -137,6 +205,7 @@ class Launcher {
       if (this.snapshot?.startup_status) this.say(this.snapshot.startup_status, 'error');
       if (this.snapshot?.config.disc_folder) await this.scan();
     });
+
     return () => {
       stopped = true;
       for (const stop of stops) stop();
@@ -147,6 +216,7 @@ class Launcher {
     this.found = [];
     this.scanErrors = [];
     this.scanning = true;
+
     try {
       await invoke('scan_discs');
     } catch (error) {
@@ -157,7 +227,12 @@ class Launcher {
 
   chooseDiscFolder() {
     return this.attempt(async () => {
-      const folder = await open({ directory: true, multiple: false, defaultPath: this.snapshot?.config.disc_folder ?? undefined });
+      const folder = await open({
+        directory: true,
+        multiple: false,
+        defaultPath: this.snapshot?.config.disc_folder ?? undefined
+      });
+
       if (typeof folder !== 'string') return;
       await invoke('save_disc_folder', { path: folder });
       await this.refresh();
@@ -168,6 +243,7 @@ class Launcher {
   chooseProgram(game: GameId) {
     return this.attempt(async () => {
       const path = await open({ directory: false, multiple: false });
+
       if (typeof path !== 'string') return;
       await invoke('set_game_port', { gameId: game, path });
       await this.refresh();
@@ -188,9 +264,11 @@ class Launcher {
   moveData() {
     return this.attempt(async () => {
       const folder = await open({ directory: true, multiple: false });
+
       if (typeof folder !== 'string') return;
       this.movingData = true;
       this.say('Copying and checking the data…');
+
       try {
         this.say(await invoke<string>('move_data_directory', { path: folder }), 'success');
         await this.refresh();
@@ -200,36 +278,140 @@ class Launcher {
     });
   }
 
-  async setUp(game: GameId, version: string) {
+  /** Checks the disc and keeps it as the game's. Tells whether that worked. */
+  private setUp(game: GameId, version: string, image: string): Promise<boolean> {
     this.settingUp = `${game}:${version}`;
-    try {
-      await invoke('setup_version', { gameId: game, versionId: version, image: this.imageOf(game, version) });
-    } catch (error) {
-      this.settingUp = '';
-      this.say(String(error), 'error');
-    }
+
+    return new Promise((resolve) => {
+      this.setupEnded = resolve;
+      invoke('setup_version', { gameId: game, versionId: version, image }).catch(
+        (error: unknown) => {
+          this.settingUp = '';
+          this.say(String(error), 'error');
+          resolve(false);
+        }
+      );
+    });
+  }
+
+  /** Compiles the game from its disc. Tells whether that worked. */
+  private compile(game: GameId, version: string): Promise<boolean> {
+    this.message = null;
+    this.build = { game, step: 'Starting', percent: null, lines: [] };
+
+    return new Promise((resolve) => {
+      this.buildEnded = resolve;
+      invoke('build_game', { gameId: game, versionId: version }).catch((error: unknown) => {
+        this.build = null;
+        this.say(String(error), 'error');
+        resolve(false);
+      });
+    });
+  }
+
+  /** Sets the disc up if it is not yet, or if it is not the one the game was set up with. */
+  private async ready(game: GameId, version: string): Promise<boolean> {
+    const image = this.imageOf(game, version);
+    const known = this.snapshot?.config.installed[`${game}:${version}`]?.image === image;
+
+    return (known && this.isSetUp(game, version)) || this.setUp(game, version, image);
+  }
+
+  /** Asks for a disc image, then sets its game up and compiles it. */
+  chooseDisc() {
+    return this.attempt(async () => {
+      const path = await open({
+        directory: false,
+        multiple: false,
+        filters: [{ name: 'Disc image', extensions: ['iso', 'img', 'bin'] }]
+      });
+
+      if (typeof path === 'string') await this.useDisc(path);
+    });
+  }
+
+  async useDisc(path: string) {
+    const disc = await invoke<FoundVersion>('identify_disc', { path });
+
+    if (!this.runs(disc.game_id, disc.version_id))
+      throw new Error(`This is ${disc.label} of a game that is not playable yet in that version.`);
+    this.selectedGame = disc.game_id;
+    this.selectedVersions[disc.game_id] = disc.version_id;
+    if (await this.setUp(disc.game_id, disc.version_id, path))
+      await this.compile(disc.game_id, disc.version_id);
+  }
+
+  async rebuild(game: GameId) {
+    const version = this.versionOf(game)?.id;
+
+    if (version && (await this.ready(game, version))) await this.compile(game, version);
+  }
+
+  stopBuild() {
+    return this.attempt(() => invoke('stop_build'));
+  }
+
+  addMod(game: GameId) {
+    return this.attempt(async () => {
+      const path = await open({ directory: true, multiple: false });
+
+      if (typeof path !== 'string') return;
+      const name = await invoke<string>('add_mod', { gameId: game, path });
+
+      await this.refresh();
+      this.say(`${name} was added.`, 'success');
+    });
+  }
+
+  /** Switches one mod, or all of the game's together without a name. */
+  switchMod(game: GameId, enabled: boolean, name: string | null = null) {
+    return this.attempt(async () => {
+      await invoke('switch_mod', { gameId: game, name, enabled });
+      await this.refresh();
+    });
+  }
+
+  removeMod(game: GameId, name: string) {
+    return this.attempt(async () => {
+      await invoke('remove_mod', { gameId: game, name });
+      await this.refresh();
+    });
+  }
+
+  openMods(game: GameId) {
+    return this.attempt(() => invoke('open_mods_folder', { gameId: game }));
   }
 
   async play(game: GameId, version: string) {
     this.running = game;
     this.message = null;
+
     try {
-      await invoke('launch_game', { gameId: game, versionId: version, image: this.imageOf(game, version) });
+      await invoke('launch_game', {
+        gameId: game,
+        versionId: version,
+        image: this.imageOf(game, version)
+      });
     } catch (error) {
       this.running = null;
       this.say(String(error), 'error');
     }
   }
 
-  /** The main button. */
+  /** The main button: does what is left to do, then plays. */
   async advance(game: GameId) {
     const version = this.versionOf(game)?.id;
+
     if (!version) return;
     const step = this.stepOf(game);
-    if (step === 'choose-discs' || step === 'no-disc') await this.chooseDiscFolder();
-    else if (step === 'set-up') await this.setUp(game, version);
-    else if (step === 'choose-program') await this.chooseProgram(game);
-    else if (step === 'play') await this.play(game, version);
+
+    if (step === 'building') await this.stopBuild();
+    else if (step === 'choose-disc') await this.chooseDisc();
+    else if (step === 'build' || step === 'play') {
+      if (!(await this.ready(game, version))) return;
+      if (step === 'build' && !(await this.compile(game, version))) return;
+      await this.play(game, version);
+    }
   }
 }
 

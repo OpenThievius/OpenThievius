@@ -1,17 +1,20 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+mod builder;
 mod config;
 mod disc;
+mod mods;
 mod port;
 mod saves;
 
 use config::{DisplayMode, InstalledVersion, LauncherConfig};
-use disc::{ScanEvent, VersionDefinition};
+use disc::{FoundVersion, ScanEvent, VersionDefinition};
+use mods::Mod;
 use port::Launch;
 use saves::SavesSummary;
 use serde::Serialize;
 use std::{
     collections::BTreeMap,
-    path::PathBuf,
+    path::{Path, PathBuf},
     process::Command,
     sync::{
         Arc, Mutex,
@@ -34,6 +37,13 @@ struct LauncherState {
     core: Arc<Mutex<Core>>,
     scan_running: Arc<AtomicBool>,
     setup_running: Arc<AtomicBool>,
+    build: Arc<Mutex<Option<Build>>>,
+}
+
+/// The build that runs: its process and whether the user stopped it.
+struct Build {
+    process: u32,
+    stopped: bool,
 }
 
 #[derive(Serialize)]
@@ -44,6 +54,10 @@ struct AppSnapshot {
     installed_versions: Vec<String>,
     port_versions: Vec<String>,
     saves: BTreeMap<String, SavesSummary>,
+    /// The program that plays each game: the one the user chose, or the one compiled here.
+    programs: BTreeMap<String, PathBuf>,
+    /// The mods of each game whose port loads any.
+    mods: BTreeMap<String, Vec<Mod>>,
     startup_status: Option<String>,
 }
 
@@ -75,6 +89,34 @@ struct LaunchFinished {
     game_id: String,
     success: bool,
     message: String,
+}
+
+#[derive(Clone, Serialize)]
+struct BuildProgress {
+    game_id: String,
+    step: Option<String>,
+    percent: Option<u8>,
+    line: Option<String>,
+}
+
+#[derive(Clone, Serialize)]
+struct BuildFinished {
+    game_id: String,
+    success: bool,
+    stopped: bool,
+    message: String,
+}
+
+const GAMES: [&str; 3] = ["sly1", "sly2", "sly3"];
+
+fn program_of(core: &Core, game_id: &str) -> Option<PathBuf> {
+    core.config
+        .game_ports
+        .get(game_id)
+        .cloned()
+        .into_iter()
+        .chain([builder::built_program(&core.data_root, game_id)])
+        .find(|program| program.is_file())
 }
 
 #[tauri::command]
@@ -128,13 +170,33 @@ fn get_state(state: State<'_, LauncherState>) -> Result<AppSnapshot, String> {
         .filter(|version| port::runs_version(&version.game_id, &version.id))
         .map(|version| version_key(&version.game_id, &version.id))
         .collect();
+    // An image that is gone is not offered; the settings keep it, as its drive may come back.
+    let mut config = core.config.clone();
+    for installed in config.installed.values_mut() {
+        if !installed.image.is_file() {
+            installed.image = PathBuf::new();
+        }
+    }
     Ok(AppSnapshot {
         data_root: core.data_root.clone(),
-        config: core.config.clone(),
+        programs: GAMES
+            .iter()
+            .filter_map(|game| Some(((*game).to_owned(), program_of(&core, game)?)))
+            .collect(),
+        mods: GAMES
+            .iter()
+            .filter(|game| mods::supported(game))
+            .map(|game| {
+                let settings = core.config.mods.get(*game).cloned().unwrap_or_default();
+                let folder = mods::folder(&core.data_root, game);
+                ((*game).to_owned(), mods::list(&folder, &settings))
+            })
+            .collect(),
+        config,
         versions: core.definitions.clone(),
         installed_versions,
         port_versions,
-        saves: ["sly1", "sly2", "sly3"]
+        saves: GAMES
             .map(|game| {
                 let folder = core.data_root.join(game).join("saves");
                 (game.to_owned(), saves::summary(&folder))
@@ -161,6 +223,193 @@ fn open_saves_folder(game_id: String, state: State<'_, LauncherState>) -> Result
     let core = state.core.lock().map_err(lock_error)?;
     saves::open_folder(&core.data_root.join(game_id).join("saves"))
         .map_err(|error| format!("Could not open the save folder: {error}"))
+}
+
+#[tauri::command]
+fn open_mods_folder(game_id: String, state: State<'_, LauncherState>) -> Result<(), String> {
+    validate_game_id(&game_id)?;
+    let core = state.core.lock().map_err(lock_error)?;
+    saves::open_folder(&mods::folder(&core.data_root, &game_id))
+        .map_err(|error| format!("Could not open the mods folder: {error}"))
+}
+
+#[tauri::command]
+async fn add_mod(
+    game_id: String,
+    path: String,
+    state: State<'_, LauncherState>,
+) -> Result<String, String> {
+    validate_game_id(&game_id)?;
+    let folder = mods::folder(
+        &state.core.lock().map_err(lock_error)?.data_root.clone(),
+        &game_id,
+    );
+    tauri::async_runtime::spawn_blocking(move || {
+        mods::add(&folder, Path::new(&path))
+            .map_err(|error| format!("Could not add the mod: {error}."))
+    })
+    .await
+    .map_err(|error| format!("Could not add the mod: {error}"))?
+}
+
+#[tauri::command]
+fn remove_mod(
+    game_id: String,
+    name: String,
+    state: State<'_, LauncherState>,
+) -> Result<(), String> {
+    validate_game_id(&game_id)?;
+    let mut core = state.core.lock().map_err(lock_error)?;
+    mods::existing(&mods::folder(&core.data_root, &game_id), &name)
+        .and_then(std::fs::remove_dir_all)
+        .map_err(|error| format!("Could not remove the mod: {error}"))?;
+    if let Some(settings) = core.config.mods.get_mut(&game_id) {
+        settings.switched_off.remove(&name);
+    }
+    config::save(&core.data_root, &core.config).map_err(|error| error.to_string())
+}
+
+/// Switches one mod, or all of the game's together when no name is given.
+#[tauri::command]
+fn switch_mod(
+    game_id: String,
+    name: Option<String>,
+    enabled: bool,
+    state: State<'_, LauncherState>,
+) -> Result<(), String> {
+    validate_game_id(&game_id)?;
+    let mut core = state.core.lock().map_err(lock_error)?;
+    let settings = core.config.mods.entry(game_id).or_default();
+    match name {
+        None => settings.enabled = enabled,
+        Some(name) if enabled => drop(settings.switched_off.remove(&name)),
+        Some(name) => drop(settings.switched_off.insert(name)),
+    }
+    config::save(&core.data_root, &core.config).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+async fn identify_disc(
+    path: String,
+    state: State<'_, LauncherState>,
+) -> Result<FoundVersion, String> {
+    let definitions = state.core.lock().map_err(lock_error)?.definitions.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        disc::identify_image(Path::new(&path), &definitions)
+            .map_err(|error| format!("This file could not be read as a disc image: {error}."))?
+            .ok_or_else(|| "This disc is not a supported version of a Sly game.".to_owned())
+    })
+    .await
+    .map_err(|error| format!("Could not read the disc image: {error}"))?
+}
+
+/// Compiles the game from the disc it was set up with. Its end is told by `build-finished`.
+#[tauri::command]
+fn build_game(
+    app: AppHandle,
+    game_id: String,
+    version_id: String,
+    state: State<'_, LauncherState>,
+) -> Result<(), String> {
+    if !port::runs_version(&game_id, &version_id) {
+        return Err("The native port does not run this version of the game yet.".to_owned());
+    }
+    let project = builder::project_folder().ok_or_else(|| {
+        "The port's tools are not here to compile the game. Set OPENTHIEVIUS_ROOT to your OpenThievius folder, or use a game program that is already built (the menu beside the main button).".to_owned()
+    })?;
+    let core = state.core.lock().map_err(lock_error)?;
+    let image = core
+        .config
+        .installed
+        .get(&version_key(&game_id, &version_id))
+        .map(|installed| installed.image.clone())
+        .filter(|image| image.is_file())
+        .ok_or_else(|| "Choose the game's disc image first.".to_owned())?;
+    let folder = builder::build_folder(&core.data_root, &game_id);
+    drop(core);
+
+    let mut build = state.build.lock().map_err(lock_error)?;
+    if build.is_some() {
+        return Err("A game is being compiled already.".to_owned());
+    }
+    let mut child = builder::start(&project, &image, &folder)
+        .map_err(|error| format!("Could not start the build (it needs Python 3): {error}"))?;
+    *build = Some(Build {
+        process: child.id(),
+        stopped: false,
+    });
+    drop(build);
+
+    let state = state.inner().clone();
+    thread::spawn(move || {
+        let last = Mutex::new(String::new());
+        builder::follow(&mut child, |line| {
+            let mut progress = BuildProgress {
+                game_id: game_id.clone(),
+                step: None,
+                percent: None,
+                line: None,
+            };
+            match line {
+                builder::Line::Step(step) => progress.step = Some(step),
+                builder::Line::Percent(percent) => progress.percent = Some(percent),
+                builder::Line::Output(line) => {
+                    if let Ok(mut last) = last.lock()
+                        && !line.is_empty()
+                    {
+                        last.clone_from(&line);
+                    }
+                    progress.line = Some(line);
+                }
+            }
+            let _ = app.emit("build-progress", progress);
+        });
+        let success = child.wait().is_ok_and(|status| status.success());
+        let stopped = state
+            .build
+            .lock()
+            .is_ok_and(|mut build| build.take().is_some_and(|build| build.stopped));
+        let mut message = if stopped {
+            "The build was stopped.".to_owned()
+        } else {
+            let last = last.into_inner().unwrap_or_default();
+            format!("The game could not be compiled. {last}")
+        };
+        if success {
+            message = "The game is ready to play.".to_owned();
+            // The program just compiled is the one to play, not one chosen before.
+            if let Ok(mut core) = state.core.lock()
+                && core.config.game_ports.remove(&game_id).is_some()
+                && let Err(error) = config::save(&core.data_root, &core.config)
+            {
+                message = format!("The game is ready, but the settings were not saved: {error}");
+            }
+        }
+        let _ = app.emit(
+            "build-finished",
+            BuildFinished {
+                game_id,
+                success,
+                stopped,
+                message,
+            },
+        );
+    });
+    Ok(())
+}
+
+fn stop_running_build(state: &LauncherState) {
+    if let Ok(mut build) = state.build.lock()
+        && let Some(build) = build.as_mut()
+    {
+        build.stopped = true;
+        builder::stop(build.process);
+    }
+}
+
+#[tauri::command]
+fn stop_build(state: State<'_, LauncherState>) {
+    stop_running_build(&state);
 }
 
 #[tauri::command]
@@ -196,6 +445,9 @@ async fn move_data_directory(
     path: String,
     state: State<'_, LauncherState>,
 ) -> Result<String, String> {
+    if state.build.lock().map_err(lock_error)?.is_some() {
+        return Err("Wait for the build to finish before moving the data.".to_owned());
+    }
     let requested = PathBuf::from(path);
     let core = state.core.clone();
     tauri::async_runtime::spawn_blocking(move || {
@@ -412,18 +664,8 @@ fn launch_game(
         .get(&key)
         .cloned()
         .ok_or_else(|| "Set up this version before playing.".to_owned())?;
-    let port = core
-        .config
-        .game_ports
-        .get(&game_id)
-        .cloned()
-        .ok_or_else(|| "Choose the native game port in Settings before playing.".to_owned())?;
-    if !port.is_file() {
-        return Err(format!(
-            "The configured game port is missing: {}",
-            port.display()
-        ));
-    }
+    let port = program_of(&core, &game_id)
+        .ok_or_else(|| "Compile the game from your disc before playing.".to_owned())?;
     let image = PathBuf::from(image);
     if !image.is_file() {
         return Err("The selected disc image is unavailable. Scan the folder again.".to_owned());
@@ -476,7 +718,16 @@ fn launch_game(
         game_data: data_root.join(&game_id),
         display_mode: mode,
     };
-    let mut child = Command::new(&port)
+    let active_mods = launch.game_data.join("active-mods");
+    let settings = core.config.mods.get(&game_id).cloned().unwrap_or_default();
+    let with_mods = mods::supported(&game_id)
+        && mods::gather(&mods::folder(&data_root, &game_id), &settings, &active_mods)
+            .map_err(|error| format!("Could not prepare the mods: {error}"))?;
+    let mut command = Command::new(&port);
+    if with_mods {
+        command.env("SLY2_TEXTURE_PACK", &active_mods);
+    }
+    let mut child = command
         .args(launch.arguments())
         .env("OPENTHIEVIUS_DISPLAY_MODE", display_mode)
         .env("OPENTHIEVIUS_GAME_ID", &game_id)
@@ -509,7 +760,7 @@ fn launch_game(
 }
 
 fn validate_game_id(game_id: &str) -> Result<(), String> {
-    if matches!(game_id, "sly1" | "sly2" | "sly3") {
+    if GAMES.contains(&game_id) {
         Ok(())
     } else {
         Err(format!("Unknown game: {game_id}"))
@@ -553,7 +804,9 @@ fn main() {
         })),
         scan_running: Arc::new(AtomicBool::new(false)),
         setup_running: Arc::new(AtomicBool::new(false)),
+        build: Arc::new(Mutex::new(None)),
     };
+    let running = state.clone();
 
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
@@ -563,6 +816,13 @@ fn main() {
             get_state,
             save_disc_folder,
             open_saves_folder,
+            open_mods_folder,
+            add_mod,
+            remove_mod,
+            switch_mod,
+            identify_disc,
+            build_game,
+            stop_build,
             set_display_mode,
             set_game_port,
             move_data_directory,
@@ -570,6 +830,11 @@ fn main() {
             setup_version,
             launch_game,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running OpenThievius launcher");
+        .build(tauri::generate_context!())
+        .expect("error while starting OpenThievius launcher")
+        .run(move |_, event| {
+            if let tauri::RunEvent::Exit = event {
+                stop_running_build(&running);
+            }
+        });
 }

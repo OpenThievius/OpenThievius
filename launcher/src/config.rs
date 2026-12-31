@@ -2,20 +2,37 @@
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     fs::{self, OpenOptions},
     io::{self, Read, Write},
     path::{Path, PathBuf},
     time::{SystemTime, UNIX_EPOCH},
 };
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct LauncherConfig {
     pub disc_folder: Option<PathBuf>,
     pub game_ports: BTreeMap<String, PathBuf>,
     pub display_mode: BTreeMap<String, DisplayMode>,
     pub installed: BTreeMap<String, InstalledVersion>,
+    pub mods: BTreeMap<String, ModSettings>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ModSettings {
+    pub enabled: bool,
+    pub switched_off: BTreeSet<String>,
+}
+
+impl Default for ModSettings {
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            switched_off: BTreeSet::new(),
+        }
+    }
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -24,28 +41,12 @@ pub struct InstalledVersion {
     pub executable: PathBuf,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum DisplayMode {
     Windowed,
+    #[default]
     BorderlessFullscreen,
-}
-
-impl Default for LauncherConfig {
-    fn default() -> Self {
-        Self {
-            disc_folder: None,
-            game_ports: BTreeMap::new(),
-            display_mode: BTreeMap::new(),
-            installed: BTreeMap::new(),
-        }
-    }
-}
-
-impl Default for DisplayMode {
-    fn default() -> Self {
-        Self::BorderlessFullscreen
-    }
 }
 
 pub fn data_root_or_recover() -> io::Result<(PathBuf, Option<String>)> {

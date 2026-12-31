@@ -106,6 +106,19 @@ fn is_disc_extension(path: &Path) -> bool {
     )
 }
 
+/// The supported game on the disc image, if it is one.
+pub fn identify_image(
+    image: &Path,
+    definitions: &[VersionDefinition],
+) -> io::Result<Option<FoundVersion>> {
+    Ok(identify(image, definitions)?.map(|version| FoundVersion {
+        game_id: version.game_id.clone(),
+        version_id: version.id.clone(),
+        label: version.label.clone(),
+        image: image.to_owned(),
+    }))
+}
+
 fn identify<'a>(
     path: &Path,
     definitions: &'a [VersionDefinition],
@@ -196,7 +209,7 @@ impl DiscImage {
         file.read_exact(&mut sync).map_err(invalid_image)?;
         let raw = size % RAW_SECTOR == 0 && sync == RAW_SYNC;
         let pvd = read_sector(&mut file, raw, 16)?;
-        if pvd.get(0) != Some(&1) || pvd.get(1..6) != Some(b"CD001") {
+        if pvd.first() != Some(&1) || pvd.get(1..6) != Some(b"CD001") {
             return Err(invalid_image(
                 "no ISO 9660 primary volume descriptor at sector 16",
             ));
@@ -548,7 +561,7 @@ mod tests {
     }
 
     fn record(name: &[u8], lba: u32, size: u32, directory: bool) -> Vec<u8> {
-        let mut result = vec![0; 33 + name.len() + usize::from(name.len() % 2 == 0)];
+        let mut result = vec![0; 33 + name.len() + usize::from(name.len().is_multiple_of(2))];
         result[0] = result.len() as u8;
         result[2..10].copy_from_slice(&le_be32(lba));
         result[10..18].copy_from_slice(&le_be32(size));

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 export type GameId = 'sly1' | 'sly2' | 'sly3';
+
 export type DisplayMode = 'windowed' | 'borderless_fullscreen';
 
 export interface VersionDefinition {
@@ -22,11 +23,24 @@ export interface InstalledVersion {
   executable: string;
 }
 
+export interface ModSettings {
+  enabled: boolean;
+  switched_off: string[];
+}
+
+export interface Mod {
+  name: string;
+  textures: number;
+  bytes: number;
+  enabled: boolean;
+}
+
 export interface LauncherConfig {
   disc_folder: string | null;
   game_ports: Record<string, string>;
   display_mode: Record<string, DisplayMode>;
   installed: Record<string, InstalledVersion>;
+  mods: Record<string, ModSettings>;
 }
 
 export interface SavesSummary {
@@ -41,6 +55,8 @@ export interface AppSnapshot {
   installed_versions: string[];
   port_versions: string[];
   saves: Record<string, SavesSummary>;
+  programs: Record<string, string>;
+  mods: Record<string, Mod[]>;
   startup_status: string | null;
 }
 
@@ -62,6 +78,20 @@ export interface SetupFinished {
   success: boolean;
   message: string;
   installed: InstalledVersion | null;
+}
+
+export interface BuildProgress {
+  game_id: GameId;
+  step: string | null;
+  percent: number | null;
+  line: string | null;
+}
+
+export interface BuildFinished {
+  game_id: GameId;
+  success: boolean;
+  stopped: boolean;
+  message: string;
 }
 
 export interface LaunchFinished {

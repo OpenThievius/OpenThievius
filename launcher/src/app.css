@@ -2,23 +2,25 @@
 /* The look follows OpenRAC's launcher: its colour tokens, type, corners and control fills are adapted from launcher/src/app.css
    and launcher/docs/STYLE.md at 79f28d33cb275df8342a91a02ae62d5740355675 (THIRD_PARTY_NOTICES.md). */
 :root {
-  --ink: #191919;
-  --ink-deep: #121212;
-  --panel: #24221e;
-  --panel-high: #2c2a26;
-  --amber: #f5c040;
-  --gold: #ffe08f;
+  --ink: #14171d;
+  --ink-deep: #0d0f14;
+  --panel: #1d222b;
+  --panel-high: #252b36;
+  /* The blue of the logo for fills, and lighter ones of the same hue for words on the dark page. */
+  --accent: #0b66ff;
+  --accent-text: #74acff;
+  --accent-light: #bcd7ff;
   --soft: #b4b4bf;
   --dim: #9393a0;
   --line: rgb(255 255 255 / 0.09);
   --text: #e6e6eb;
-  --on-amber: #1b1206;
+  --on-accent: #ffffff;
   /* A control is one step lighter than what is behind it: the page, or a panel. */
-  --control: #24221e;
-  --control-high: #2e2c28;
-  --control-panel: #2e2c28;
-  --control-panel-high: #363430;
-  --on-fill: color-mix(in srgb, var(--amber) 22%, var(--ink));
+  --control: #1d222b;
+  --control-high: #272d38;
+  --control-panel: #2a313d;
+  --control-panel-high: #343c4a;
+  --on-fill: color-mix(in srgb, var(--accent) 30%, var(--ink));
   --ok: #8fd694;
   --error: #ff8a7a;
   --font: 'Inter Variable', system-ui, sans-serif;
@@ -31,15 +33,29 @@
   color-scheme: dark;
 }
 
-* { box-sizing: border-box; }
+* {
+  box-sizing: border-box;
+}
 
-html, body { margin: 0; height: 100%; overflow: hidden; }
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+}
 
-html { font: 93.75%/1.55 var(--font); background: var(--ink); }
+html {
+  font: 93.75%/1.55 var(--font);
+  background: var(--ink);
+}
 
-body { font-size: 0.9375rem; color: var(--text); -webkit-font-smoothing: antialiased; user-select: none; cursor: default; }
-
-#app { height: 100%; }
+body {
+  font-size: 0.9375rem;
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  cursor: default;
+}
 
 /* A faint light along the top of the window. */
 body::after {
@@ -48,13 +64,35 @@ body::after {
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background: radial-gradient(70% 160px at 50% 0, color-mix(in srgb, var(--amber) 4%, transparent), transparent 100%);
+  background: radial-gradient(
+    70% 160px at 50% 0,
+    color-mix(in srgb, var(--accent) 12%, transparent),
+    transparent 100%
+  );
 }
 
-h1, h2, h3, p { margin: 0; }
-h1 { font-size: 1.625rem; font-weight: 600; color: var(--gold); letter-spacing: 0.01em; }
-h2 { font-size: 1.125rem; font-weight: 600; color: var(--gold); letter-spacing: 0.01em; }
-h3 { font-size: 0.9375rem; font-weight: 600; }
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+h1 {
+  font-size: 1.625rem;
+  font-weight: 600;
+  color: var(--accent-light);
+  letter-spacing: 0.01em;
+}
+h2 {
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--accent-light);
+  letter-spacing: 0.01em;
+}
+h3 {
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
 
 button {
   display: inline-flex;
@@ -70,17 +108,40 @@ button {
   font: 600 0.875rem/1.2 var(--font);
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color 0.15s, color 0.15s, filter 0.15s;
+  transition:
+    background-color 0.15s,
+    color 0.15s,
+    filter 0.15s;
 }
 
-button:hover:not(:disabled) { background: var(--control-high); }
-button:active:not(:disabled) { filter: brightness(0.88); }
-button:disabled { cursor: not-allowed; opacity: 0.5; }
-button:focus-visible, select:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+button:hover:not(:disabled) {
+  background: var(--control-high);
+}
+button:active:not(:disabled) {
+  filter: brightness(0.88);
+}
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+button:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 2px;
+}
 
-button.primary { background: var(--amber); color: var(--on-amber); }
-button.primary:hover:not(:disabled) { background: var(--gold); }
-button.primary:disabled { background: var(--control-panel-high); color: var(--soft); opacity: 1; }
+button.primary {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+button.primary:hover:not(:disabled) {
+  background: #2f7dff;
+}
+button.primary:disabled {
+  background: var(--control-panel-high);
+  color: var(--soft);
+  opacity: 1;
+}
 
 .panel {
   --control: var(--control-panel);
@@ -90,7 +151,9 @@ button.primary:disabled { background: var(--control-panel-high); color: var(--so
   background: var(--panel);
 }
 
-.muted { color: var(--soft); }
+.muted {
+  color: var(--soft);
+}
 
 .path {
   overflow: hidden;
@@ -101,14 +164,42 @@ button.primary:disabled { background: var(--control-panel-high); color: var(--so
 }
 
 /* A row per setting: what it is on the left, its control on the right. */
-.setting { display: flex; align-items: center; gap: 20px; min-height: 64px; padding: 12px 0; }
-.setting + .setting { border-top: 1px solid var(--line); }
-.setting > div:first-child { flex: 1; min-width: 0; }
-.setting p { font-size: 0.8125rem; color: var(--soft); }
+.setting {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-height: 64px;
+  padding: 12px 0;
+}
+.setting + .setting {
+  border-top: 1px solid var(--line);
+}
+.setting > div:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.setting p {
+  font-size: 0.8125rem;
+  color: var(--soft);
+}
 
-.segmented { display: inline-flex; flex: none; gap: 2px; padding: 2px; border-radius: var(--radius-small); background: var(--control); }
-.segmented button { min-height: 36px; background: transparent; color: var(--soft); }
-.segmented button[aria-pressed='true'] { background: var(--on-fill); color: var(--amber); }
+.segmented {
+  display: inline-flex;
+  flex: none;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--radius-small);
+  background: var(--control);
+}
+.segmented button {
+  min-height: 36px;
+  background: transparent;
+  color: var(--soft);
+}
+.segmented button[aria-pressed='true'] {
+  background: var(--on-fill);
+  color: var(--accent-text);
+}
 
 .spinner {
   width: 1em;
@@ -120,8 +211,18 @@ button.primary:disabled { background: var(--control-panel-high); color: var(--so
   animation: turn 0.8s linear infinite;
 }
 
-@keyframes turn { to { rotate: 1turn; } }
+@keyframes turn {
+  to {
+    rotate: 1turn;
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

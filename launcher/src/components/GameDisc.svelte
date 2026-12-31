@@ -17,11 +17,60 @@
 </span>
 
 <style>
-  .disc { position: relative; display: block; width: 100%; height: 100%; border-radius: 50%; box-shadow: 0 4px 7px rgb(0 0 0 / 0.5); }
-  .face, .label, .sheen { position: absolute; inset: 0; border-radius: 50%; }
-  .face { overflow: hidden; mask: radial-gradient(circle closest-side, transparent 0 12.6%, black 13% 99.2%, transparent 100%); }
-  .label { background-position: 72% 40%; background-size: cover; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--soft) 45%, transparent); }
-  .number { position: absolute; right: 0; bottom: 7%; left: 0; color: var(--text); font-size: 0.75rem; font-weight: 700; line-height: 1; text-align: center; }
-  .ring { position: absolute; inset: 36%; border-radius: 50%; background: color-mix(in srgb, var(--soft) 45%, transparent); }
-  .sheen { background: conic-gradient(from 210deg, transparent 0 8%, rgb(255 255 255 / 0.22) 12%, transparent 18% 58%, rgb(255 255 255 / 0.16) 62%, transparent 68%); }
+  .disc {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    box-shadow: 0 4px 7px rgb(0 0 0 / 0.5);
+  }
+  .face,
+  .label,
+  .sheen {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+  }
+  .face {
+    overflow: hidden;
+    mask: radial-gradient(
+      circle closest-side,
+      transparent 0 12.6%,
+      black 13% 99.2%,
+      transparent 100%
+    );
+  }
+  .label {
+    background-position: 72% 40%;
+    background-size: cover;
+    box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--soft) 45%, transparent);
+  }
+  .number {
+    position: absolute;
+    right: 0;
+    bottom: 7%;
+    left: 0;
+    color: var(--text);
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1;
+    text-align: center;
+  }
+  .ring {
+    position: absolute;
+    inset: 36%;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--soft) 45%, transparent);
+  }
+  .sheen {
+    background: conic-gradient(
+      from 210deg,
+      transparent 0 8%,
+      rgb(255 255 255 / 0.22) 12%,
+      transparent 18% 58%,
+      rgb(255 255 255 / 0.16) 62%,
+      transparent 68%
+    );
+  }
 </style>

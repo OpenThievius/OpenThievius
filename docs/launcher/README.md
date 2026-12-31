@@ -29,8 +29,9 @@ definitions or native port yet. It is marked as not playable yet.
 
 The layout and look follow OpenRAC's launcher (credited in
 `THIRD_PARTY_NOTICES.md`): the games on the left, the open game beside them with
-one main button that always does the next step, and four tiles with its disc,
-saves, display and game program. `src/lib/launcher.svelte.ts` holds the state and
+one main button that always does the next step, a menu of three dots beside it,
+and tiles with its saves, display and game program. The Mods tab has the same
+list of games. `src/lib/launcher.svelte.ts` holds the state and
 the commands; the components in `src/components/` only show it. The pictures in
 `public/` are drawn for this project. Never add game art or scans of discs.
 
@@ -48,7 +49,6 @@ npm run tauri -- dev
 Build the frontend and Rust bundle with:
 
 ```sh
-npm run check
 npm run build
 npm run tauri -- build --bundles appimage
 ```
@@ -57,6 +57,31 @@ npm run tauri -- build --bundles appimage
 artifact path. The AppImage and all other build products are under the ignored
 `launcher/target/` directory. The first release target is x86-64 Linux
 AppImage; Windows and macOS packaging remain future work.
+
+## From a disc to a game
+
+**Choose disc image…** in the three-dots menu (or the main button, before there is
+a disc) takes an image from anywhere, recognizes it, sets it up and compiles the
+game. The main button says **Build and play** when a disc is known but nothing is
+built yet.
+
+The build is one command of the port, `port/tools/prepare_sly2.py`. It gets
+sly2-decomp from its repository at the revision named by `project.port_revision`
+in `games/sly2/game.json`, compiles it and leaves the program in
+`sly2/port/sly2` in the data folder. The first build takes some minutes; later
+ones reuse the cache beside it. It needs Python 3, git, Clang, pkg-config and
+SDL 3. The launcher finds the tool in the OpenThievius folder it was built in, or
+in the one `OPENTHIEVIUS_ROOT` names. Without either, choose a program that is
+already built from the same menu. The program holds code translated from the disc:
+never share it.
+
+## Mods
+
+A mod is a texture pack for now ([format](../port/SLY2_TEXTURE_PACKS.md)). Adding
+one copies its pictures into `sly2/mods/<name>/` in the data folder. When the game
+starts, the pictures of every mod that is on are linked into `sly2/active-mods/`,
+which the game gets as `SLY2_TEXTURE_PACK`. If two mods replace the same texture,
+the first by name is used.
 
 ## Data and setup
 
@@ -103,12 +128,12 @@ them:
 The display mode and default window dimensions are launcher preferences for the
 native port to consume. The launcher does not emulate the game or provide a
 native port executable itself. Play requires a version that the port runs, a
-verified setup and a configured port executable.
+verified setup and a built or chosen port executable.
 
 ## Source and packaging constraints
 
-Launcher code is AGPL-3.0-or-later, except the two files adapted from OpenRAC,
-which keep its GPL-3.0-or-later notice. The Rust disc reader and configuration
+Launcher code is AGPL-3.0-or-later, except the files adapted from OpenRAC, which
+keep its GPL-3.0-or-later notice. The Rust disc reader and configuration
 logic are project code; they use no game or third-party source. Disc images,
 extracted executables, and build outputs stay outside version control. Do not
 weaken `tools/proprietary.py` to package local game data.
