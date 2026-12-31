@@ -25,9 +25,13 @@ export interface InstalledVersion {
 export interface LauncherConfig {
   disc_folder: string | null;
   game_ports: Record<string, string>;
-  playable: Record<string, boolean>;
   display_mode: Record<string, DisplayMode>;
   installed: Record<string, InstalledVersion>;
+}
+
+export interface SavesSummary {
+  bytes: number;
+  modified: number | null;
 }
 
 export interface AppSnapshot {
@@ -36,6 +40,7 @@ export interface AppSnapshot {
   versions: VersionDefinition[];
   installed_versions: string[];
   port_versions: string[];
+  saves: Record<string, SavesSummary>;
   startup_status: string | null;
 }
 

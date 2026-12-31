@@ -2,12 +2,15 @@
 mod config;
 mod disc;
 mod port;
+mod saves;
 
 use config::{DisplayMode, InstalledVersion, LauncherConfig};
 use disc::{ScanEvent, VersionDefinition};
 use port::Launch;
+use saves::SavesSummary;
 use serde::Serialize;
 use std::{
+    collections::BTreeMap,
     path::PathBuf,
     process::Command,
     sync::{
@@ -40,6 +43,7 @@ struct AppSnapshot {
     versions: Vec<VersionDefinition>,
     installed_versions: Vec<String>,
     port_versions: Vec<String>,
+    saves: BTreeMap<String, SavesSummary>,
     startup_status: Option<String>,
 }
 
@@ -130,6 +134,12 @@ fn get_state(state: State<'_, LauncherState>) -> Result<AppSnapshot, String> {
         versions: core.definitions.clone(),
         installed_versions,
         port_versions,
+        saves: ["sly1", "sly2", "sly3"]
+            .map(|game| {
+                let folder = core.data_root.join(game).join("saves");
+                (game.to_owned(), saves::summary(&folder))
+            })
+            .into(),
         startup_status: core.startup_status.clone(),
     })
 }
@@ -146,15 +156,11 @@ fn save_disc_folder(path: String, state: State<'_, LauncherState>) -> Result<(),
 }
 
 #[tauri::command]
-fn set_playable(
-    game_id: String,
-    playable: bool,
-    state: State<'_, LauncherState>,
-) -> Result<(), String> {
+fn open_saves_folder(game_id: String, state: State<'_, LauncherState>) -> Result<(), String> {
     validate_game_id(&game_id)?;
-    let mut core = state.core.lock().map_err(lock_error)?;
-    core.config.playable.insert(game_id, playable);
-    config::save(&core.data_root, &core.config).map_err(|error| error.to_string())
+    let core = state.core.lock().map_err(lock_error)?;
+    saves::open_folder(&core.data_root.join(game_id).join("saves"))
+        .map_err(|error| format!("Could not open the save folder: {error}"))
 }
 
 #[tauri::command]
@@ -396,9 +402,6 @@ fn launch_game(
 ) -> Result<(), String> {
     validate_game_id(&game_id)?;
     let mut core = state.core.lock().map_err(lock_error)?;
-    if !core.config.is_playable(&game_id) {
-        return Err("Play is disabled for this game in launcher settings.".to_owned());
-    }
     if !port::runs_version(&game_id, &version_id) {
         return Err("The native port does not run this version of the game yet.".to_owned());
     }
@@ -483,7 +486,6 @@ fn launch_game(
         .env("OPENTHIEVIUS_WINDOW_HEIGHT", "720")
         .spawn()
         .map_err(|error| format!("Could not launch the native port: {error}"))?;
-    let _ = app.emit("launcher-status", format!("{version_id} is running…"));
     drop(core);
     thread::spawn(move || {
         let result = child.wait();
@@ -560,7 +562,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             get_state,
             save_disc_folder,
-            set_playable,
+            open_saves_folder,
             set_display_mode,
             set_game_port,
             move_data_directory,

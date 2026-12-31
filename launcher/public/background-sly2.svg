@@ -1,14 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 500" preserveAspectRatio="xMidYMid slice">
   <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
   <defs>
-    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#526783"/><stop offset=".58" stop-color="#394958"/><stop offset="1" stop-color="#1b282d"/></linearGradient>
-    <radialGradient id="glow" cx=".62" cy=".4" r=".5"><stop stop-color="#d6c48d" stop-opacity=".6"/><stop offset="1" stop-color="#d6c48d" stop-opacity="0"/></radialGradient>
-    <filter id="soft"><feGaussianBlur stdDeviation="16"/></filter>
-    <filter id="backdrop" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="7"/></filter>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#241a33"/><stop offset=".6" stop-color="#70394a"/><stop offset="1" stop-color="#c9793f"/></linearGradient>
+    <radialGradient id="glow"><stop stop-color="#f6d58a" stop-opacity=".55"/><stop offset="1" stop-color="#f6d58a" stop-opacity="0"/></radialGradient>
   </defs>
-  <g filter="url(#backdrop)">
-  <rect width="1600" height="900" fill="url(#sky)"/><rect width="1600" height="900" fill="url(#glow)"/>
-  <g fill="#18252a" opacity=".62"><path d="M0 620h110V410h120v210h75V330h142v290h82V455h145v165h89V280h155v340h72V390h128v230h92V345h170v275h99V420h100v200h103v280H0Z"/><path d="M0 700h160v-65h115v65h128v-94h143v94h130v-59h154v59h153v-86h144v86h140v-54h145v54h188v200H0Z" fill="#142126"/></g>
-  <path d="M0 760q400-75 800 0t800-8v148H0Z" fill="#263b3d" opacity=".8"/><rect width="1600" height="900" fill="#0d1518" opacity=".3"/>
-  </g>
+  <path fill="url(#sky)" d="M0 0h1600v500H0z"/>
+  <circle cx="1050" cy="190" r="420" fill="url(#glow)"/>
+  <circle cx="1050" cy="190" r="62" fill="#f6d58a"/>
+  <path fill="#4c2a3b" d="M-20 500V345L-4 315H64L80 345V343L96 313H181L197 343V412L213 382H325L341 412V387L357 357H455L471 387V360L487 330H549L565 360V364L635 330L705 364V391L721 361H778L794 391V371L810 341H914L930 371V370H974v-26h14v26H1008V419L1080 385L1153 419V386L1169 356H1210L1226 386V370L1285 336L1345 370V334H1454v-26h14v26H1488V378L1531 344L1575 378V361L1618 327L1662 361V500z"/>
+  <path fill="#33202f" d="M955 70h10l7 120h10v12h-8l16 118h16v14h-12l34 166h-46q-22-88-44 0h-46l34-166h-12v-14h16l16-118h-8v-12h10z"/>
+  <path fill="#26172a" d="M-20 500V392L-4 362H47L63 392V390L102 356L142 390V412H211v-26h14v26H245V455L313 421L381 455V431L454 397L527 431V397L590 363L653 397V436L669 406H731L747 436V442L814 408L881 442V456L897 426H987L1003 456V463L1075 429L1148 463V406L1193 372L1239 406V414L1290 380L1341 414V438H1433v-26h14v26H1467V420L1527 386L1588 420V432L1604 402H1687L1703 432V500z"/>
+  <path fill="#f5c040" opacity=".75" d="M28 418h9v14h-9zM28 458h9v14h-9zM293 477h9v14h-9zM319 477h9v14h-9zM345 477h9v14h-9zM403 453h9v14h-9zM675 462h9v14h-9zM795 464h9v14h-9zM821 464h9v14h-9zM847 464h9v14h-9zM1313 476h9v14h-9zM1610 458h9v14h-9z"/>
+  <path fill="#140d18" d="M-20 500V499L-4 469H107L123 499V459L139 429H212L228 459V457L297 423L366 457V460L440 426L514 460V463L582 429L651 463V486L690 452L730 486V427H832v-26h14v26H866V436H979v-26h14v26H1013V480L1029 450H1102L1118 480V475H1185v-26h14v26H1219V454H1295v-26h14v26H1329V478L1368 444L1407 478V489L1423 459H1502L1518 489V524L1573 490L1628 524V500z"/>
 </svg>

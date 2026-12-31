@@ -1,0 +1,16 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import type { GameId } from '../types';
+
+export interface Game {
+  id: GameId;
+  number: string;
+  series: string;
+  name: string;
+  year: number;
+}
+
+export const games: Game[] = [
+  { id: 'sly1', number: '1', series: 'Sly Cooper', name: 'The Thievius Raccoonus', year: 2002 },
+  { id: 'sly2', number: '2', series: 'Sly 2', name: 'Band of Thieves', year: 2004 },
+  { id: 'sly3', number: '3', series: 'Sly 3', name: 'Honor Among Thieves', year: 2005 }
+];

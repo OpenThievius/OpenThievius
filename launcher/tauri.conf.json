@@ -13,12 +13,16 @@
     "windows": [
       {
         "title": "OpenThievius",
-        "width": 1240,
-        "height": 820,
-        "minWidth": 920,
+        "width": 1280,
+        "height": 800,
+        "minWidth": 900,
         "minHeight": 640,
         "resizable": true,
-        "decorations": true
+        "decorations": true,
+        "titleBarStyle": "Overlay",
+        "hiddenTitle": true,
+        "trafficLightPosition": { "x": 18, "y": 30 },
+        "backgroundColor": "#191919"
       }
     ],
     "security": {

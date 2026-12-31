@@ -16,10 +16,23 @@ build discovers them the same way. It does not embed prototype entries.
 
 Sly 2 has the same definitions in `games/sly2/game.json`; its decompilation has
 no versions file to check them against. Both retail versions can be set up, but
-the native port runs NTSC-U only, so Play stays disabled for PAL.
+the native port runs NTSC-U only, so the PAL version is marked as not playable
+yet.
 
-Sly 3 has a navigation page and a reserved data directory, but no maintained
-retail definitions or native port yet. Its page says so.
+Sly 1 is marked as not playable yet too: its port is not ready. Which versions
+can be played is decided in one place, `runs_version` in `launcher/src/port.rs`.
+
+Sly 3 has a page and a reserved data directory, but no maintained retail
+definitions or native port yet. It is marked as not playable yet.
+
+## Interface
+
+The layout and look follow OpenRAC's launcher (credited in
+`THIRD_PARTY_NOTICES.md`): the games on the left, the open game beside them with
+one main button that always does the next step, and four tiles with its disc,
+saves, display and game program. `src/lib/launcher.svelte.ts` holds the state and
+the commands; the components in `src/components/` only show it. The pictures in
+`public/` are drawn for this project. Never add game art or scans of discs.
 
 ## Development
 
@@ -51,8 +64,7 @@ The default data root is the platform's standard application data directory
 under `openthievius` (on Linux, `~/.local/share/openthievius`). It contains
 `config.json`, launcher files, and a `sly1/`, `sly2/`, and `sly3/` directory;
 each game directory has a separate `saves/` folder. The first configuration
-uses JSON and can be edited by hand. The `playable` map defaults to `true` for
-missing game IDs. Setup state is tracked independently in `installed`.
+uses JSON and can be edited by hand. Setup state is tracked in `installed`.
 
 The launcher scans `.iso`, `.img`, and `.bin` files recursively. An extension
 only determines which files to inspect. Recognition reads `SYSTEM.CNF`, opens
@@ -62,7 +74,7 @@ definition. A matched retail executable is written to the user's data root as
 prototype is not embedded as an installable version.
 
 Setup progress and individual scan results use Tauri events. The saved disc
-folder is scanned after startup and when the user selects **Scan now**. A data
+folder is scanned after startup and when the user selects **Scan discs**. A data
 directory move stages a complete copy, hashes the copied files to verify it,
 switches the saved root pointer, and only then removes the old directory. A
 failed copy leaves the old data in place.
@@ -90,12 +102,13 @@ them:
 
 The display mode and default window dimensions are launcher preferences for the
 native port to consume. The launcher does not emulate the game or provide a
-native port executable itself. Play requires a verified setup, a configured
-port executable, and a `playable` value other than `false`.
+native port executable itself. Play requires a version that the port runs, a
+verified setup and a configured port executable.
 
 ## Source and packaging constraints
 
-Launcher code is AGPL-3.0-or-later. The Rust disc reader and configuration
+Launcher code is AGPL-3.0-or-later, except the two files adapted from OpenRAC,
+which keep its GPL-3.0-or-later notice. The Rust disc reader and configuration
 logic are project code; they use no game or third-party source. Disc images,
 extracted executables, and build outputs stay outside version control. Do not
 weaken `tools/proprietary.py` to package local game data.

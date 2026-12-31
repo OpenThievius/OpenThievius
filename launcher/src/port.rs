@@ -14,9 +14,9 @@ pub struct Launch<'a> {
     pub display_mode: DisplayMode,
 }
 
-/// Whether the native port of the game runs this version of it. The Sly 2 port is built from the NTSC-U code only.
+/// Whether a native port plays this version of the game. Sly 2 is the only one that does, built from the NTSC-U code.
 pub fn runs_version(game_id: &str, version_id: &str) -> bool {
-    game_id != "sly2" || version_id == "us"
+    (game_id, version_id) == ("sly2", "us")
 }
 
 impl Launch<'_> {
@@ -86,8 +86,15 @@ mod tests {
     }
 
     #[test]
-    fn the_sly2_port_runs_the_american_version_only() {
-        assert!(runs_version("sly2", "us"));
-        assert!(!runs_version("sly2", "eu"));
+    fn only_the_american_sly2_is_playable() {
+        let versions = [
+            ("sly1", "us"),
+            ("sly1", "eu"),
+            ("sly2", "us"),
+            ("sly2", "eu"),
+            ("sly3", "us"),
+        ];
+        let playable = versions.map(|(game, version)| runs_version(game, version));
+        assert_eq!(playable, [false, false, true, false, false]);
     }
 }

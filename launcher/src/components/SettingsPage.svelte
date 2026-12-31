@@ -1,0 +1,38 @@
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<script lang="ts">
+  import { launcher } from '../lib/launcher.svelte';
+</script>
+
+<div class="page">
+  <h1>Settings</h1>
+  <section class="panel">
+    <h2>Folders</h2>
+    <div class="setting">
+      <div>
+        <h3>Disc images</h3>
+        <p>The launcher looks for your discs in this folder and the folders in it.</p>
+        <p class="path" title={launcher.snapshot?.config.disc_folder}>{launcher.snapshot?.config.disc_folder ?? 'Not chosen'}</p>
+      </div>
+      <button onclick={() => launcher.chooseDiscFolder()}>Choose folder</button>
+    </div>
+    <div class="setting">
+      <div>
+        <h3>Launcher data</h3>
+        <p>Settings, set up games and saves. To move them, choose an empty folder: everything is copied and checked before the old folder is removed.</p>
+        <p class="path" title={launcher.snapshot?.data_root}>{launcher.snapshot?.data_root ?? ''}</p>
+      </div>
+      <button disabled={launcher.movingData || !!launcher.settingUp || !!launcher.running} onclick={() => launcher.moveData()}>{launcher.movingData ? 'Moving…' : 'Move'}</button>
+    </div>
+  </section>
+  {#if launcher.scanErrors.length > 0}
+    <section class="panel">
+      <h2>Files that could not be read</h2>
+      {#each launcher.scanErrors as error, index (index)}<p class="muted">{error}</p>{/each}
+    </section>
+  {/if}
+  <p class="muted">OpenThievius {__LAUNCHER_VERSION__}</p>
+</div>
+
+<style>
+  .page { display: grid; gap: 16px; max-width: 800px; margin: 0 auto; padding: 24px 28px 40px; }
+</style>

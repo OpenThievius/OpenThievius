@@ -14,15 +14,8 @@ use std::{
 pub struct LauncherConfig {
     pub disc_folder: Option<PathBuf>,
     pub game_ports: BTreeMap<String, PathBuf>,
-    pub playable: BTreeMap<String, bool>,
     pub display_mode: BTreeMap<String, DisplayMode>,
     pub installed: BTreeMap<String, InstalledVersion>,
-}
-
-impl LauncherConfig {
-    pub fn is_playable(&self, game_id: &str) -> bool {
-        self.playable.get(game_id).copied().unwrap_or(true)
-    }
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -43,7 +36,6 @@ impl Default for LauncherConfig {
         Self {
             disc_folder: None,
             game_ports: BTreeMap::new(),
-            playable: BTreeMap::new(),
             display_mode: BTreeMap::new(),
             installed: BTreeMap::new(),
         }
@@ -464,12 +456,10 @@ mod tests {
     }
 
     #[test]
-    fn missing_playability_defaults_to_true_and_false_is_preserved() {
+    fn settings_of_an_older_launcher_are_read_without_what_is_gone() {
         let config: LauncherConfig =
-            serde_json::from_str(r#"{"playable":{"sly1":false}}"#).unwrap();
-        assert!(!config.is_playable("sly1"));
-        assert!(config.is_playable("sly2"));
-        assert!(config.is_playable("sly3"));
+            serde_json::from_str(r#"{"playable":{"sly1":false},"disc_folder":"/discs"}"#).unwrap();
+        assert_eq!(config.disc_folder, Some(PathBuf::from("/discs")));
     }
 
     #[test]

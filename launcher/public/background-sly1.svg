@@ -1,34 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 500" preserveAspectRatio="xMidYMid slice">
   <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
   <defs>
-    <linearGradient id="sky" x2="0" y2="1">
-      <stop stop-color="#526c59"/>
-      <stop offset=".55" stop-color="#344a3b"/>
-      <stop offset="1" stop-color="#14241d"/>
-    </linearGradient>
-    <radialGradient id="dawn" cx=".72" cy=".32" r=".55">
-      <stop stop-color="#d3d889" stop-opacity=".65"/>
-      <stop offset="1" stop-color="#a5c67c" stop-opacity="0"/>
-    </radialGradient>
-    <filter id="soft" x="-20%" y="-20%" width="140%" height="140%">
-      <feGaussianBlur stdDeviation="18"/>
-    </filter>
-    <filter id="backdrop" x="-5%" y="-5%" width="110%" height="110%">
-      <feGaussianBlur stdDeviation="7"/>
-    </filter>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#101d2c"/><stop offset=".6" stop-color="#1f3d4a"/><stop offset="1" stop-color="#33584f"/></linearGradient>
+    <radialGradient id="glow"><stop stop-color="#e9e3bd" stop-opacity=".55"/><stop offset="1" stop-color="#e9e3bd" stop-opacity="0"/></radialGradient>
   </defs>
-  <g filter="url(#backdrop)">
-  <rect width="1600" height="900" fill="url(#sky)"/>
-  <rect width="1600" height="900" fill="url(#dawn)"/>
-  <g fill="#c6e36a" opacity=".22" filter="url(#soft)">
-    <circle cx="1110" cy="260" r="125"/>
-    <ellipse cx="780" cy="520" rx="460" ry="110"/>
-  </g>
-  <g fill="#25392e" opacity=".73">
-    <path d="M0 560 120 360l115 200 105-260 150 280 128-190 158 222 118-285 150 267 112-190 155 245 124-295 165 245v301H0Z"/>
-    <path d="M0 680 100 490l75 152 115-249 129 258 101-162 131 202 106-222 155 243 103-179 139 201 101-230 154 222 111-164 180 238v200H0Z" fill="#17271f"/>
-  </g>
-  <path d="M0 730c250-95 455-65 660-4 270 81 534-99 940-20v194H0Z" fill="#1a2c22" opacity=".88"/>
-  <rect width="1600" height="900" fill="#0d1512" opacity=".28"/>
-  </g>
+  <path fill="url(#sky)" d="M0 0h1600v500H0z"/>
+  <circle cx="960" cy="150" r="420" fill="url(#glow)"/>
+  <circle cx="960" cy="150" r="62" fill="#e9e3bd"/>
+  <path fill="#1b3340" d="M-20 500V317L30 283L80 317V272L140 238L200 272V389L239 355L278 389V379L331 345L385 379V302L454 268L523 302V367L569 333L615 367V294H654v-26h14v26H688V352L735 318L782 352V338H865v-26h14v26H899V291L915 261H996L1012 291V327L1028 297H1088L1104 327V318L1144 284L1185 318V281H1258v-26h14v26H1292V345L1359 311L1427 345V321L1500 287L1573 321V335L1618 301L1663 335V500z"/>
+  <path fill="#122430" d="M-20 500V386L44 352L109 386V371L146 337L184 371V389L251 355L318 389V438L370 404L422 438V412L457 378L492 412V434L528 400L565 434V464L638 430L711 464V405H821v-26h14v26H855V400L891 366L927 400V456L988 422L1050 456V383L1066 353H1126L1142 383V336H1212v-26h14v26H1246V358H1357v-26h14v26H1391V382H1429v-26h14v26H1463V436L1511 402L1560 436V447L1576 417H1650L1666 447V500z"/>
+  <path fill="#e3c36a" opacity=".75" d="M2 408h9v14h-9zM28 408h9v14h-9zM54 448h9v14h-9zM157 393h9v14h-9zM157 433h9v14h-9zM157 473h9v14h-9zM258 411h9v14h-9zM258 451h9v14h-9zM366 460h9v14h-9zM540 456h9v14h-9zM733 461h9v14h-9zM759 461h9v14h-9zM785 461h9v14h-9zM975 478h9v14h-9zM1072 409h9v14h-9zM1072 449h9v14h-9zM1164 432h9v14h-9zM1190 432h9v14h-9zM1216 392h9v14h-9zM1268 414h9v14h-9zM1511 458h9v14h-9zM1582 473h9v14h-9z"/>
+  <path fill="#0b161e" d="M-20 500V467L-4 437H55L71 467V429H143v-26h14v26H177V459L242 425L307 459V460H410v-26h14v26H444V443H481v-26h14v26H515V516L577 482L639 516V491L655 461H722L738 491V468L754 438H847L863 468V478L879 448H921L937 478V477L979 443L1021 477V475H1068v-26h14v26H1102V466L1138 432L1174 466V469L1190 439H1271L1287 469V516L1303 486H1364L1380 516V481H1446v-26h14v26H1480V416H1542v-26h14v26H1576V505L1592 475H1639L1655 505V500z"/>
 </svg>
