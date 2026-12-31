@@ -37,7 +37,8 @@ public:
     void show(const SoftwareGs& gs, std::uint32_t block, std::uint32_t buffer_width, std::uint8_t psm, int x, int y, int width, int height);
 
     // On the context's thread, with OpenGL loaded.
-    bool open(GetProcedure get, int scale, std::string& error);
+    bool open(GetProcedure get, PictureScale scale, std::string& error);
+    void set_scale(PictureScale scale);  // what is drawn already stays, at the new size
     bool play();  // the lists that are ready; false when there was none
     // The last picture shown, over a rectangle of a frame, its first row at the top; false when there is none yet.
     bool copy_picture(unsigned framebuffer, const PicturePlace& place);

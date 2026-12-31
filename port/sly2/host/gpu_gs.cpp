@@ -713,14 +713,14 @@ layout(location = 0) in vec3 aPosition;
 layout(location = 1) in vec4 aColour;
 layout(location = 2) in vec3 aTexture;
 layout(location = 3) in float aFog;
-uniform vec4 uTarget;  // width and height in console pixels, the scale
+uniform vec4 uTarget;  // width and height in console pixels, the scale across and down
 noperspective out vec4 vColour;
 noperspective out vec3 vTexture;
 noperspective out float vFog;
 void main() {
     // The chip draws a pixel when its corner is inside; OpenGL looks at the pixel's middle. On an edge, the left ones belong to the triangle and
     // then the ones on top: a shift to the left, and a much smaller one up, has the same effect.
-    vec2 at = (aPosition.xy * uTarget.z + 0.5 - vec2(1.0 / 32.0, 1.0 / 256.0)) / (uTarget.xy * uTarget.z);
+    vec2 at = (aPosition.xy * uTarget.zw + 0.5 - vec2(1.0 / 32.0, 1.0 / 256.0)) / (uTarget.xy * uTarget.zw);
     gl_Position = vec4(at * 2.0 - 1.0, aPosition.z * 2.0 - 1.0, 1.0);
     vColour = aColour;
     vTexture = aTexture;
@@ -762,7 +762,7 @@ float wrapped(float at, float mode, float low, float high, float size) {
 
 vec4 texel() {
 #if TEXELS == 3
-    vec4 colour = bytes(texelFetch(uTexture, ivec2(gl_FragCoord.xy) + ivec2(uWrap.zw * uTarget.z), 0));
+    vec4 colour = bytes(texelFetch(uTexture, ivec2(gl_FragCoord.xy) + ivec2(uWrap.zw * uTarget.zw), 0));
 #else
     vec3 here = vTexture - dFdx(vTexture) / 32.0 - dFdy(vTexture) / 256.0;
     vec2 at = here.xy / here.z;
@@ -879,14 +879,14 @@ struct GpuGs::Player {
     struct Image {
         GLuint texture = 0, framebuffer = 0;
         std::uint32_t width = 0, height = 0, levels = 1;
-        bool depth = false;
+        bool buffer = false, depth = false;  // drawn into; the depths of a frame
     };
     struct Program {
         GLuint name = 0;
         GLint target, texture, frame, palette, size, level, wrap, region, function, fog_colour, blend, fixed, gate, mask;
     };
 
-    int scale = 1;
+    PictureScale scale;
     const bool tracing = std::getenv("SLY2_TRACE_GPU") != nullptr;  // what each list is made of
     void(OPENRAC_GLAPI* barrier)() = nullptr;
     std::unordered_map<std::uint32_t, Image> images;  // buffers and textures
@@ -935,7 +935,7 @@ struct GpuGs::Player {
         return program;
     }
 
-    bool open(GetProcedure get, int times, std::string& error) {
+    bool open(GetProcedure get, PictureScale times, std::string& error) {
         scale = times;
         if (has_extension("GL_ARB_texture_barrier")) barrier = reinterpret_cast<decltype(barrier)>(get("glTextureBarrier"));
         if (barrier == nullptr && has_extension("GL_NV_texture_barrier")) barrier = reinterpret_cast<decltype(barrier)>(get("glTextureBarrierNV"));
@@ -1031,13 +1031,46 @@ struct GpuGs::Player {
         return found->second;
     }
 
+    void make_target(Image& image, std::uint32_t columns, std::uint32_t lines) {
+        const std::uint32_t width = columns * static_cast<std::uint32_t>(scale.across), height = lines * static_cast<std::uint32_t>(scale.down);
+        if (image.depth) make(image, GL_DEPTH_COMPONENT32F, width, height, GL_DEPTH_COMPONENT, GL_FLOAT);
+        else make(image, GL_RGBA8, width, height, GL_RGBA, GL_UNSIGNED_BYTE);
+    }
+
+    GLuint framebuffer_of(std::uint32_t number) { return images[number].depth ? framebuffer(0, number) : framebuffer(number, 0); }
+
+    // Between two lists. Every buffer is made again and what it holds copied: the game draws over what earlier frames left.
+    void rescale(PictureScale times) {
+        const PictureScale before = std::exchange(scale, times);
+        std::vector<std::pair<std::uint32_t, GLuint>> buffers;
+        for (const auto& [number, image] : images)
+            if (image.buffer) buffers.emplace_back(number, 0);
+        for (auto& [number, old_framebuffer] : buffers) old_framebuffer = framebuffer_of(number);
+        const auto old_framebuffers = std::exchange(framebuffers, {});
+        glDisable(GL_SCISSOR_TEST);
+        for (const auto& [number, old_framebuffer] : buffers) {
+            Image& image = images[number];
+            const Image old = image;
+            image.texture = 0;
+            make_target(image, old.width / static_cast<std::uint32_t>(before.across), old.height / static_cast<std::uint32_t>(before.down));
+            const GLuint made = framebuffer_of(number);
+            glBindFramebuffer(GL_READ_FRAMEBUFFER, old_framebuffer);
+            glBindFramebuffer(GL_DRAW_FRAMEBUFFER, made);
+            glBlitFramebuffer(0, 0, static_cast<GLint>(old.width), static_cast<GLint>(old.height), 0, 0, static_cast<GLint>(image.width), static_cast<GLint>(image.height),
+                              image.depth ? GL_DEPTH_BUFFER_BIT : GL_COLOR_BUFFER_BIT, GL_NEAREST);
+            glDeleteTextures(1, &old.texture);
+        }
+        for (const auto& [key, name] : old_framebuffers) glDeleteFramebuffers(1, &name);
+        settled = 0;
+        bound = nullptr;
+    }
+
     void make_buffer(const Command& command) {
         Image& image = images[command.number];
+        image.buffer = true;
         image.depth = command.depth_buffer;
-        const std::uint32_t times = static_cast<std::uint32_t>(scale);
-        if (command.depth_buffer) make(image, GL_DEPTH_COMPONENT32F, command.width * times, command.height * times, GL_DEPTH_COMPONENT, GL_FLOAT);
-        else make(image, GL_RGBA8, command.width * times, command.height * times, GL_RGBA, GL_UNSIGNED_BYTE);
-        glBindFramebuffer(GL_FRAMEBUFFER, command.depth_buffer ? framebuffer(0, command.number) : framebuffer(command.number, 0));
+        make_target(image, command.width, command.height);
+        glBindFramebuffer(GL_FRAMEBUFFER, framebuffer_of(command.number));
         glDisable(GL_SCISSOR_TEST);
         glDepthMask(1);
         glColorMask(1, 1, 1, 1);
@@ -1087,7 +1120,7 @@ struct GpuGs::Player {
         glColorMask(1, 1, 1, 1);
         const GLint width = static_cast<GLint>(command.width), height = static_cast<GLint>(command.height);
         settled = 0;
-        glBlitFramebuffer(0, 0, width, height, command.x * scale, command.y * scale, (command.x + width) * scale, (command.y + height) * scale, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+        glBlitFramebuffer(0, 0, width, height, command.x * scale.across, command.y * scale.down, (command.x + width) * scale.across, (command.y + height) * scale.down, GL_COLOR_BUFFER_BIT, GL_NEAREST);
         bound = nullptr;
     }
 
@@ -1214,7 +1247,7 @@ struct GpuGs::Player {
         const bool halves = material.texels == Texels::kHalves;
         const GLint left = halves ? 0 : static_cast<GLint>(material.scissor[0]), top = static_cast<GLint>(material.scissor[1]) / (halves ? 2 : 1);
         const GLint right = static_cast<GLint>(material.scissor[2]) + 1, bottom = (static_cast<GLint>(material.scissor[3]) + 1) / (halves ? 2 : 1);
-        glScissor(left * scale, top * scale, std::max(right - left, 0) * scale, std::max(bottom - top, 0) * scale);
+        glScissor(left * scale.across, top * scale.down, std::max(right - left, 0) * scale.across, std::max(bottom - top, 0) * scale.down);
         if (material.depth != 0) {
             glEnable(GL_DEPTH_TEST);
             glDepthFunc(material.depth_test == gs::DepthTest::Gequal ? GL_GEQUAL : material.depth_test == gs::DepthTest::Greater ? GL_GREATER
@@ -1242,7 +1275,8 @@ struct GpuGs::Player {
             glUniform4f(place, static_cast<float>(value & 255), static_cast<float>(value >> 8 & 255), static_cast<float>(value >> 16 & 255), static_cast<float>(value >> 24));
         };
         const auto flag = [](bool value) { return value ? 1.0f : 0.0f; };
-        glUniform4f(uniforms.target, static_cast<float>(target.width) / static_cast<float>(scale), static_cast<float>(target.height) / static_cast<float>(scale), static_cast<float>(scale), 0);
+        const float across = static_cast<float>(scale.across), down = static_cast<float>(scale.down);
+        glUniform4f(uniforms.target, static_cast<float>(target.width) / across, static_cast<float>(target.height) / down, across, down);
         glUniform4f(uniforms.size, material.texture_width, material.texture_height, flag(material.palette != 0), flag(material.take_texture_alpha));
         glUniform4f(uniforms.level, material.level_bias, material.level_scale, material.last_level, flag(material.replaced));
         glUniform4f(uniforms.wrap, material.wrap_s, material.wrap_t, static_cast<float>(material.offset_x), static_cast<float>(material.offset_y));
@@ -1264,7 +1298,7 @@ struct GpuGs::Player {
 
     void show(const Command& command) {
         end_sums();
-        const std::uint32_t width = command.width * static_cast<std::uint32_t>(scale), height = command.height * static_cast<std::uint32_t>(scale);
+        const std::uint32_t width = command.width * static_cast<std::uint32_t>(scale.across), height = command.height * static_cast<std::uint32_t>(scale.down);
         if (picture == 0 || picture_width != width || picture_height != height) {
             Image image{picture, picture_framebuffer};
             make(image, GL_RGBA8, width, height, GL_RGBA, GL_UNSIGNED_BYTE);
@@ -1279,7 +1313,7 @@ struct GpuGs::Player {
         glBindFramebuffer(GL_READ_FRAMEBUFFER, framebuffer(command.number, 0));
         glDisable(GL_SCISSOR_TEST);
         glColorMask(1, 1, 1, 1);
-        const GLint x = command.x * scale, y = command.y * scale, right = x + static_cast<GLint>(width), bottom = y + static_cast<GLint>(height);
+        const GLint x = command.x * scale.across, y = command.y * scale.down, right = x + static_cast<GLint>(width), bottom = y + static_cast<GLint>(height);
         glBlitFramebuffer(x, y, right, bottom, 0, 0, static_cast<GLint>(width), static_cast<GLint>(height), GL_COLOR_BUFFER_BIT, GL_NEAREST);
         bound = nullptr;
     }
@@ -1356,9 +1390,13 @@ struct GpuGs::Player {
 
 GpuGs::~GpuGs() = default;
 
-bool GpuGs::open(GetProcedure get, int scale, std::string& error) {
+bool GpuGs::open(GetProcedure get, PictureScale scale, std::string& error) {
     m_player = std::make_unique<Player>();
-    return m_player->open(get, std::clamp(scale, 1, 8), error);
+    return m_player->open(get, scale, error);
+}
+
+void GpuGs::set_scale(PictureScale scale) {
+    if (m_player->scale != scale) m_player->rescale(scale);
 }
 
 bool GpuGs::play() {

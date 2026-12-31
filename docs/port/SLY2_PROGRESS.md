@@ -95,7 +95,8 @@ runs of the same script (2026-12-31). Twelve repeats did not show it, so it hang
 2. Not looked at again since the shadow volumes were fixed: shadows of characters as solid rectangles on some floors, large purple, black and grey
    polygons on the left of the rooftop scene. In doubt, not compared with retail: glass and statues with rainbow-coloured facets in the first corridor.
 3. The cane has no hook in the opening (reference 07).
-4. The picture has retail's 224 lines. It is drawn by the graphics card at three times that (`--scale N`; 0 is the
+4. The picture has retail's 224 lines. It is drawn by the graphics card at the least multiple of the console's columns and lines
+   that covers the window, chosen again when that changes (`--scale N` fixes it; 0 is the
    software GS) and shows 60 frames a second (`random_play.txt`: 59.6 on average), 113 to 123 with `--fps 240`.
 
 **The original game, for comparison** (`port/tools/console_capture.py`, no window, no speakers, about five times real time):

@@ -18,7 +18,8 @@
 // for the television's, and its clock follows the time that passes.
 // SLY2_TEXTURE_PACK is a folder of replacement textures and SLY2_DUMP_TEXTURES a folder the game's are written to
 // (docs/port/SLY2_TEXTURE_PACKS.md).
-// --scale draws at so many times the console's resolution (3; host/gpu_gs.h); 0 is the software GS (host/software_gs.h), the reference.
+// --scale draws at so many times the console's resolution (host/gpu_gs.h); auto, the default, at the least that covers the window; 0 is the software
+// GS (host/software_gs.h), the reference.
 // The visible window starts on the full screen; --windowed starts it as a window, and Alt+Enter goes from one to the other.
 // --mods (or SLY2_MODS) is the list of native mods to load (docs/port/MODS.md); with a visible window the player's own is read when it is
 // left out. --no-mods loads none.
@@ -111,7 +112,7 @@ int main(int argument_count, char **arguments) {
     bool windowed = false;
     long long seconds = 0;
     long long frames_a_second = 60;
-    long long scale = 3;
+    long long scale = sly2::host::kScaleOfWindow;
     bool threads = false;
     const char *calls = nullptr;
     const char *card = getenv("SLY2_CARD");
@@ -134,8 +135,9 @@ int main(int argument_count, char **arguments) {
         else if (!strcmp(arguments[index], "--input") && index + 1 < argument_count) input = arguments[++index];
         else if (!strcmp(arguments[index], "--seconds") && index + 1 < argument_count) seconds = atoll(arguments[++index]);
         else if (!strcmp(arguments[index], "--fps") && index + 1 < argument_count && atoll(arguments[index + 1]) >= 30 && atoll(arguments[index + 1]) <= 1000) frames_a_second = atoll(arguments[++index]);
+        else if (!strcmp(arguments[index], "--scale") && index + 1 < argument_count && !strcmp(arguments[index + 1], "auto")) scale = sly2::host::kScaleOfWindow, ++index;
         else if (!strcmp(arguments[index], "--scale") && index + 1 < argument_count && atoll(arguments[index + 1]) >= 0 && atoll(arguments[index + 1]) <= 8) scale = atoll(arguments[++index]);
-        else { say("usage: sly2 [--disc IMAGE] [--card DIRECTORY] [--input FILE] [--show] [--windowed] [--seconds N] [--screenshot FILE.ppm] [--screenshots DIRECTORY] [--threads] [--calls FILE] [--fps 30-1000] [--scale 0-8] [--mods plugins.json] [--no-mods]%s%lld\n", "", 0); return 2; }
+        else { say("usage: sly2 [--disc IMAGE] [--card DIRECTORY] [--input FILE] [--show] [--windowed] [--seconds N] [--screenshot FILE.ppm] [--screenshots DIRECTORY] [--threads] [--calls FILE] [--fps 30-1000] [--scale auto|0-8] [--mods plugins.json] [--no-mods]%s%lld\n", "", 0); return 2; }
     }
     if (getenv("SLY2_INTERPRET_VU1") == nullptr) sly2::host::use_translated_vu1_programs();
     sly2_host_mmio_reset();

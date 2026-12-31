@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Tests for the place of the game's picture in a window (port/sly2/host/picture_place.h)."""
+"""Tests for the place of the game's picture in a window and the size it is drawn at (port/sly2/host/picture_place.h)."""
 
 import shutil
 import subprocess
@@ -19,6 +19,13 @@ static_assert(same(place_picture(640, 480), 0, 0, 640, 480), "a 4:3 window is fi
 static_assert(same(place_picture(1280, 800), 107, 0, 1173, 800), "a wide display has black beside the picture");
 static_assert(same(place_picture(1920, 1080), 240, 0, 1680, 1080), "a wider one has more");
 static_assert(same(place_picture(600, 800), 0, 175, 600, 625), "a tall window has black above and below");
+using sly2::host::PictureScale;
+constexpr PictureScale scale_of(int width, int height) { return sly2::host::covering_scale(place_picture(width, height)); }
+static_assert(scale_of(512, 384) == PictureScale{1, 2}, "a scale that fits exactly is not passed");
+static_assert(scale_of(1280, 800) == PictureScale{3, 4}, "a Steam Deck's display is covered");
+static_assert(scale_of(3840, 2160) == PictureScale{6, 10}, "a display of 2160 lines is covered");
+static_assert(scale_of(7680, 4320) == PictureScale{10, 10}, "a larger one is not: it stops there");
+static_assert(scale_of(0, 0) == PictureScale{1, 1}, "a window put away has the least");
 """
 
 
