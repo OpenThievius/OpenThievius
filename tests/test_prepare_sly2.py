@@ -58,5 +58,16 @@ class PrepareTest(unittest.TestCase):
         self.assertRegex(prepare_sly2.project()["port_revision"], r"^[0-9a-f]{40}$")
 
 
+class ClangVersion(unittest.TestCase):
+    def test_an_old_clang_is_too_old(self):
+        self.assertTrue(prepare_sly2.clang_is_too_old("Ubuntu clang version 18.1.3 (1ubuntu1)"))
+
+    def test_the_oldest_tried_clang_is_accepted(self):
+        self.assertFalse(prepare_sly2.clang_is_too_old("Ubuntu clang version 20.1.2 (0ubuntu1~24.04.3)"))
+
+    def test_apples_own_numbers_are_accepted(self):
+        self.assertFalse(prepare_sly2.clang_is_too_old("Apple clang version 17.0.0 (clang-1700.0.13.5)"))
+
+
 if __name__ == "__main__":
     unittest.main()

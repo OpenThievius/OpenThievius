@@ -13,6 +13,7 @@ Lines that start with `::` are for the launcher: `::step TEXT`, `::percent NUMBE
 import argparse
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -23,6 +24,7 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT / "port" / "tools"))
 SOURCE_ENVIRONMENT = "OPENTHIEVIUS_SOURCE_SLY2"
 UNIT_SUFFIXES = (".c", ".cpp")
+OLDEST_CLANG = 20  # Clang 18 crashes when it is asked for the layouts of the game's structs; 20 is the oldest one tried that does not
 
 
 def tell(kind, value):
@@ -40,6 +42,12 @@ def missing_tools(find=shutil.which, has_sdl=None):
         found = has_sdl() if has_sdl else subprocess.run(["pkg-config", "--exists", "sdl3"]).returncode == 0
         missing += [] if found else ["SDL3"]
     return missing
+
+
+def clang_is_too_old(version_text):
+    """Whether `clang --version` names an LLVM release before the oldest that builds the game. Apple numbers its own differently."""
+    version = re.search(r"clang version (\d+)", version_text)
+    return bool(version) and "Apple" not in version_text and int(version[1]) < OLDEST_CLANG
 
 
 def revision_of(checkout):
@@ -117,6 +125,8 @@ def main():
     missing = missing_tools()
     if missing:
         sys.exit("Building the game needs: %s. Install it and try again." % ", ".join(missing))
+    if clang_is_too_old(subprocess.run(["clang", "--version"], capture_output=True, text=True).stdout):
+        sys.exit("Building the game needs Clang %d or later. Install it and try again." % OLDEST_CLANG)
     prepare(arguments.disc, arguments.out)
 
 

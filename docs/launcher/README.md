@@ -80,8 +80,8 @@ The build is one command of the port, `port/tools/prepare_sly2.py`. It gets
 sly2-decomp from its repository at the revision named by `project.port_revision`
 in `games/sly2/game.json`, compiles it and leaves the program in
 `sly2/port/sly2` in the data folder. The first build takes some minutes; later
-ones reuse the cache beside it. It needs Python 3, git, Clang, pkg-config and
-SDL 3. The launcher finds the tool in the OpenThievius folder it was built in, or
+ones reuse the cache beside it. It needs Python 3, git, Clang (20 or later,
+or Apple's), pkg-config and SDL 3. The launcher finds the tool in the OpenThievius folder it was built in, or
 in the one `OPENTHIEVIUS_ROOT` names. Without either, choose a program that is
 already built from the same menu. The program holds code translated from the disc:
 never share it.

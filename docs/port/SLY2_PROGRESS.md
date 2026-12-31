@@ -49,9 +49,9 @@ wall of lasers: `place 1628 3050 120`, then `chase 11539 within 100 tap square`,
 z -175 to about -4000 and walked on there in the dark: look for the water or fall volume that should send them back to the safe point.
 
 **Division as on the console** (`port/tools/console_float.py`): the console has no infinity and no "not a number", so x/0 gives its largest number and the
-game's limits then work. The build compiles each unit to LLVM IR and guards its divisions; the cost was not measurable (58.8 frames a second, 59 before). Not
-done: on x86 a float too large for an integer becomes the smallest integer, on the console and on arm64 the largest. The same step could use
-`llvm.fptosi.sat`; it matters for the Steam Deck and cannot be seen on this Mac.
+game's limits then work. The build compiles each unit to LLVM IR and guards its divisions; the cost was not measurable (58.8 frames a second, 59 before). The
+same step makes a float too large for an integer the largest one, as on the console, and a short result a whole register: x86 does neither.
+What else differs on Linux, and how to build there: [SLY2_LINUX.md](SLY2_LINUX.md).
 
 **One value, two sets of offsets** was again the cause of three faults found in play: the camera cut behind the player after every scene (CPSOURCE), a
 turret did not tilt (JOYSTICKVIEW), and the tank of task 2808 was thrown out of the level (the script functions "whole part" and "join flags" used
@@ -269,7 +269,7 @@ tests, 6 at a time, 8 minutes).
 - A `TYPED_EDITS` set applies whole or not at all. The dict literal holds keys far apart: search for a key before adding one,
   a second entry silently replaces the first.
 - A unit that does not compile is left out without an error.
-- Mach-O cannot alias a symbol of another object at an offset (`place_world_aliases`).
+- Neither Mach-O nor ELF can alias a symbol of another object at an offset (`place_world_aliases`).
 - `sly2_host_build.without_host_replaced` renames host-defined names in units that also hold other functions.
 
 - Passes that run by themselves, so do not repeat them by hand: C views of classes at host offsets (`c_views.py`), arguments left in
