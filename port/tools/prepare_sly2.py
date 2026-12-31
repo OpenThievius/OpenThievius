@@ -6,7 +6,8 @@
 
 Gets the source of sly2-decomp at the revision the port is made for (games/sly2/game.json, project.port_revision) into DIRECTORY/source,
 builds it and leaves DIRECTORY/sly2. An earlier program stays in place until the new one is ready. OPENTHIEVIUS_SOURCE_SLY2 names another
-checkout to build instead. The program holds code translated from the disc: it is for its owner only.
+checkout to build instead. The program holds code translated from the disc: it is for its owner only. Without --disc it holds none, and can be
+shared: that is what the launcher's releases carry (.github/workflows/launcher-release.yml).
 
 Lines that start with `::` are for the launcher: `::step TEXT`, `::percent NUMBER` and at the end `::program PATH`.
 """
@@ -103,7 +104,7 @@ def prepare(disc, out):
     progress = threading.Thread(target=report_progress, args=(out / "build", finished), daemon=True)
     progress.start()
     try:
-        program = build_sly2.build(out / "build", disc=str(disc))
+        program = build_sly2.build(out / "build", disc=str(disc) if disc else None)
     finally:
         finished.set()
         progress.join()
@@ -115,12 +116,12 @@ def prepare(disc, out):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("--disc", required=True, type=Path, help="the retail NTSC-U disc image")
+    parser.add_argument("--disc", type=Path, help="the retail NTSC-U disc image; without it the program holds nothing of a disc")
     parser.add_argument("--out", required=True, type=Path, help="absolute directory for the source, the cache and the program")
     arguments = parser.parse_args()
     if not arguments.out.is_absolute():
         sys.exit("the directory must be an absolute path: %s" % arguments.out)
-    if not arguments.disc.is_file():
+    if arguments.disc and not arguments.disc.is_file():
         sys.exit("no disc image at %s" % arguments.disc)
     missing = missing_tools()
     if missing:
