@@ -281,6 +281,10 @@ class Launcher {
     });
   }
 
+  openLogs(game: GameId) {
+    return this.attempt(() => invoke('open_logs_folder', { gameId: game }));
+  }
+
   openSaves(game: GameId) {
     return this.attempt(() => invoke('open_saves_folder', { gameId: game }));
   }

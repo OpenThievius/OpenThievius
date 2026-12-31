@@ -3,6 +3,7 @@ mod builder;
 mod bundle;
 mod config;
 mod disc;
+mod logs;
 mod mods;
 mod port;
 mod saves;
@@ -235,6 +236,14 @@ fn open_saves_folder(game_id: String, state: State<'_, LauncherState>) -> Result
     let core = state.core.lock().map_err(lock_error)?;
     saves::open_folder(&core.data_root.join(game_id).join("saves"))
         .map_err(|error| format!("Could not open the save folder: {error}"))
+}
+
+#[tauri::command]
+fn open_logs_folder(game_id: String, state: State<'_, LauncherState>) -> Result<(), String> {
+    validate_game_id(&game_id)?;
+    let core = state.core.lock().map_err(lock_error)?;
+    saves::open_folder(&logs::folder(&core.data_root, &game_id))
+        .map_err(|error| format!("Could not open the log folder: {error}"))
 }
 
 #[tauri::command]
@@ -766,6 +775,13 @@ fn launch_game(
     if with_mods {
         command.env("SLY2_TEXTURE_PACK", &active_mods);
     }
+    // a game whose log cannot be written is still played
+    let log = logs::RunLog::begin(&logs::folder(&data_root, &game_id), &port)
+        .and_then(|(log, file)| Ok((log, file.try_clone()?, file)))
+        .map(|(log, output, errors)| {
+            command.stdout(output).stderr(errors);
+            log
+        });
     let mut child = command
         .args(launch.arguments())
         .env("OPENTHIEVIUS_DISPLAY_MODE", display_mode)
@@ -779,12 +795,17 @@ fn launch_game(
     drop(core);
     thread::spawn(move || {
         let result = child.wait();
-        let (success, message) = match result {
-            Ok(status) => (status.success(), format!("Game exited with {status}.")),
+        let (success, outcome) = match result {
+            Ok(status) => (status.success(), format!("The game stopped with {status}.")),
             Err(error) => (
                 false,
                 format!("Could not monitor the game process: {error}"),
             ),
+        };
+        let kept = log.and_then(|log| log.end(&outcome, !success));
+        let message = match kept {
+            Ok(path) if !success => format!("{outcome} Its log is {}.", path.display()),
+            _ => outcome,
         };
         let _ = app.emit(
             "launch-finished",
@@ -863,6 +884,7 @@ fn main() {
             get_state,
             save_disc_folder,
             open_saves_folder,
+            open_logs_folder,
             open_mods_folder,
             add_mod,
             remove_mod,

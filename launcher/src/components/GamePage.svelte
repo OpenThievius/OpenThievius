@@ -79,7 +79,12 @@
             run: () => void launcher.useIncludedProgram(game.id)
           }
         ]
-      : [])
+      : []),
+    {
+      label: 'Open the logs',
+      icon: 'folder',
+      run: () => void launcher.openLogs(game.id)
+    }
   ]);
 
   const tiles = $derived<{ id: Tile; name: string; icon: IconName; value: string; line: string }[]>(
