@@ -30,7 +30,8 @@ Each of these stopped the game or changed what it did on Linux, and showed nothi
 - **A float too large for an integer** gives the largest one on the console and arm64, the smallest on x86. `with_console_conversions`.
 - **A function without its `return`** goes on on macOS and traps on Linux: `-fno-strict-return`.
 - **The order of the files in a folder** is another one on each computer: always `sorted(...)` before anything takes the first match.
-- **The game's own `exit`, `printf` and others** took the place of the system's for the graphics driver: `own_names` keeps them inside.
+- **The game's own `exit`, `printf` and others** took the place of the system's for the graphics driver: `own_names` keeps back the names the
+  system has too, and shows the others to mods.
 - **Aliases**: ELF has no alias of a symbol in another object; data goes through `--defsym` and the world's members through `stubs.c`.
 
 ## Finding where two systems part

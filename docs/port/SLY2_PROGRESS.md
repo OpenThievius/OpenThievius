@@ -84,6 +84,8 @@ The build now prints `unit left out, it does not compile` for a whole unit (C++9
 **Current stop:** none on the scripted path. Three random plays of 200 s in Paris ran without one. Known, not chased: `restart 1587` 5 s after
 `restart 1819` stops in `PeopidFind`, because it cuts sequence 1823 while it runs; with 660 reads between the two it passes. The player cannot do that.
 The log says "one object pairs with itself" (17464) in some levels: harmless so far, cause unknown.
+**Open, seldom:** in level 37 (`level_sweep.py 37`) the player's place became "not a number" at read 1641, on the first step after standing still, in one of 13
+runs of the same script (2026-12-31). Twelve repeats did not show it, so it hangs on the frame times. No stop follows; the log says `7 at nan nan nan`.
 
 **Getting up again after a zap** (`SetJtZapState`, called at retail's address 0x801A0B40) was a trap until 2026-12-30, seen with Murray in task 2583.
 
