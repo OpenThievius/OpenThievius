@@ -68,6 +68,17 @@ int main(int, char **argv) {
         Show(input.pad());
         input.update(PlayerInput::kShortestPressMilliseconds);
         Show(input.pad());
+    } else if (!strcmp(scenario, "quit")) {
+        Key(input, SDL_SCANCODE_RETURN, true, 0), Key(input, SDL_SCANCODE_BACKSPACE, true, 0);
+        for (uint64_t now : {500, 2400, 2500}) input.update(now), printf("%d\n", input.asks_to_quit());
+    } else if (!strcmp(scenario, "quit interrupted")) {
+        Key(input, SDL_SCANCODE_RETURN, true, 0), Key(input, SDL_SCANCODE_BACKSPACE, true, 0);
+        input.update(500);
+        Key(input, SDL_SCANCODE_BACKSPACE, false, 600);
+        input.update(700);
+        Key(input, SDL_SCANCODE_BACKSPACE, true, 800);
+        input.update(800), input.update(2700);
+        printf("%d\n", input.asks_to_quit());
     } else if (!strcmp(scenario, "focus")) {
         Key(input, SDL_SCANCODE_SPACE, true, 0);
         Focus(input, false);
@@ -158,6 +169,12 @@ class PlayerInputTest(unittest.TestCase):
 
     def test_a_quick_tap_lasts_long_enough_to_be_read(self):
         self.assertEqual(self.output("tap"), ["held 4000 left 80 80 right 80 80", "held 0000 left 80 80 right 80 80"])
+
+    def test_start_and_select_held_for_two_seconds_ask_to_quit(self):
+        self.assertEqual(self.output("quit"), ["0", "0", "1"])
+
+    def test_letting_go_starts_the_two_seconds_again(self):
+        self.assertEqual(self.output("quit interrupted"), ["0"])
 
     def test_losing_the_focus_releases_the_keys(self):
         self.assertEqual(self.output("focus"), ["held 0000 left 80 80 right 80 80"])

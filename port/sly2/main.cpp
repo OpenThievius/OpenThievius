@@ -263,6 +263,7 @@ int main(int argument_count, char **arguments) {
         }
         if (quit) break;
         if (has_player) player.update(SDL_GetTicks());
+        if (player.asks_to_quit()) break;
         if (trace_frames && std::chrono::steady_clock::now() - last_counted >= std::chrono::seconds(1)) {
             last_counted += std::chrono::seconds(1);
             say("frames in second %s%lld", "", std::chrono::duration_cast<std::chrono::seconds>(last_counted - started).count());
