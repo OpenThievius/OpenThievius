@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Compiles a unit of the game so that its divisions answer as the console's do.
+"""Compiles a unit of the game so that its divisions and its conversions to integers answer as the console's do.
 
 The console's floating-point unit has no infinity and no "not a number": a division by zero gives the largest number, with the sign of
 the two operands, and so does zero by zero. The game counts on it: it divides first and limits the result afterwards. On a host the same
@@ -7,6 +7,12 @@ line gives a number that no limit catches, and whatever is computed from it is n
 
 C++ does not say which `/` divides floats, but the compiler's own intermediate text does. The unit is compiled to that text, each
 division of single floats is given the console's answer where the host's is no number, and the text is compiled to the object.
+
+A number too large for an integer becomes the largest integer on the console and on an arm64 host. On x86-64 it becomes the smallest, so a
+large distance turns negative. Each conversion is written as the compiler's saturating one, which is what an arm64 host does anyway.
+
+A function that gives a short, a char or a bool fills the whole register on the console and on macOS, and callers of the game declare some of these
+functions to give an int. On Linux only the low part of the register would be the result: such a function is made to give a whole integer.
 """
 import hashlib
 import re
@@ -19,6 +25,10 @@ LARGEST = 0x7F7FFFFF
 SIGN = -0x80000000
 OPERAND = r"[^\s,]+"
 DIVISION = re.compile(rf"^(?P<indent> +)(?P<result>%[\w.]+) = fdiv float (?P<first>{OPERAND}), (?P<second>{OPERAND})(?P<rest>,.*)?$", re.MULTILINE)
+CONVERSION = re.compile(rf"^(?P<indent> +)(?P<result>%[\w.]+) = (?P<kind>fptosi|fptoui) (?P<source>float|double) (?P<value>{OPERAND}) to i(?P<bits>\d+)(?P<rest>,.*)?$",
+                        re.MULTILINE)
+FLOAT_BITS = {"float": 32, "double": 64}
+SHORT_RESULT = re.compile(r"^(?P<head>define [^@\n]*?)\b(?P<extension>zeroext|signext) i(?P<bits>1|8|16) (?P<rest>@.*?^\}$)", re.MULTILINE | re.DOTALL)
 ZEROS = {"0.000000e+00", "-0.000000e+00"}
 
 
@@ -51,13 +61,56 @@ def with_console_divisions(text):
     return DIVISION.sub(replaced, text)
 
 
+def with_console_conversions(text):
+    """The intermediate `text` with conversions to integers that stop at the largest and the smallest integer."""
+    declarations, count = set(), 0
+
+    def replaced(match):
+        nonlocal count
+        bits = int(match["bits"])
+        if bits == 1:
+            return match[0]
+        width = max(bits, 32)  # the processor converts to a whole register: a shorter integer is the low part of it
+        function = "@llvm.%s.sat.i%d.f%d" % (match["kind"], width, FLOAT_BITS[match["source"]])
+        declarations.add("declare i%d %s(%s)" % (width, function, match["source"]))
+        call = "call i%d %s(%s %s)%s" % (width, function, match["source"], match["value"], match["rest"] or "")
+        if width == bits:
+            return "%s%s = %s" % (match["indent"], match["result"], call)
+        count += 1
+        whole = "%%console.integer.%d" % count
+        return "%s%s = %s\n%s%s = trunc i%d %s to i%d" % (match["indent"], whole, call, match["indent"], match["result"], width, whole, bits)
+
+    text = CONVERSION.sub(replaced, text)
+    missing = sorted(line for line in declarations if line.split("(")[0] not in text)
+    return text + "".join("\n%s\n" % line for line in missing)
+
+
+def with_whole_results(text):
+    """The intermediate `text` with each function that gives a short integer giving a whole one, extended by its type's sign."""
+    def replaced(match):
+        operation = {"zeroext": "zext", "signext": "sext"}[match["extension"]]
+        count = 0
+
+        def widened(result):
+            nonlocal count
+            count += 1
+            whole = "%%console.result.%d" % count
+            return "%s%s = %s i%s %s to i32\n%sret i32 %s%s" % (result[1], whole, operation, match["bits"], result[2], result[1], whole, result[3] or "")
+
+        body = re.sub(r"^( +)ret i%s ([^\s,]+)(,.*)?$" % match["bits"], widened, match["rest"], flags=re.MULTILINE)
+        return "%si32 %s" % (match["head"], body)
+
+    return SHORT_RESULT.sub(replaced, text)
+
+
 def compile_unit(command, **options):
-    """subprocess.run of a compiler `command` with -c and -o OBJECT, with the console's divisions."""
+    """subprocess.run of a compiler `command` with -c and -o OBJECT, with the console's divisions, conversions and results."""
     compiler, target = command[0], [word for word in command if word.startswith("--target=")]
     output = command[command.index("-o") + 1]
     first = [word for index, word in enumerate(command) if word != "-c" and word != "-o" and command[index - 1] != "-o"]
     done = subprocess.run([*first, "-S", "-emit-llvm", "-o", "-"], **options)
     if done.returncode:
         return done
-    second = subprocess.run([compiler, *target, "-c", "-O0", "-w", "-x", "ir", "-", "-o", output], input=with_console_divisions(done.stdout), **options)
+    second = subprocess.run([compiler, *target, "-c", "-O0", "-w", "-x", "ir", "-", "-o", output], 
+                            input=with_whole_results(with_console_conversions(with_console_divisions(done.stdout))), **options)
     return subprocess.CompletedProcess(command, second.returncode, second.stdout, done.stderr + second.stderr)
