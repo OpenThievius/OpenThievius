@@ -23,7 +23,7 @@
 // --mods (or SLY2_MODS) is the list of native mods to load (docs/port/MODS.md); with a visible window the player's own is read when it is
 // left out. --no-mods loads none.
 // SLY2_INTERPRET_VU1 leaves the translated VU1 programs (tools/vu1_programs.py) out.
-// SLY2_TRACE_FRAMES prints how many frames were shown in each second.
+// SLY2_TRACE_FRAMES prints how many frames were shown in each second, and the processor time each thread took for one (host/frame_work.h).
 // tools/build_sly2.py builds this file with every staged unit of sly2-decomp (it puts the double-buffer data aliases of
 // tests/sly2_window_build.py in front of it). The game defines printf, so this file writes its own messages with write.
 #include <stdint.h>
@@ -32,6 +32,7 @@
 #include <string.h>
 #include <unistd.h>
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <functional>
@@ -49,6 +50,7 @@
 #include "disc_data.h"
 #include "display_driver.h"
 #include "display_window.h"
+#include "frame_work.h"
 #include "dma_address.h"
 #include "gs_bridge.h"
 #include "input_script.h"
@@ -137,6 +139,8 @@ int main(int argument_count, char **arguments) {
         else if (!strcmp(arguments[index], "--scale") && index + 1 < argument_count && atoll(arguments[index + 1]) >= 0 && atoll(arguments[index + 1]) <= 8) scale = atoll(arguments[++index]);
         else { say("usage: sly2 [--disc IMAGE] [--card DIRECTORY] [--input FILE] [--show] [--windowed] [--seconds N] [--screenshot FILE.ppm] [--screenshots DIRECTORY] [--threads] [--calls FILE] [--fps 30-1000] [--scale 0-8] [--mods plugins.json] [--no-mods]%s%lld\n", "", 0); return 2; }
     }
+    const bool trace_frames = getenv("SLY2_TRACE_FRAMES") != nullptr;
+    sly2::host::frame_work::wanted() = trace_frames;
     if (getenv("SLY2_INTERPRET_VU1") == nullptr) sly2::host::use_translated_vu1_programs();
     sly2_host_mmio_reset();
     sly2_host_dma_reset_regions();
@@ -243,12 +247,20 @@ int main(int argument_count, char **arguments) {
     guest.detach();
     auto started = std::chrono::steady_clock::now();
     auto last_written = started;
-    const bool trace_frames = getenv("SLY2_TRACE_FRAMES") != nullptr;
     auto last_counted = started;
     long long frames_counted = 0;
+    auto last_shown = started;
+    std::chrono::steady_clock::duration longest{};
+    uint64_t work_counted[sly2::host::frame_work::kParts] = {};
     while (!g_game_returned &&
            (seconds == 0 || std::chrono::steady_clock::now() - started < std::chrono::seconds(seconds))) {
-        driver.pump(std::chrono::milliseconds(50));
+        const bool shown = driver.pump(std::chrono::milliseconds(50));
+        if (trace_frames && shown) {
+            sly2::host::frame_work::note(sly2::host::frame_work::kWindow);
+            const auto now = std::chrono::steady_clock::now();
+            longest = std::max(longest, now - last_shown);
+            last_shown = now;
+        }
         // Without this the window never appears, and SIGINT and SIGTERM (which SDL turns into this event) do nothing.
         bool quit = false;
         for (SDL_Event event; SDL_PollEvent(&event);) {
@@ -265,6 +277,16 @@ int main(int argument_count, char **arguments) {
             last_counted += std::chrono::seconds(1);
             say("frames in second %s%lld", "", std::chrono::duration_cast<std::chrono::seconds>(last_counted - started).count());
             say(": %s%lld\n", "", static_cast<long long>(driver.presented()) - frames_counted);
+            char work[200];
+            int length = 0;
+            for (int part = 0; part < sly2::host::frame_work::kParts; part++) {
+                const uint64_t used = sly2::host::frame_work::nanoseconds(static_cast<sly2::host::frame_work::Part>(part));
+                const long long frames = std::max(static_cast<long long>(driver.presented()) - frames_counted, 1LL);
+                length += snprintf(work + length, sizeof work - length, "%s %.2f, ", sly2::host::frame_work::kNames[part], (used - work_counted[part]) / 1e6 / frames);
+                work_counted[part] = used;
+            }
+            say("  milliseconds of work a frame: %slongest from one frame to the next %lld\n", work, std::chrono::duration_cast<std::chrono::milliseconds>(longest).count());
+            longest = {};
             frames_counted = static_cast<long long>(driver.presented());
         }
         if ((screenshot || screenshots) && std::chrono::steady_clock::now() - last_written > std::chrono::seconds(1)) {

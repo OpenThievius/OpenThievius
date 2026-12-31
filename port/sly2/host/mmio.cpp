@@ -9,6 +9,7 @@
 #include <mutex>
 #include <thread>
 
+#include "frame_work.h"
 #include "kernel.h"
 
 extern "C" {
@@ -62,6 +63,7 @@ void DeviceLoop() {
         for (int channel = 0; channel < SLY2_HOST_DMA_CHANNELS; ++channel) {
             if ((*Word(kChannelBase[channel]) & kControlStart) != 0) {
                 RunChannel(channel);
+                sly2::host::frame_work::note(sly2::host::frame_work::kVu1);
             }
         }
         std::this_thread::sleep_for(kPoll);

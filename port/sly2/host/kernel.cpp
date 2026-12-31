@@ -2,6 +2,7 @@
 // Host versions of the EE kernel calls Sly 2's matched C makes (kernel.h says what is modelled).
 
 #include "kernel.h"
+#include "frame_work.h"
 
 #include <dlfcn.h>
 #include <pthread.h>
@@ -278,6 +279,7 @@ Thread* enter(Lock& lock) {
 void block(Lock& lock, Thread* self, State state) {
     const unsigned generation = self->generation;  // a handler may terminate this thread before it waits
     self->state = state;
+    sly2::host::frame_work::note(sly2::host::frame_work::kGame);
     release_token();
     run_idle(lock);
     wait_for_token(lock, self, generation);
