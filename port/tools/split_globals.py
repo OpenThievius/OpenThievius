@@ -110,7 +110,7 @@ def bring_neighbours(files, larger):
 
 def join_all(staged_root):
     """Rewrite the staged data files; the names that start a joined object."""
-    sources = [path for path in (staged_root / "src").rglob("*") if path.suffix in (".c", ".cpp")] + list((staged_root / "include").glob("*.h"))
+    sources = [path for path in sorted((staged_root / "src").rglob("*")) if path.suffix in (".c", ".cpp")] + sorted((staged_root / "include").glob("*.h"))
     larger = names_of_larger_objects(path.read_text(errors="replace") for path in sources)
     before = {path: path.read_text(errors="replace") for path in sorted((staged_root / "src" / "data").glob("*.cpp"))}
     files = dict(before)

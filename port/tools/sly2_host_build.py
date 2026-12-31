@@ -549,11 +549,10 @@ def build_program(program_source, build, executable, units=UNITS, tables=TABLES,
         aliased = {name for name, _ in aliases}  # defined in aliases.c already
         merged = [pair for pair in merge_stand_ins(build / "stubs.c", addresses, object_names) if pair[0] not in aliased]
         size_stand_ins(build / "stubs.c", addresses)
-        if sys.platform == "darwin":
-            place_world_aliases(build / "stubs.c", sw_pairs, sw_size)
+        place_world_aliases(build / "stubs.c", sw_pairs, sw_size)
         place_member_names(build / "stubs.c", staged, build)
         if ("disc_data", HOST) in host_modules:
-            texts = [path.read_text(errors="replace") for path in staged.rglob("*") if path.suffix in (".c", ".cpp", ".h")]
+            texts = [path.read_text(errors="replace") for path in sorted(staged.rglob("*")) if path.suffix in (".c", ".cpp", ".h")]
             disc_data.write_table(build / "stubs.c", texts, lambda name: retail_address(name, addresses), addresses.values())
         done = subprocess.run(["clang", "-c", "-w", "-fno-common", "-I", str(HOST), "-x", "c", str(build / "stubs.c"), "-o", str(build / "stubs.o")], capture_output=True, text=True)  # no common symbols: an alias cannot name one
         assert done.returncode == 0, done.stderr[:2000]
