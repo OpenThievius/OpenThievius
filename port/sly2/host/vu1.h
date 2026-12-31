@@ -24,7 +24,8 @@ struct Vu1;
 enum class Vu1End { kFailed, kEnded, kNoSuchStart };
 
 /* A microprogram translated to the host's own instructions when the port is built (port/tools/vu1_translate.cpp). It does what the interpreter does,
-   cycle for cycle, and leaves to it what it does not know: another start, or a jump to an address the translator did not foresee. */
+   cycle for cycle, and leaves to it what it does not know: another start, or a jump to an address the translator did not foresee. Of the MAC and status
+   flags it keeps only those that an instruction can read. With SLY2_CHECK_VU1 in the environment each run is done by both and compared (slow). */
 struct Vu1Native {
     uint32_t bytes;  // of the program memory, from its start
     uint64_t hash;   // of them

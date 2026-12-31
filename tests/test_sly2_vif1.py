@@ -1,7 +1,9 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Tests for the host VIF1 and VU1 (port/sly2/host/vif1.cpp, vu1.cpp), with VIF codes and microprograms written here."""
 
+import random
 import shutil
+import struct
 import subprocess
 import tempfile
 import unittest
@@ -9,6 +11,38 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 HOST = ROOT / "port" / "sly2" / "host"
+
+
+class Unpacker:
+    """What UNPACK leaves in the memory, field by field, when nothing is added and every vector written has data."""
+
+    def __init__(self):
+        self.memory = [[0] * 4 for _ in range(1024)]
+        self.stream = []
+
+    def code(self, command, count, immediate, words=()):
+        self.stream += [command << 24 | (count & 0xFF) << 16 | immediate, *words]
+
+    def unpack(self, components, size, count, address, unsigned, cycle, write, mask, row, column, choose):
+        whole = count * components * size
+        words = [choose.getrandbits(32) for _ in range((whole + 3) // 4)]
+        data = struct.pack("<%dI" % len(words), *words)
+        self.code(0x01, 0, write << 8 | cycle)
+        if mask is not None:
+            self.code(0x20, 0, 0, [mask])
+        self.code(0x30, 0, 0, row)
+        self.code(0x31, 0, 0, column)
+        self.code(0x60 | (mask is not None) << 4 | (components - 1) << 2 | {4: 0, 2: 1, 1: 2}[size], count, address | unsigned << 14, words)
+        for index in range(count):
+            line = index % write
+            target = self.memory[(address + index // write * cycle + line) & 1023]
+            for field in range(4):
+                at = (index * components + (field % components if components < 3 else field)) * size
+                value = int.from_bytes(data[at:at + size], "little", signed=not unsigned) & 0xFFFFFFFF if at + size <= len(data) else 0
+                choice = mask >> (min(line, 3) * 8 + field * 2) & 3 if mask is not None else 0
+                if choice != 3:
+                    target[field] = (value, row[field], column[min(line, 3)])[choice]
+
 
 PROGRAM = r"""
 #include <cstdio>
@@ -52,6 +86,15 @@ static void Upload(Vif1 &vif, const std::vector<uint32_t> &program, uint32_t add
 int main(int, char **argv) {
     const char *scenario = argv[1];
     static Vif1 vif(Sink, nullptr);
+    if (!strcmp(scenario, "stream")) {  // words from a file, then all of the data memory
+        std::vector<uint32_t> words(1 << 20);
+        FILE *file = fopen(argv[2], "rb");
+        words.resize(fread(words.data(), 4, words.size(), file));
+        fclose(file);
+        Feed(vif, words);
+        Show(vif, 0, kVu1Quadwords);
+        return 0;
+    }
     if (!strcmp(scenario, "interrupt")) {  // the memory a handler sees is that of its own code, not of what follows
         static Vif1 *seen = &vif;
         vif.set_interrupt([] { printf("%x\n", seen->vu().data[0][0]); });
@@ -191,6 +234,17 @@ class Vif1Tests(unittest.TestCase):
 
     def test_a_program_that_never_ends_is_stopped(self):
         self.assertEqual(self.output("endless"), ["failed 1"])
+
+    def test_unpacking_fills_the_fields_that_the_format_and_the_mask_say(self):
+        choose, unpacker = random.Random(2), Unpacker()
+        for _ in range(3000):
+            write = choose.randint(1, 6)
+            unpacker.unpack(choose.randint(1, 4), choose.choice((1, 2, 4)), choose.randint(1, 40), choose.randrange(1024), choose.randint(0, 1), write + choose.choice((0, 0, 1, 3)), write,
+                            choose.choice((None, choose.getrandbits(32))), [choose.getrandbits(32) for _ in range(4)], [choose.getrandbits(32) for _ in range(4)], choose)
+        path = Path(self.program).parent / "stream.bin"
+        path.write_bytes(struct.pack("<%dI" % len(unpacker.stream), *unpacker.stream))
+        done = subprocess.run([str(self.program), "stream", str(path)], capture_output=True, text=True, timeout=60)
+        self.assertEqual(done.stdout.splitlines(), ["%d: %x %x %x %x" % (index, *words) for index, words in enumerate(unpacker.memory)])
 
 
 if __name__ == "__main__":

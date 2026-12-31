@@ -7,6 +7,8 @@
 #include <cstring>
 #include <utility>
 
+#include "frame_work.h"
+
 namespace sly2::host {
 
 namespace {
@@ -91,6 +93,7 @@ void GsThread::run() {
             // The GS gathers primitives to draw them together; what finish() waits for has to be in the memory.
             m_gs.draw_queued();
         }
+        frame_work::note(frame_work::kGs);
         lock.lock();
         m_bytes_drawn += packets.size;
         m_drawn_more.notify_all();

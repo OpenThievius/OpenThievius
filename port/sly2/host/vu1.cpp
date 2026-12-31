@@ -1,8 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The VU1 interpreter: see vu1.h.
 
+#include <cstdio>
+#include <cstdlib>
 #include <memory>
 #include <unordered_map>
+#include <utility>
+#include <vector>
 
 #include "vu1_instructions.h"
 
@@ -92,7 +96,8 @@ bool vu1_detail::Interpret(Machine &machine, const Pipeline &before, int32_t bra
     while (machine.cycle < kCycleLimit) {
         const Instruction &instruction = step->instruction;
         if (!instruction.valid) return false;
-        const uint32_t wait = std::min<uint32_t>(Perform(machine, instruction, step->stall, step->upper_mask, step->lower_mask), kLatency - 1);
+        const uint32_t wait = std::min<uint32_t>(Perform(machine, instruction, step->stall, step->upper_mask, step->lower_mask, [&] { return instruction.upper(machine, instruction); },
+                                                              [&] { return instruction.lower(machine, instruction); }), kLatency - 1);
         const bool jumps = branch >= 0;
         const uint32_t pc = machine.pc = jumps ? static_cast<uint32_t>(branch) : (machine.pc + 8) & kProgramMask;
         branch = machine.target;
@@ -137,6 +142,73 @@ uint64_t vu1_program_hash(const uint32_t *program, uint32_t bytes) {
 Vu1::Vu1() : instructions(std::make_unique<Vu1Instructions>()) {}
 Vu1::~Vu1() = default;
 
+namespace {
+
+bool RunInterpreted(Vu1 &vu, uint32_t start) {
+    FlagPipeline mac_flags, clip_flags;
+    Machine machine(vu, mac_flags, clip_flags);
+    machine.pc = start & kProgramMask;
+    const bool ended = Interpret(machine, Pipeline(), -1);
+    machine.keep_registers();
+    return ended;
+}
+
+Vu1End RunNative(Vu1 &vu, uint32_t start) {
+    const FlushDenormals flush;
+    return vu.native->run(vu, start & kProgramMask);
+}
+
+// The translated program beside the interpreter from the same state: says where what they leave or send differs. The flags are left out, as the
+// translated one keeps only those that are read.
+Vu1End RunBesideInterpreter(Vu1 &vu, uint32_t start) {
+    struct Sent {
+        std::vector<uint32_t> words;
+        const Vu1 *from = nullptr;
+        void (*kick)(void *context, uint32_t address) = nullptr;
+        void *kick_context = nullptr;
+        static void keep(void *context, uint32_t address) {
+            Sent &sent = *static_cast<Sent *>(context);
+            const uint32_t count = vu1_packet_quadwords(*sent.from, address);
+            sent.words.push_back(count);
+            for (uint32_t index = 0; index < count; ++index) sent.words.insert(sent.words.end(), sent.from->data[(address + index) & kDataMask], sent.from->data[(address + index) & kDataMask] + 4);
+            if (sent.kick != nullptr) sent.kick(sent.kick_context, address);
+        }
+    };
+    static Vu1 other;
+    static uint64_t programs = 0, different = 0;
+    const auto copy = [](Vu1 &to, const Vu1 &from) {
+        std::memcpy(to.data, from.data, sizeof to.data);
+        std::memcpy(to.program, from.program, sizeof to.program);
+        std::memcpy(to.vf, from.vf, sizeof to.vf);
+        std::memcpy(to.vi, from.vi, sizeof to.vi);
+        to.acc = from.acc, to.q = from.q, to.p = from.p, to.i = from.i, to.r = from.r;
+        to.mac = from.mac, to.status = from.status, to.clip = from.clip, to.top = from.top, to.itop = from.itop, to.pc = from.pc;
+    };
+    copy(other, vu);
+    Sent expected, sent;
+    expected.from = &other;
+    sent.from = &vu;
+    sent.kick = std::exchange(vu.kick, Sent::keep);
+    sent.kick_context = std::exchange(vu.kick_context, &sent);
+    other.kick = Sent::keep;
+    other.kick_context = &expected;
+    const Vu1End end = RunNative(vu, start);
+    vu.kick = sent.kick;
+    vu.kick_context = sent.kick_context;
+    if (end == Vu1End::kNoSuchStart) return end;
+    const bool ended = RunInterpreted(other, start);
+    const auto same = [](const auto &one, const auto &two) { return std::memcmp(&one, &two, sizeof one) == 0; };
+    const char *what = ended != (end == Vu1End::kEnded) ? "end" : expected.words != sent.words ? "packets" : !same(vu.data, other.data) ? "memory" : !same(vu.vf, other.vf) ? "registers"
+                       : !same(vu.vi, other.vi) ? "integers" : !same(vu.acc, other.acc) ? "accumulator" : !same(vu.q, other.q) || !same(vu.p, other.p) ? "Q or P"
+                       : vu.clip != other.clip || vu.pc != other.pc || vu.r != other.r ? "the rest" : nullptr;
+    ++programs;
+    if (what != nullptr && ++different <= 20) std::fprintf(stderr, "[warn] VU1 check: %s differ after the program of %u bytes, started at %#x\n", what, vu.native->bytes, start);
+    if (programs % 20000 == 0) std::fprintf(stderr, "VU1 check: %llu programs, %llu different\n", static_cast<unsigned long long>(programs), static_cast<unsigned long long>(different));
+    return end;
+}
+
+}  // namespace
+
 bool Vu1::run(uint32_t start) {
     vf[0].f[0] = vf[0].f[1] = vf[0].f[2] = 0;
     vf[0].f[3] = 1;
@@ -149,15 +221,11 @@ bool Vu1::run(uint32_t start) {
         }
     }
     if (native != nullptr) {
-        const Vu1End end = native->run(*this, start & kProgramMask);
+        static const bool checks = std::getenv("SLY2_CHECK_VU1") != nullptr;
+        const Vu1End end = checks ? RunBesideInterpreter(*this, start) : RunNative(*this, start);
         if (end != Vu1End::kNoSuchStart) return end == Vu1End::kEnded;
     }
-    FlagPipeline mac_flags, clip_flags;
-    Machine machine(*this, mac_flags, clip_flags);
-    machine.pc = start & kProgramMask;
-    const bool ended = Interpret(machine, Pipeline(), -1);
-    machine.keep_registers();
-    return ended;
+    return RunInterpreted(*this, start);
 }
 
 uint32_t vu1_packet_quadwords(const Vu1 &vu, uint32_t address) {

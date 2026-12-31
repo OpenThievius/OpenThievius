@@ -8,6 +8,10 @@
 // depends on the results on their way when it is reached (vu1_instructions.h: Pipeline), so an instruction is written once for each state it can be
 // reached in, and its successors are jumps to others. The calls of a subroutine are followed to tell where its return can lead. Whatever is not
 // foreseen goes on in the interpreter, from the state the machine is in.
+//
+// Each arithmetic operation sets the MAC flags, which cost several times what the operation does, and hardly any are read. From each such step the ways
+// on are followed until the flags of the next one hide its own; when no instruction on them reads flags, the step is written without them. The status's
+// sticky bits gather the flags of all steps: only when no program reads them (NeedsAllFlags) may any be left out, and they are then not kept.
 
 #include <cstdio>
 #include <cstdlib>
@@ -97,6 +101,23 @@ std::map<uint32_t, std::set<uint32_t>> FindReturns(const std::vector<uint64_t> &
     return returns;
 }
 
+// Whether the instruction reads the MAC flags, or the status flags that follow them.
+bool ReadsFlags(const Code &code) {
+    if (code.instruction.sets_i) return false;
+    const uint32_t operation = static_cast<uint32_t>(code.words) >> 25;
+    return operation == 0x14 || (operation >= 0x16 && operation <= 0x18) || operation == 0x1A || operation == 0x1B;
+}
+
+// Whether a program reads the status's sticky bits.
+bool NeedsAllFlags(const std::vector<uint64_t> &program) {
+    for (uint32_t address = 0; address < program.size() * 8; address += 8) {
+        const Code code = Read(program, address);
+        const uint32_t operation = static_cast<uint32_t>(code.words) >> 25;
+        if (!code.instruction.sets_i && (operation == 0x14 || operation == 0x17 || (operation == 0x16 && (code.instruction.immediate & 0xFC0) != 0))) return true;
+    }
+    return false;
+}
+
 struct Place {
     uint32_t address = 0;
     Pipeline before;
@@ -114,8 +135,8 @@ struct Place {
 
 class Translator {
 public:
-    Translator(std::vector<uint64_t> program, std::vector<uint32_t> starts, int number)
-        : program_(std::move(program)), starts_(std::move(starts)), returns_(FindReturns(program_)), number_(number) {}
+    Translator(std::vector<uint64_t> program, std::vector<uint32_t> starts, int number, bool all_flags)
+        : program_(std::move(program)), starts_(std::move(starts)), returns_(FindReturns(program_)), number_(number), all_flags_(all_flags) {}
 
     void write() {
         std::string entries;
@@ -139,19 +160,63 @@ public:
             }
             ends_.clear();
         }
+        std::string read;
+        size_t flagged = 0, kept = 0;
+        for (size_t step = 0; step < steps_.size(); ++step) {
+            const bool needed = steps_[step].sets_flags && (all_flags_ || flags_read(step));
+            flagged += steps_[step].sets_flags;
+            kept += needed;
+            read += needed ? "1," : "0,";
+        }
+        std::printf("constexpr bool kFlagsRead%d[] = {%s};\n\n", number_, read.c_str());
         std::printf("[[gnu::flatten]] Vu1End Program%d(Vu1 &vu, uint32_t start) {\n"
                     "    FlagPipeline mac_flags, clip_flags;\n    Machine machine(vu, mac_flags, clip_flags);\n    int32_t taken = -1;\n    uint32_t wait = 0;\n"
                     "    switch (start) {\n%s        default: return Vu1End::kNoSuchStart;\n    }\n%s}\n\n",
                     number_, entries.c_str(), body_.c_str());
-        std::fprintf(stderr, "vu1 program of %zu instructions: %zu translated steps\n", program_.size(), labels_.size());
+        std::fprintf(stderr, "vu1 program of %zu instructions: %zu translated steps, the flags of %zu of %zu kept\n", program_.size(), labels_.size(), kept, flagged);
     }
 
 private:
+    // What the search for flags that are read needs of a step.
+    struct Step {
+        bool sets_flags = false, reads_flags = false;
+        bool leaves = false;  // the program ends after it or goes on in the interpreter
+        uint32_t stall = 0;
+        std::set<size_t> next;
+    };
+
+    // Whether an instruction may read the flags of a step: they show until those of the next step that sets some do, kLatency cycles after it.
+    bool flags_read(size_t from) const {
+        constexpr uint32_t kNoOther = ~0u;
+        std::set<std::pair<size_t, uint32_t>> seen;  // a step, and the least cycles since another one set flags
+        std::vector<std::pair<size_t, uint32_t>> open;
+        const auto pass_on = [&](size_t step, uint32_t since) {
+            for (const size_t next : steps_[step].next) {
+                const uint32_t then = since == kNoOther ? since : since + 1 + steps_[next].stall;
+                if (then != kNoOther && then >= static_cast<uint32_t>(kLatency)) continue;
+                if (seen.emplace(next, then).second) open.emplace_back(next, then);
+            }
+        };
+        if (steps_[from].leaves) return true;
+        pass_on(from, kNoOther);
+        while (!open.empty()) {
+            const auto [step, since] = open.back();
+            open.pop_back();
+            if (steps_[step].reads_flags || steps_[step].leaves) return true;
+            pass_on(step, since == kNoOther && steps_[step].sets_flags ? 0 : since);
+        }
+        return false;
+    }
+
     uint32_t size() const { return static_cast<uint32_t>(program_.size() * 8); }
 
     std::string label(const Place &place) {
         const auto [found, added] = labels_.emplace(place.key(), labels_.size());
-        if (added) open_.push_back(place);
+        if (added) {
+            open_.push_back(place);
+            steps_.emplace_back();
+        }
+        if (writing_) steps_[*writing_].next.insert(found->second);
         return "step_" + std::to_string(found->second);
     }
 
@@ -165,7 +230,8 @@ private:
         return text + "}}";
     }
 
-    static std::string interpret(const std::string &address, const Pipeline &before, const char *branch) {
+    std::string interpret(const std::string &address, const Pipeline &before, const char *branch) {
+        if (writing_) steps_[*writing_].leaves = true;
         return "return GoOn(machine, " + address + ", " + text(before) + ", " + branch + ");";
     }
 
@@ -182,8 +248,15 @@ private:
 
     void write(const Place &place) {
         const Code code = Read(program_, place.address);
+        const size_t number = labels_.at(place.key());
+        const std::string name = "step_" + std::to_string(number);
+        writing_ = number;
+        write_step(place, code, name, number);
+        writing_.reset();
+    }
+
+    void write_step(const Place &place, const Code &code, const std::string &name, size_t number) {
         const Instruction &instruction = code.instruction;
-        const std::string name = "step_" + std::to_string(labels_.at(place.key()));
         const uint32_t following = (place.address + 8) & kProgramMask;
         body_ += name + ":\n";
         // A branch behind a branch, an end behind an end or a branch before the end of the memory do not occur in what a compiler or a person writes.
@@ -194,14 +267,18 @@ private:
             return;
         }
         const uint32_t stall = place.before.stall(instruction);
-        char step[96];
-        std::snprintf(step, sizeof step, "Do<%#llxull, %u, %u>(machine);\n", static_cast<unsigned long long>(code.words), place.address, stall);
+        steps_[number].stall = stall;
+        steps_[number].sets_flags = SetsMacFlags(code.words);
+        steps_[number].reads_flags = ReadsFlags(code);
+        char step[128];
+        std::snprintf(step, sizeof step, "Do<%#llxull, %u, %u, kFlagsRead%d[%zu]>(machine);\n", static_cast<unsigned long long>(code.words), place.address, stall, number_, number);
         const bool waits = instruction.waits_for_q || instruction.waits_for_p;
         body_ += std::string(waits ? "    wait = " : "    ") + step;
         if (code.jump != Jump::kNone) body_ += "    taken = machine.target;\n";
 
         const std::optional<Code> branch = place.branch >= 0 ? std::optional<Code>(Read(program_, static_cast<uint32_t>(place.branch))) : std::nullopt;
         if (place.ending) {
+            steps_[number].leaves = true;
             const std::string next = std::to_string(following);
             if (!branch) {
                 body_ += "    return End(machine, " + next + ");\n";
@@ -256,6 +333,9 @@ private:
     std::vector<uint32_t> starts_;
     std::map<uint32_t, std::set<uint32_t>> returns_;
     int number_;
+    bool all_flags_;
+    std::vector<Step> steps_;        // by the number of their label
+    std::optional<size_t> writing_;  // the step that is being written
     std::map<decltype(Place().key()), size_t> labels_;
     std::deque<Place> open_;
     std::set<uint32_t> ends_;
@@ -272,6 +352,8 @@ int main(int argument_count, char **arguments) {
     std::puts("// written by port/tools/vu1_translate.cpp from the game's data: not for the repository\n#include \"vu1_native.h\"\n\n"
               "namespace sly2::host {\nnamespace {\n");
     std::string table;
+    std::vector<std::vector<uint64_t>> programs;
+    bool all_flags = false;
     for (int index = 1; index < argument_count; index += 2) {
         std::FILE *file = std::fopen(arguments[index], "rb");
         if (file == nullptr) {
@@ -281,6 +363,11 @@ int main(int argument_count, char **arguments) {
         std::vector<uint64_t> program(kVu1ProgramBytes / 8);
         program.resize(std::fread(program.data(), 8, program.size(), file));
         std::fclose(file);
+        all_flags |= NeedsAllFlags(program);  // the flags stay from one program to the next
+        programs.push_back(std::move(program));
+    }
+    for (int index = 1; index < argument_count; index += 2) {
+        std::vector<uint64_t> &program = programs[static_cast<size_t>(index / 2)];
         std::vector<uint32_t> starts;
         for (char *at = arguments[index + 1]; *at != 0;) {
             starts.push_back(static_cast<uint32_t>(std::strtoul(at, &at, 10)));
@@ -291,7 +378,7 @@ int main(int argument_count, char **arguments) {
         char row[96];
         std::snprintf(row, sizeof row, "    {%u, %#llxull, Program%d},\n", bytes, static_cast<unsigned long long>(vu1_program_hash(reinterpret_cast<const uint32_t *>(program.data()), bytes)), number);
         table += row;
-        Translator(std::move(program), std::move(starts), number).write();
+        Translator(std::move(program), std::move(starts), number, all_flags).write();
     }
     std::printf("const Vu1Native kPrograms[] = {\n%s};\n\n}  // namespace\n\nvoid use_translated_vu1_programs() { vu1_use_native(kPrograms, sizeof kPrograms / sizeof kPrograms[0]); }\n\n"
                 "}  // namespace sly2::host\n", table.c_str());

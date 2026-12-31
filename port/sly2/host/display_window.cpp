@@ -252,6 +252,7 @@ void DisplayWindow::capture() {
 }
 
 void DisplayWindow::connect() {
+    sly2_host_gs_use_parser(0);
     sly2_host_gs_set_renderer(
         [](void* context, const void* data, size_t bytes, const char*) {
             auto* impl = static_cast<Impl*>(context);
@@ -271,6 +272,7 @@ void DisplayWindow::connect() {
 void DisplayWindow::disconnect() {
     sly2_host_gs_set_finish(nullptr, nullptr, nullptr);
     sly2_host_gs_set_renderer(nullptr, nullptr);
+    sly2_host_gs_use_parser(1);
 }
 
 // SLY2_TRACE_DRAWS set in the environment: what each draw of a frame is, in order, to find what covers a picture or why a draw does not show.

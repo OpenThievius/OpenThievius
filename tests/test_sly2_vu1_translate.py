@@ -79,6 +79,53 @@ def mark_program():
     return b"".join(struct.pack("<II", *words) for words in code)
 
 
+EDGES = (0, 0x80000000, 1, 0x807FFFFF, 0x00800000, 0x80800001, 0x1F800000, 0x9F900000, 0x3F800000, 0xBFC00000, 0x4B7FFFFF, 0xCF000000, 0x5F800000, 0x7F7FFFFF,
+         0xFF7FFFFF, 0x7F800000, 0xFFFF9000, 0x7FC00000)
+
+
+def edge_program():
+    """Every arithmetic operation, and the conversions to whole numbers, on two vectors from the memory: 2 and 3 come from vi1 and vi2, and the
+    results go to 100 and on. Nothing reads the flags."""
+    every = 0xF << 21
+    special = lambda number: (number & 0x7C) << 4 | 0x3C | number & 3  # noqa: E731
+    operations = [every | 2 << 16 | 1 << 11 | 3 << 6 | code for code in (*range(0x00, 0x10), *range(0x18, 0x1C), 0x28, 0x29, 0x2A, 0x2C, 0x2D)]
+    operations.append(0xE << 21 | 2 << 16 | 1 << 11 | 3 << 6 | 0x2E)
+    code = [(lower(0x00, 1, 1, 0, 15), UPPER_NOP), (lower(0x00, 2, 2, 0, 15), UPPER_NOP), (lower(0x00, 4, 3, 0, 15), UPPER_NOP)]
+    for number, operation in enumerate(operations):
+        code += [(NOP, every | 0 << 16 | 4 << 11 | special(0x03)),        # ACC = vf4 + vf0.w
+                 (NOP, operation), (lower(0x01, 0, 3, 100 + number, 15), UPPER_NOP)]
+    for number in range(4):
+        code += [(NOP, every | 3 << 16 | 1 << 11 | special(0x14 + number)), (lower(0x01, 0, 3, 140 + number, 15), UPPER_NOP)]
+    code += [(NOP, UPPER_NOP | END), (NOP, UPPER_NOP)]
+    code += [(NOP, UPPER_NOP)] * (300 - len(code))
+    return b"".join(struct.pack("<II", *words) for words in code)
+
+
+EDGE_DRIVER = r"""
+#include <cstdio>
+#include <cstring>
+#include "vu1_native.h"
+using namespace sly2::host;
+int main(int argument_count, char **arguments) {
+    if (!strcmp(arguments[2], "native")) use_translated_vu1_programs();
+    static Vu1 vu;
+    FILE *file = fopen(arguments[1], "rb");
+    if (argument_count < 3 || file == nullptr) return 1;
+    fread(vu.program, 1, sizeof vu.program, file);
+    fclose(file);
+    static const uint32_t edges[] = {EDGES};
+    constexpr uint32_t kCount = sizeof edges / sizeof edges[0];
+    for (uint32_t index = 0; index < kCount; index++) for (uint32_t lane = 0; lane < 4; lane++) vu.data[index][lane] = edges[(index + lane * 5) % kCount];
+    for (uint32_t one = 0; one < kCount; one++) for (uint32_t two = 0; two < kCount; two++) {
+        vu.vi[1] = one, vu.vi[2] = two, vu.vi[3] = (one + two) % kCount;
+        printf("%u %u %d:", one, two, vu.run(0));
+        for (uint32_t index = 100; index < 144; index++) for (uint32_t word : vu.data[index]) printf(" %x", word);
+        printf("\n");
+    }
+    fprintf(stderr, "%d", vu.native != nullptr);
+}
+""".replace("EDGES", ", ".join("%#x" % edge for edge in EDGES))
+
 DRIVER = r"""
 #include <cstdio>
 #include <cstring>
@@ -95,7 +142,8 @@ int main(int argument_count, char **arguments) {
     vu.data[0][0] = 7;
     for (uint32_t start : {0u, 8u, 0u, 8u, 32u}) {  // 32 is not among the starts the translator is given
         printf("%d", vu.run(start));
-        printf(" %x %x %x %x %x", vu.mac, vu.status, vu.clip, vu.pc, vu.vi[7]);
+        // the status without its sticky bits: no program here reads them, and a translated one then does not keep them
+        printf(" %x %x %x %x %x", vu.mac, vu.status & 0x3F, vu.clip, vu.pc, vu.vi[7]);
         for (const auto &quadword : vu.data) for (uint32_t word : quadword) if (word != 0) printf(" %x", word);
         printf("\n");
     }
@@ -117,10 +165,11 @@ class TranslatedProgramTest(unittest.TestCase):
     def setUpClass(cls):
         cls.directory = tempfile.TemporaryDirectory()
         cls.build = Path(cls.directory.name)
-        vu1_programs.translate([program()], [(0, 1)], cls.build / "vu1_translated.cpp")
-        (cls.build / "driver.cpp").write_text(DRIVER)
-        subprocess.run(["clang++", "-std=c++20", "-O1", "-w", "-ffp-contract=off", "-I", str(HOST), str(cls.build / "driver.cpp"), str(cls.build / "vu1_translated.cpp"),
-                        str(HOST / "vu1.cpp"), "-o", str(cls.build / "driver")], check=True)
+        vu1_programs.translate([program(), edge_program()], [(0, 1), (0,)], cls.build / "vu1_translated.cpp")
+        for name, text in (("driver", DRIVER), ("edge_driver", EDGE_DRIVER)):
+            (cls.build / (name + ".cpp")).write_text(text)
+            subprocess.run(["clang++", "-std=c++20", "-O1", "-w", "-ffp-contract=off", "-I", str(HOST), str(cls.build / (name + ".cpp")), str(cls.build / "vu1_translated.cpp"),
+                            str(HOST / "vu1.cpp"), "-o", str(cls.build / name)], check=True)
 
     @classmethod
     def tearDownClass(cls):
@@ -141,6 +190,18 @@ class TranslatedProgramTest(unittest.TestCase):
         path.write_bytes(mark_program())
         done = subprocess.run([str(self.build / "driver"), str(path), "interpreted"], capture_output=True, text=True, timeout=60)
         self.assertEqual(done.stdout.splitlines()[0].split().count("ffff9000"), 8)
+
+    def test_numbers_at_the_limits_come_out_as_the_interpreter_has_them(self):
+        ways = [subprocess.run([str(self.build / "edge_driver"), str(self.build / "vu1_program_1.bin"), how], capture_output=True, text=True, timeout=60)
+                for how in ("interpreted", "native")]
+        self.assertEqual([way.stderr for way in ways], ["0", "1"])
+        self.assertEqual(ways[1].stdout.splitlines(), ways[0].stdout.splitlines())
+
+    def test_flags_are_left_out_only_where_nothing_reads_them(self):
+        translated = (self.build / "vu1_translated.cpp").read_text()
+        self.assertIn("1", translated.split("kFlagsRead0[] = {")[1].split("}")[0].split(","))
+        edges = translated.split("kFlagsRead1[] = {")[1].split("}")[0].split(",")
+        self.assertEqual(edges.count("1"), 1)  # of the last operation, which the next program may read
 
     def test_the_program_in_the_memory_is_recognized(self):
         self.assertEqual((self.run_driver("interpreted").stderr, self.run_driver("native").stderr), ("0", "1"))

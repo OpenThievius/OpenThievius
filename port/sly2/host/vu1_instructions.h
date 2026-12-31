@@ -62,12 +62,44 @@ constexpr int32_t SignExtend(uint32_t value, int bits) { return static_cast<int3
 // MAX and MINI compare the numbers' bits as sign and magnitude
 inline Integers Order(Words bits) { return (Integers)Choose((Words)((Integers)bits < 0), -(bits & 0x7FFFFFFF), bits); }
 
-inline int32_t ToFixed(float value, int fraction_bits) {
-    const double scaled = static_cast<double>(Clean(value)) * (1 << fraction_bits);
-    if (scaled >= 2147483647.0) return 0x7FFFFFFF;
-    if (scaled <= -2147483648.0) return INT32_MIN;
-    return static_cast<int32_t>(scaled);
+// Whether some component has all the bits of an exponent of 255. `mask` is of whole words.
+[[gnu::always_inline]] inline bool AnyExponentFull(Words bits, Words mask) {
+    return __builtin_reduce_or((Words)((bits & 0x7F800000) == 0x7F800000) & mask) != 0;
 }
+
+// To whole numbers with bits of fraction, cut off, and the nearest there is for what is too large.
+template <int fraction_bits>
+[[gnu::always_inline]] inline Integers ToFixed(Floats value) {
+    constexpr float kScale = static_cast<float>(1 << fraction_bits);
+    const Words bits = (Words)value, large = (Words)((Integers)(bits & 0x7FFFFFFF) >= std::bit_cast<int32_t>(2147483648.0f / kScale));
+    const Words limit = 0x7FFFFFFF + (bits >> 31);
+    return (Integers)Choose(large, limit, (Words)__builtin_convertvector((Floats)(bits & ~large) * kScale, Integers));
+}
+
+// While it lives, the host's float unit takes and gives zeros for denormals, as the console's does: Clean has then nothing to do but for exponents of 255.
+class FlushDenormals {
+public:
+#if defined(__aarch64__)
+    static constexpr bool kAvailable = true;
+    FlushDenormals() {
+        __asm__ volatile("mrs %0, fpcr" : "=r"(before_));
+        __asm__ volatile("msr fpcr, %0" : : "r"(before_ | uint64_t{1} << 24));
+    }
+    ~FlushDenormals() { __asm__ volatile("msr fpcr, %0" : : "r"(before_)); }
+#elif defined(__x86_64__)
+    static constexpr bool kAvailable = true;
+    FlushDenormals() : before_(__builtin_ia32_stmxcsr()) { __builtin_ia32_ldmxcsr(static_cast<unsigned>(before_) | 0x8040); }
+    ~FlushDenormals() { __builtin_ia32_ldmxcsr(static_cast<unsigned>(before_)); }
+#else
+    static constexpr bool kAvailable = false;
+    FlushDenormals() = default;
+#endif
+    FlushDenormals(const FlushDenormals &) = delete;
+    FlushDenormals &operator=(const FlushDenormals &) = delete;
+
+private:
+    [[maybe_unused]] uint64_t before_ = 0;
+};
 
 // Flags on their way: each shows four cycles after its instruction. They are looked at only when an instruction reads the flags or changes
 // them otherwise, or when the queue is full: at most two results come in a cycle, so the oldest of eight has shown by then.
@@ -106,6 +138,7 @@ struct Instruction {
     uint8_t loaded_integer = kNoWait;  // the integer register it loads, which shows as late as a vector register
     bool waits_for_q = false, waits_for_p = false;
     bool valid = true, ends = false, sets_i = false;
+    bool flags_unread = false;  // nothing can read the flags its upper half sets: the translator finds that out (vu1_translate.cpp)
     uint8_t upper_fs = 0, upper_ft = 0, upper_target = kNowhere, upper_mask = 0;
     uint8_t is = 0, it = 0, id = 0, mask = 0, from = 0, to = 0, lower_target = kNowhere;
 };
@@ -242,7 +275,7 @@ enum Arithmetic { kAdd, kSub, kMul, kMadd, kMsub };
 enum Operand { kX, kY, kZ, kW, kVector, kQ, kI };
 
 template <Operand operand>
-inline Floats Second(Machine &machine, const Instruction &instruction) {
+[[gnu::always_inline]] inline Floats Second(Machine &machine, const Instruction &instruction) {
     if constexpr (operand == kQ) return Every(machine.q());
     else if constexpr (operand == kI) return Every(machine.vu.i);
     else if constexpr (operand == kVector) return machine.registers[instruction.upper_ft];
@@ -252,10 +285,8 @@ inline Floats Second(Machine &machine, const Instruction &instruction) {
 // An exponent of 255 is one more binary order of numbers to the unit. Programs move integers through it that look like such numbers: the clip mark
 // of a shadow volume's vertex, 0xFFFF9000, is multiplied by one and has zero added, and has to come out as it was.
 template <typename... More>
-inline bool HasHuge(Floats first, More... more) {
-    Words largest = (Words)first << 1;  // without the signs
-    ((largest = __builtin_elementwise_max(largest, (Words)more << 1)), ...);
-    return __builtin_reduce_max(largest) >= 0xFF000000;
+[[gnu::always_inline]] inline bool HasHuge(Words mask, More... operands) {
+    return __builtin_reduce_or(((Words)(((Words)operands & 0x7F800000) == 0x7F800000) | ...) & mask) != 0;
 }
 
 inline double Widen(float value) {
@@ -274,8 +305,14 @@ inline uint32_t Narrow(double value) {
     return sign | static_cast<uint32_t>((bits >> 29) - (static_cast<uint64_t>(1023 - 127) << 23));
 }
 
-// Calculate, for operands of which some have an exponent of 255
-__attribute__((noinline)) inline Floats CalculateHuge(Machine &machine, int arithmetic, uint32_t mask, Floats a, Floats b) {
+struct Calculated {
+    Floats value;
+    uint32_t mac;
+};
+
+// The four components and all their flags. The noinline functions get no address of the machine: it would keep its registers out of the host's.
+// This one is for operands of which some have an exponent of 255.
+[[gnu::noinline]] inline Calculated CalculateHuge(int arithmetic, Floats a, Floats b, Floats accumulator) {
     Words result;
     uint32_t flags = 0;
     for (int component = 0; component < 4; ++component) {
@@ -286,7 +323,7 @@ __attribute__((noinline)) inline Floats CalculateHuge(Machine &machine, int arit
         else {
             value = left * right;
             if (arithmetic != kMul) {
-                const double product = Widen(Number(Narrow(value))), sum = Widen(machine.registers[kAccumulator][component]);
+                const double product = Widen(Number(Narrow(value))), sum = Widen(accumulator[component]);
                 value = arithmetic == kMadd ? sum + product : sum - product;
             }
         }
@@ -297,33 +334,60 @@ __attribute__((noinline)) inline Floats CalculateHuge(Machine &machine, int arit
         if (std::fabs(value) >= 0x1p129) flags |= bit << 12;
         result[component] = bits;
     }
-    machine.push_mac(flags & (mask * 0x1111));
-    return (Floats)result;
+    return {(Floats)result, flags};
 }
 
-// One arithmetic operation of the four components, with its flags.
 template <Arithmetic arithmetic>
-inline Floats Calculate(Machine &machine, uint32_t mask, Floats a, Floats b) {
-    if (arithmetic >= kMadd ? HasHuge(a, b, machine.registers[kAccumulator]) : HasHuge(a, b)) [[unlikely]]
-        return CalculateHuge(machine, arithmetic, mask, a, b);
+[[gnu::always_inline]] inline Calculated CalculateWithFlags(uint32_t mask, Floats a, Floats b, Floats accumulator) {
+    if (arithmetic >= kMadd ? HasHuge(kMasks[mask], a, b, accumulator) : HasHuge(kMasks[mask], a, b)) [[unlikely]]
+        return CalculateHuge(arithmetic, a, b, accumulator);
     const Floats left = Clean(a), right = Clean(b);
     Floats result;
-    if constexpr (arithmetic == kAdd) result = left + right;
-    else if constexpr (arithmetic == kSub) result = left - right;
-    else if constexpr (arithmetic == kMul) result = left * right;
-    else if constexpr (arithmetic == kMadd) result = Clean(machine.registers[kAccumulator]) + Clean(left * right);
-    else result = Clean(machine.registers[kAccumulator]) - Clean(left * right);
+    Words lost;  // where the exact result is not zero: one of zero is then an underflow
+    if constexpr (arithmetic == kAdd) result = left + right, lost = (Words)(left != -right);
+    else if constexpr (arithmetic == kSub) result = left - right, lost = (Words)(left != right);
+    else if constexpr (arithmetic == kMul) result = left * right, lost = (Words)(left != 0) & (Words)(right != 0);
+    else {
+        const Floats sum = Clean(accumulator), product = Clean(left * right);
+        if constexpr (arithmetic == kMadd) result = sum + product, lost = (Words)(sum != -product);
+        else result = sum - product, lost = (Words)(sum != product);
+    }
     const Words raw = (Words)result, exponent = raw & 0x7F800000, none = (Words)(exponent == 0);
     constexpr Words kZero = {8, 4, 2, 1};
-    const Words flags = (none & kZero) | ((Words)((Integers)raw < 0) & (kZero << 4)) | (none & (Words)((raw & 0x7FFFFF) != 0) & (kZero << 8))  // underflow
-                        | ((Words)(exponent == 0x7F800000) & (kZero << 12));                                                                 // overflow
-    machine.push_mac(__builtin_reduce_or(flags & kMasks[mask]));
-    return Clean(result);
+    const Words flags = (none & kZero) | ((Words)((Integers)raw < 0) & (kZero << 4)) | (none & lost & (kZero << 8))  // underflow
+                        | ((Words)(exponent == 0x7F800000) & (kZero << 12));                                       // overflow
+    return {Clean(result), __builtin_reduce_or(flags)};
+}
+
+template <Arithmetic arithmetic>
+[[gnu::noinline]] inline Floats CalculateCarefully(uint32_t mask, Floats a, Floats b, Floats accumulator) {
+    return CalculateWithFlags<arithmetic>(mask, a, b, accumulator).value;
+}
+
+// One arithmetic operation of the four components. When nothing reads its flags it is the host's own, which FlushDenormals keeps free of denormals: an operand
+// with an exponent of 255 and a result or product that is too large all show as such an exponent in the result, and are done again with care.
+template <Arithmetic arithmetic>
+[[gnu::always_inline]] inline Floats Calculate(Machine &machine, const Instruction &instruction, Floats a, Floats b) {
+    const uint32_t mask = instruction.upper_mask;
+    const Floats accumulator = machine.registers[kAccumulator];
+    if (FlushDenormals::kAvailable && instruction.flags_unread) {
+        Floats result;
+        if constexpr (arithmetic == kAdd) result = a + b;
+        else if constexpr (arithmetic == kSub) result = a - b;
+        else if constexpr (arithmetic == kMul) result = a * b;
+        else if constexpr (arithmetic == kMadd) result = accumulator + a * b;
+        else result = accumulator - a * b;
+        if (AnyExponentFull((Words)result, kMasks[mask])) [[unlikely]] return CalculateCarefully<arithmetic>(mask, a, b, accumulator);
+        return result;
+    }
+    const Calculated calculated = CalculateWithFlags<arithmetic>(mask, a, b, accumulator);
+    machine.push_mac(calculated.mac & (mask * 0x1111));
+    return calculated.value;
 }
 
 template <Arithmetic arithmetic, Operand operand>
 inline Floats Arithmetically(Machine &machine, const Instruction &instruction) {
-    return Calculate<arithmetic>(machine, instruction.upper_mask, machine.registers[instruction.upper_fs], Second<operand>(machine, instruction));
+    return Calculate<arithmetic>(machine, instruction, machine.registers[instruction.upper_fs], Second<operand>(machine, instruction));
 }
 
 template <bool maximum, Operand operand>
@@ -335,7 +399,7 @@ inline Floats Extreme(Machine &machine, const Instruction &instruction) {
 template <Arithmetic arithmetic>
 inline Floats Outer(Machine &machine, const Instruction &instruction) {
     const Floats a = machine.registers[instruction.upper_fs], b = machine.registers[instruction.upper_ft];
-    return Calculate<arithmetic>(machine, 0xE, Floats{a[1], a[2], a[0], 0}, Floats{b[2], b[0], b[1], 0});
+    return Calculate<arithmetic>(machine, instruction, __builtin_shufflevector(a, Floats{}, 1, 2, 0, 4), __builtin_shufflevector(b, Floats{}, 2, 0, 1, 4));
 }
 
 template <int fraction>
@@ -345,8 +409,7 @@ inline Floats FromFixed(Machine &machine, const Instruction &instruction) {
 
 template <int fraction>
 inline Floats Fixed(Machine &machine, const Instruction &instruction) {
-    const Floats a = machine.registers[instruction.upper_fs];
-    return (Floats)Integers{ToFixed(a[0], fraction), ToFixed(a[1], fraction), ToFixed(a[2], fraction), ToFixed(a[3], fraction)};
+    return (Floats)ToFixed<fraction>(machine.registers[instruction.upper_fs]);
 }
 
 inline Floats Absolute(Machine &machine, const Instruction &instruction) { return (Floats)((Words)machine.registers[instruction.upper_fs] & 0x7FFFFFFF); }
@@ -967,8 +1030,17 @@ constexpr Results ResultsOf(const Instruction &instruction) {
     return results;
 }
 
+// Whether the upper half is an arithmetic operation, which sets the MAC flags. By its code: see TakeUpperApart.
+constexpr bool SetsMacFlags(uint64_t words) {
+    const uint32_t word = static_cast<uint32_t>(words >> 32), op = word & 0x3F;
+    if (op < 0x3C) return op < 0x10 || (op >= 0x18 && op != 0x1D && op != 0x1F && op != 0x2B && op != 0x2F);
+    const uint32_t special = ((word >> 4) & 0x7C) | (word & 3);
+    return special < 0x10 || (special >= 0x18 && special != 0x1D && special != 0x1F && special < 0x2F);
+}
+
 // Runs one instruction, which waits `stall` cycles for registers. Gives the cycles it waited for Q or P beside.
-[[gnu::always_inline]] inline uint32_t Perform(Machine &machine, const Instruction &instruction, uint32_t stall, Words upper_mask, Words lower_mask) {
+template <typename Upper, typename Lower>
+[[gnu::always_inline]] inline uint32_t Perform(Machine &machine, const Instruction &instruction, uint32_t stall, Words upper_mask, Words lower_mask, Upper upper, Lower lower) {
     machine.cycle += stall;
     uint32_t wait = 0;
     if (instruction.waits_for_q && machine.q_pending && machine.q_cycle > machine.cycle) wait = machine.q_cycle - machine.cycle;
@@ -976,8 +1048,8 @@ constexpr Results ResultsOf(const Instruction &instruction) {
     machine.cycle += wait;
 
     machine.target = -1;
-    const Floats upper_result = instruction.upper(machine, instruction);
-    const Floats lower_result = instruction.lower(machine, instruction);
+    const Floats upper_result = upper();
+    const Floats lower_result = lower();
     Floats &lower_target = machine.registers[instruction.lower_target], &upper_target = machine.registers[instruction.upper_target];
     lower_target = (Floats)Choose(lower_mask, (Words)lower_result, (Words)lower_target);
     upper_target = (Floats)Choose(upper_mask, (Words)upper_result, (Words)upper_target);  // both to one register: the upper half's stays
