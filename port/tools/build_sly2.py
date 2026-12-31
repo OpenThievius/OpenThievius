@@ -17,6 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT / "port" / "tools"))
+import sly2_hooks  # noqa: E402
 import sly2_host_build as host_build  # noqa: E402  (the host build: staging, the link report, traps, aliases)
 import vu1_programs  # noqa: E402
 
@@ -94,7 +95,7 @@ ALIASES = (("_Z7sceReadiii", "sceRead"),
            ("_ZN4VIFS16AddVifUnpackRefsE3UPKiPviPPS1_", "_ZN11VIFS_22701016AddVifUnpackRefsE3UPKiPviPPS1_"))
 
 HOST_MODULE_NAMES = ("heap", "gs_services", "sdk_services", "varargs", "display_driver", "gifs_virtual", "ps2_float_c", "cd_services", "disc_data",
-                     "memcard_services", "pad_services", "pad_source", "player_input", "input_script", "play_guide", "script_text", "settings", "options_menu", "save_messages", "sound_services", "sound_mixer", "sound_blocks", "backfills", "by_value_services", "constructor_list", "call_trace", "movie_services", "world_services", "camera_services", "vtable_services", "vu0_services", "stream_services", "sound_members", "option_services", "emitter_members", "segment_services", "glob_services", "geom_services", "so_services", "step_services", "emitmesh_services", "aseg_services", "member_services", "texture_files")
+                     "memcard_services", "pad_services", "pad_source", "player_input", "input_script", "play_guide", "script_text", "settings", "options_menu", "save_messages", "sound_services", "sound_mixer", "sound_blocks", "backfills", "by_value_services", "constructor_list", "call_trace", "movie_services", "world_services", "camera_services", "vtable_services", "vu0_services", "stream_services", "sound_members", "option_services", "emitter_members", "segment_services", "glob_services", "geom_services", "so_services", "step_services", "emitmesh_services", "aseg_services", "member_services", "texture_files", "mods")
 
 
 # the load request's read buffer and the two buffers retail names inside it (stream_services.cpp)
@@ -126,7 +127,8 @@ def build(out, explored=(), disc=None):
     program = host_build.GS_DATA_ALIASES + PROGRAM.read_text() + "".join('extern "C" void %s() {}\n' % name for name in explored)
     return host_build.build_program(program, out, "sly2", units="all", tables=(), host_modules=modules, stubs=True,
                                       defined_by_program=tuple(host_build.HEAP_DEFINES) + STREAM_DEFINES + tuple(explored), allow_failed=True,
-                                      aliases=ALIASES, data_aliases=suffixed_data_aliases())
+                                      aliases=ALIASES, data_aliases=suffixed_data_aliases(),
+                                      hooks=sly2_hooks.read())
 
 
 def main():

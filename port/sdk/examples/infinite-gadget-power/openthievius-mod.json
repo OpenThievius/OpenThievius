@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "id": "infinite-gadget-power",
+  "name": "Infinite gadget power",
+  "version": "1.0.0",
+  "description": "Gadgets take no gadget power.",
+  "api": "1.0",
+  "games": { "sly2": ["us"] },
+  "plugin": {
+    "macos-arm64": "lib/macos-arm64/infinite_gadget_power.dylib",
+    "macos-x86_64": "lib/macos-x86_64/infinite_gadget_power.dylib",
+    "linux-x86_64": "lib/linux-x86_64/infinite_gadget_power.so",
+    "linux-aarch64": "lib/linux-aarch64/infinite_gadget_power.so"
+  },
+  "hooks": ["sly2.jt.spend_gadget_power"]
+}
