@@ -9,12 +9,20 @@ namespace sly2::host {
 
 using namespace vu1_detail;
 
-// Gives the cycles it waited for Q or P, kLatency - 1 when that many or more.
-template <uint64_t words, uint32_t address, uint32_t stall>
+// Gives the cycles it waited for Q or P, kLatency - 1 when that many or more. `flags_read` is false when nothing can read the flags its upper half sets.
+template <uint64_t words, uint32_t address, uint32_t stall, bool flags_read>
 [[gnu::always_inline]] inline uint32_t Do(Machine &machine) {
-    static constexpr Instruction instruction = TakeApart(words);
+    static constexpr Instruction instruction = [] {
+        Instruction taken_apart = TakeApart(words);
+        taken_apart.flags_unread = !flags_read;
+        return taken_apart;
+    }();
+    // Named here, the functions are known where they are called and become part of the program.
+    static constexpr Operation upper = instruction.upper, lower = instruction.lower;
     machine.pc = address;
-    return std::min<uint32_t>(Perform(machine, instruction, stall, kMasks[instruction.upper_mask], kMasks[instruction.mask]), kLatency - 1);
+    const auto run_upper = [&] [[gnu::always_inline]] { [[clang::always_inline]] return upper(machine, instruction); };
+    const auto run_lower = [&] [[gnu::always_inline]] { [[clang::always_inline]] return lower(machine, instruction); };
+    return std::min<uint32_t>(Perform(machine, instruction, stall, kMasks[instruction.upper_mask], kMasks[instruction.mask], run_upper, run_lower), kLatency - 1);
 }
 
 [[gnu::always_inline]] inline Vu1End End(Machine &machine, uint32_t next) {
