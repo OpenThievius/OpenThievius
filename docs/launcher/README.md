@@ -46,6 +46,17 @@ npm install
 npm run tauri -- dev
 ```
 
+Before a commit, run what the GitHub checks run (`npm run format` and
+`cargo fmt` fix the format, `npm run lint -- --fix` most of the rest):
+
+```sh
+npm run check && npm run lint && npm run format:check
+cargo fmt --check && cargo clippy --all-targets -- --deny warnings && cargo test
+```
+
+The repository's Python is linted with [Ruff](https://docs.astral.sh/ruff/)
+(`ruff check`, settings in `ruff.toml`).
+
 Build the frontend and Rust bundle with:
 
 ```sh
