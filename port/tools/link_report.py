@@ -32,6 +32,7 @@ import collections
 import concurrent.futures
 import json
 import os
+import platform
 import re
 import shutil
 import subprocess
@@ -218,7 +219,7 @@ def compile_unit(clang, staged, out, unit, target):
     language += WRITABLE_RODATA if relative.parts[0] == "rodata" else []
     result = object_cache.run(
         [clang] + (["--target=" + target] if target else []) + ["-c", "-O0", "-w", "-ferror-limit=0", "-fno-exceptions",
-         "-fno-rtti", "-fno-stack-protector", "-D_FORTIFY_SOURCE=0", *FLOATING_POINT, *MISSING_RETURN, *SANITIZE, "-I", str(staged / "include"), "-I", str(staged / "src")] + language
+         "-fno-rtti", "-fno-stack-protector", "-D_FORTIFY_SOURCE=0", *FLOATING_POINT, *MISSING_RETURN, *SANITIZE, *([] if target else UNALIGNED_MEMORY), "-I", str(staged / "include"), "-I", str(staged / "src")] + language
         + (["-finstrument-functions"] if os.environ.get("SLY2_TRACE_CALLS") else []) + [str(unit), "-o", str(obj)],
         unit, obj, console_float.compile_unit, console_float.IDENTITY)
     if result.returncode:
@@ -325,10 +326,17 @@ FLOATING_POINT = ["-ffp-contract=off"]
 # A function of the game that ends without the value it declares gives what its last call left. Clang does that on macOS; elsewhere it stops the
 # program at the end of such a function.
 MISSING_RETURN = ["-fno-strict-return"]
+# The game reads 16 bytes at a time from places that are not a multiple of 16 on a host, where its structs have another layout. arm64 allows that; an
+# x86-64 processor stops the program, unless every load and store is of the unaligned kind (GNU's assembler does that) and AVX does the arithmetic.
+UNALIGNED_MEMORY = (["-mavx", "-fno-integrated-as", "-Wa,-muse-unaligned-vector-move"]
+                    if sys.platform != "darwin" and platform.machine().lower() in ("x86_64", "amd64") else [])
+# SLY2_SANITIZE=alignment: says where an address does not suit its type. A 16-byte load from such a place stops an x86-64 processor and works
+# on arm64, so a Mac finds the crashes of Linux.
 # SLY2_SANITIZE=1: the compiler checks every access to memory (AddressSanitizer), with the game's heap marked by heap.cpp. Globals are left out: the
 # game reads across the ends of neighbours. Run with ASAN_OPTIONS=halt_on_error=0:handle_segv=0 to get every fault of a run.
 SANITIZE = (["-fsanitize=address", "-fsanitize-recover=address", "-gline-tables-only", "-mllvm", "-asan-globals=0"]
-            if os.environ.get("SLY2_SANITIZE") else [])
+            if os.environ.get("SLY2_SANITIZE") == "1" else
+            ["-fsanitize=alignment", "-fsanitize-recover=alignment", "-gline-tables-only"] if os.environ.get("SLY2_SANITIZE") == "alignment" else [])
 READ_ONLY_DATA_SYMBOL = re.compile(r"^RO_(?P<address>[0-9A-Fa-f]{6,8})$")
 DATA_DEFINITION = re.compile(r"^[A-Za-z]+_(?P<address>[0-9A-Fa-f]{6,8})$")
 

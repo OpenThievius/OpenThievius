@@ -33,6 +33,11 @@ Each of these stopped the game or changed what it did on Linux, and showed nothi
 - **The game's own `exit`, `printf` and others** took the place of the system's for the graphics driver: `own_names` keeps back the names the
   system has too, and shows the others to mods.
 - **Aliases**: ELF has no alias of a symbol in another object; data goes through `--defsym` and the world's members through `stubs.c`.
+- **An address that is not a multiple of 16**: x86-64 stops the program at an aligned load or store there, arm64 does not mind. The game's structs
+  have another layout on a host, so it happens anywhere: a laser of the museum closed the game after half a minute on the title screen. On Linux the
+  units are assembled with unaligned loads and stores only (`UNALIGNED_MEMORY` in `link_report.py`), and AVX does the arithmetic, so the program needs
+  a processor of 2011 or later. **Rosetta does not mind either**: a container on a Mac cannot show such a crash. `SLY2_SANITIZE=alignment` names the
+  places on a Mac, and `qemu-x86_64 -cpu max` stops where a PC does.
 - **An object defined twice**, once weakly in `stubs.c` and once in a host module: ELF keeps the host's and leaves the names of its members in the
   weak one. The game queued its sounds on a list no one read, so it was silent. The build now refuses an object of `MEMBER_NAMES` that a host module defines.
 
