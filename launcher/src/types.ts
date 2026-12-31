@@ -39,6 +39,7 @@ export interface LauncherConfig {
   disc_folder: string | null;
   game_ports: Record<string, string>;
   display_mode: Record<string, DisplayMode>;
+  resolution: Record<string, number>;
   installed: Record<string, InstalledVersion>;
   mods: Record<string, ModSettings>;
 }

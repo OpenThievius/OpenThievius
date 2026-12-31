@@ -15,6 +15,8 @@ pub struct LauncherConfig {
     pub disc_folder: Option<PathBuf>,
     pub game_ports: BTreeMap<String, PathBuf>,
     pub display_mode: BTreeMap<String, DisplayMode>,
+    /// Times the console's resolution. A game that is not here is drawn as finely as its window shows it.
+    pub resolution: BTreeMap<String, u8>,
     pub installed: BTreeMap<String, InstalledVersion>,
     pub mods: BTreeMap<String, ModSettings>,
 }

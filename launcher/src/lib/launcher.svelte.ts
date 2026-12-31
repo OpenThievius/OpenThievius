@@ -116,6 +116,11 @@ class Launcher {
     return this.snapshot?.config.display_mode[game] ?? 'borderless_fullscreen';
   }
 
+  /** Times the console's resolution, or null when the game chooses for its window. */
+  resolutionOf(game: GameId): number | null {
+    return this.snapshot?.config.resolution[game] ?? null;
+  }
+
   stepOf(game: GameId): Step {
     const version = this.versionOf(game)?.id;
 
@@ -253,6 +258,13 @@ class Launcher {
   setDisplay(game: GameId, mode: DisplayMode) {
     return this.attempt(async () => {
       await invoke('set_display_mode', { gameId: game, mode });
+      await this.refresh();
+    });
+  }
+
+  setResolution(game: GameId, times: number | null) {
+    return this.attempt(async () => {
+      await invoke('set_resolution', { gameId: game, times });
       await this.refresh();
     });
   }

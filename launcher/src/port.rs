@@ -3,8 +3,12 @@
 use crate::config::DisplayMode;
 use std::{
     ffi::OsString,
+    ops::RangeInclusive,
     path::{Path, PathBuf},
 };
+
+/// The multiples of the console's resolution that a game can be drawn at.
+pub const RESOLUTIONS: RangeInclusive<u8> = 1..=8;
 
 pub struct Launch<'a> {
     pub game_id: &'a str,
@@ -12,6 +16,8 @@ pub struct Launch<'a> {
     pub image: &'a Path,
     pub game_data: PathBuf,
     pub display_mode: DisplayMode,
+    /// Without one, the game chooses for its window.
+    pub resolution: Option<u8>,
 }
 
 /// Whether a native port plays this version of the game. Sly 2 is the only one that does, built from the NTSC-U code.
@@ -38,6 +44,9 @@ impl Launch<'_> {
         if self.display_mode == DisplayMode::Windowed {
             arguments.push("--windowed".into());
         }
+        if let Some(times) = self.resolution.filter(|times| RESOLUTIONS.contains(times)) {
+            arguments.extend(["--scale".into(), times.to_string().into()]);
+        }
         arguments
     }
 }
@@ -53,6 +62,7 @@ mod tests {
             image: Path::new("/discs/my game.iso"),
             game_data: PathBuf::from("/data/game"),
             display_mode,
+            resolution: None,
         }
     }
 
@@ -75,6 +85,24 @@ mod tests {
     fn sly2_fills_the_screen_unless_a_window_is_asked_for() {
         let arguments = launch("sly2", DisplayMode::BorderlessFullscreen).arguments();
         assert!(!arguments.contains(&"--windowed".into()));
+    }
+
+    #[test]
+    fn a_chosen_resolution_is_passed_on() {
+        let mut launch = launch("sly2", DisplayMode::Windowed);
+        launch.resolution = Some(5);
+        assert!(
+            launch
+                .arguments()
+                .ends_with(&["--scale".into(), "5".into()])
+        );
+    }
+
+    #[test]
+    fn a_resolution_the_game_does_not_know_is_left_to_it() {
+        let mut launch = launch("sly2", DisplayMode::Windowed);
+        launch.resolution = Some(9);
+        assert!(!launch.arguments().contains(&"--scale".into()));
     }
 
     #[test]

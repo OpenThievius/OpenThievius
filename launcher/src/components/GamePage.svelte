@@ -9,6 +9,8 @@
 
   type Tile = 'saves' | 'display' | 'program';
 
+  const resolutions = [1, 2, 3, 4, 5, 6, 7, 8];
+
   let tile = $state<Tile>('saves');
 
   const game = $derived(gameById(launcher.selectedGame));
@@ -19,6 +21,7 @@
   const image = $derived(version ? launcher.imageOf(game.id, version.id) : '');
   const program = $derived(launcher.programOf(game.id));
   const display = $derived(launcher.displayOf(game.id));
+  const resolution = $derived(launcher.resolutionOf(game.id));
   const saves = $derived(launcher.snapshot?.saves[game.id]);
   const mods = $derived(launcher.modsOf(game.id).filter((entry) => entry.enabled).length);
   const withMods = $derived(launcher.playsWithMods(game.id));
@@ -81,7 +84,7 @@
         name: 'Display',
         icon: 'display',
         value: display === 'windowed' ? 'Window' : 'Full screen',
-        line: 'Alt+Enter switches in the game'
+        line: resolution ? `${resolution}× resolution` : 'Automatic resolution'
       },
       {
         id: 'program',
@@ -238,6 +241,25 @@
             </button>
           </div>
         </div>
+        <div class="setting">
+          <div>
+            <h3>Resolution</h3>
+            <p>
+              Auto matches the screen or window you play on. Choose a lower one if the game is slow.
+            </p>
+          </div>
+          <select
+            aria-label="Resolution"
+            value={resolution ?? 0}
+            onchange={(event) =>
+              launcher.setResolution(game.id, Number(event.currentTarget.value) || null)}
+          >
+            <option value={0}>Auto</option>
+            {#each resolutions as times (times)}
+              <option value={times}>{times}×</option>
+            {/each}
+          </select>
+        </div>
       {:else}
         <h2>Game program</h2>
         <div class="setting">
@@ -333,14 +355,28 @@
     color: var(--text);
     font: 600 0.75rem/1.2 var(--font);
   }
-  select.chip {
-    padding-right: 28px;
+  select {
+    min-height: 40px;
+    min-width: 112px;
+    padding: 8px 28px 8px 14px;
+    border: 0;
+    border-radius: var(--radius-small);
+    background-color: var(--control);
+    color: var(--text);
+    font: 600 0.875rem/1.2 var(--font);
     appearance: none;
     cursor: pointer;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23b4b4bf' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
     background-position: right 8px center;
     background-repeat: no-repeat;
     background-size: 13px;
+  }
+  select.chip {
+    min-width: 0;
+    min-height: 28px;
+    padding: 4px 28px 4px 10px;
+    background-color: color-mix(in srgb, var(--panel) 92%, transparent);
+    font-size: 0.75rem;
   }
   .go {
     display: grid;

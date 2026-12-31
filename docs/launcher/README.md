@@ -137,7 +137,8 @@ them:
 | `OPENTHIEVIUS_WINDOW_HEIGHT` | `720` |
 
 The display mode and default window dimensions are launcher preferences for the
-native port to consume. The launcher does not emulate the game or provide a
+native port to consume. A resolution chosen for Sly 2 is passed as `--scale N`;
+with Auto the game picks the least that covers its window. The launcher does not emulate the game or provide a
 native port executable itself. Play requires a version that the port runs, a
 verified setup and a built or chosen port executable.
 

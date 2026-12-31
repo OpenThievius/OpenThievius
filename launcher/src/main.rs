@@ -425,6 +425,24 @@ fn set_display_mode(
 }
 
 #[tauri::command]
+fn set_resolution(
+    game_id: String,
+    times: Option<u8>,
+    state: State<'_, LauncherState>,
+) -> Result<(), String> {
+    validate_game_id(&game_id)?;
+    let mut core = state.core.lock().map_err(lock_error)?;
+    match times {
+        None => core.config.resolution.remove(&game_id),
+        Some(times) if port::RESOLUTIONS.contains(&times) => {
+            core.config.resolution.insert(game_id, times)
+        }
+        Some(times) => return Err(format!("There is no resolution of {times} times")),
+    };
+    config::save(&core.data_root, &core.config).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
 fn set_game_port(
     game_id: String,
     path: String,
@@ -717,6 +735,7 @@ fn launch_game(
         image: &image,
         game_data: data_root.join(&game_id),
         display_mode: mode,
+        resolution: core.config.resolution.get(&game_id).copied(),
     };
     let active_mods = launch.game_data.join("active-mods");
     let settings = core.config.mods.get(&game_id).cloned().unwrap_or_default();
@@ -824,6 +843,7 @@ fn main() {
             build_game,
             stop_build,
             set_display_mode,
+            set_resolution,
             set_game_port,
             move_data_directory,
             scan_discs,
