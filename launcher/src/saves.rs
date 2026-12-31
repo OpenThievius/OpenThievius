@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! A game's save folder: what is in it, and showing it in the system's file manager.
+use crate::bundle::system_command;
 use serde::Serialize;
-use std::{io, path::Path, process::Command, thread, time::UNIX_EPOCH};
+use std::{io, path::Path, thread, time::UNIX_EPOCH};
 use walkdir::WalkDir;
 
 #[derive(Serialize)]
@@ -38,7 +39,7 @@ pub fn open_folder(folder: &Path) -> io::Result<()> {
     } else {
         "xdg-open"
     };
-    let mut child = Command::new(program).arg(folder).spawn()?;
+    let mut child = system_command(program).arg(folder).spawn()?;
     thread::spawn(move || child.wait());
     Ok(())
 }

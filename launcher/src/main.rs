@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 mod builder;
+mod bundle;
 mod config;
 mod disc;
 mod mods;
@@ -15,7 +16,6 @@ use serde::Serialize;
 use std::{
     collections::BTreeMap,
     path::{Path, PathBuf},
-    process::Command,
     sync::{
         Arc, Mutex,
         atomic::{AtomicBool, Ordering},
@@ -742,7 +742,7 @@ fn launch_game(
     let with_mods = mods::supported(&game_id)
         && mods::gather(&mods::folder(&data_root, &game_id), &settings, &active_mods)
             .map_err(|error| format!("Could not prepare the mods: {error}"))?;
-    let mut command = Command::new(&port);
+    let mut command = bundle::system_command(&port);
     if with_mods {
         command.env("SLY2_TEXTURE_PACK", &active_mods);
     }
