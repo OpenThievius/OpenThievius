@@ -1,0 +1,148 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of include/sly.h (sly2-decomp, GPL-3.0-or-later).
+
+<<<<<<< old
+#include "jt.h"
+
+=======
+#include "jt.h"
+#include "carrypart.h"
+#include "recon.h"
+
+>>>>>>> new
+<<<<<<< old
+    void *PvPart1320() { return (char *)this + 0x1320; }
+    void *PvPart1C30() { return (char *)this + 0x1C30; }
+    void *PvPart1FF0() { return (char *)this + 0x1FF0; }
+    u8 unknown_0x1320[0x4];
+    /* 0x1324 */ struct ASEG *field_0x1324;  /* SetJtState (state 1) */
+    u8 unknown_0x1328[0xA8];
+=======
+    void *PvPart1320() { return runA; }
+    void *PvPart1C30() { return runC; }
+    void *PvPart1FF0() { return host_orbit; }
+    union { /* host: a RUNBLEND whole (runblend.h, 0xC0 bytes there), with the members that are read by their own names */
+        u8 runA[0xC0];
+        struct {
+            void *host_runAPalo;
+            /* 0x1324 */ struct ASEG *field_0x1324; /* SetJtState (state 1) */
+        };
+        struct {
+            u8 host_pad_runSlow[36];
+            /* 0x1334 */ void *host_runASlow __attribute__((packed));
+        } __attribute__((packed));
+        struct {
+            u8 host_pad_runSlowFast[100];
+            /* 0x1374 */ void *host_runAFast __attribute__((packed));
+        } __attribute__((packed));
+    } __attribute__((aligned(16)));
+>>>>>>> new
+<<<<<<< old
+    /* 0x17D0 */ u8 carry[0x30]; /* the carry state: Carry_SetState */
+    /* 0x1800 */ struct ASEG *pasegCarry; /* SetJtJtcs (state 0) */
+    /* 0x1804 */ struct PART *field_0x1804; /* PostSlyLoad (15) copies apartHide[1] here, just before starting the carry state */
+    u8 unknown_0x1808[0x4C];
+    /* 0x1854 */ struct LO *field_0x1854; /* StartAttach (case 6 stores its target); guess, one reader */
+    /* 0x1858 */ f32 sTarget; /* the arc length that goes with the pipe or hang target at 0x1854: bevy_player_p5_states_18bce0 */
+    u8 unknown_0x185C[0x24];
+=======
+    /* host: the carry part whole (carrypart.h), and the members of it that the class names */
+    union {
+    /* 0x17D0 */ u8 carry[sizeof(CARRYPART)]; /* the carry state: Carry_SetState */
+        struct { u8 host_pad_reach0[__builtin_offsetof(CARRYPART, ablend) + __builtin_offsetof(CARRYBLEND, paseg)];
+        /* 0x17DC */ struct ASEG *host_pasegReach0 __attribute__((packed)); /* the two animations of the reach: options set them */
+        };
+        struct { u8 host_pad_reach1[__builtin_offsetof(CARRYPART, ablend) + sizeof(CARRYBLEND) + __builtin_offsetof(CARRYBLEND, paseg)];
+        /* 0x17F0 */ struct ASEG *host_pasegReach1 __attribute__((packed));
+        };
+        struct { u8 host_pad_pasegbl[__builtin_offsetof(CARRYPART, pasegbl)];
+        /* 0x1800 */ struct ASEG *pasegCarry; /* SetJtJtcs (state 0) */
+        };
+        struct { u8 host_pad_source[__builtin_offsetof(CARRYPART, source)];
+        /* 0x1804 */ struct PART *field_0x1804; /* PostSlyLoad (15) copies apartHide[1] here, just before starting the carry state */
+        };
+        struct { u8 host_pad_plo[__builtin_offsetof(CARRYPART, plo)];
+        /* 0x1854 */ struct LO *field_0x1854; /* StartAttach (case 6 stores its target); guess, one reader */
+        };
+        struct { u8 host_pad_sPath[__builtin_offsetof(CARRYPART, sPath)];
+        /* 0x1858 */ f32 sTarget; /* the arc length that goes with the pipe or hang target at 0x1854: bevy_player_p5_states_18bce0 */
+        };
+    };
+>>>>>>> new
+<<<<<<< old
+    /* 0x1A04 */ SWEEP asweep[4]; /* SetJtJtcs (states 4 to 7) */
+=======
+    /* host: a SWEEP is 4 bytes longer than retail's 0x1C, so each has a name for the offsets that point into it */
+    union {
+        /* 0x1A04 */ SWEEP asweep[4]; /* SetJtJtcs (states 4 to 7) */
+        struct {
+            u8 host_sweep0[sizeof(SWEEP)];
+            /* 0x1A20 */ SWEEP sweep1;
+            /* 0x1A3C */ SWEEP sweep2;
+            /* 0x1A58 */ SWEEP sweep3;
+        };
+    };
+>>>>>>> new
+<<<<<<< old
+    /* 0x1C30 */ u8 runC[0x4];    /* PvPart1C30: SetAttachSubstate passes it to ResetRunBlendFootsteps */
+    /* 0x1C34 */ struct ASEG *pasegRunC; /* SetAttachSubstate (attach kind 2, substate 4) */
+    u8 unknown_0x1C38[0xA8];
+=======
+    union { /* host: a RUNBLEND whole (runblend.h, 0xC0 bytes there), with the members that are read by their own names */
+        u8 runC[0xC0];
+        struct {
+            void *host_runCPalo;
+            /* 0x1C34 */ struct ASEG *pasegRunC; /* SetAttachSubstate (attach kind 2, substate 4) */
+        };
+        struct {
+            u8 host_pad_runCSlow[36];
+            /* 0x1C44 */ void *host_runCSlow __attribute__((packed));
+        } __attribute__((packed));
+        struct {
+            u8 host_pad_runCSlowFast[100];
+            /* 0x1C84 */ void *host_runCFast __attribute__((packed));
+        } __attribute__((packed));
+    } __attribute__((aligned(16)));
+>>>>>>> new
+<<<<<<< old
+    /* 0x1D40 */ s32 field_0x1D40; /* UpdateJtBinocInput: at 7 fewer buttons leave the binoculars */
+    u8 unknown_0x1D44[0xCC];
+=======
+    union { /* host: the binoculars' recon view whole (recon.h, 0xD0 bytes there), whose first word is its state */
+        /* 0x1D40 */ s32 field_0x1D40; /* UpdateJtBinocInput: at 7 fewer buttons leave the binoculars */
+        BINOCRECON host_recon;
+    } __attribute__((aligned(16)));
+>>>>>>> new
+<<<<<<< old
+    u8 unknown_0x1FEC[0x24];
+=======
+    union { /* host: an ORBIT whole (orbit.h), with the two animations the level's options set */
+        /* 0x1FF0 */ u8 host_orbit[0x28];
+        struct { u8 host_pad_orbit[0x18];
+            /* 0x2000 */ void *host_orbit_0x10;
+            /* 0x2004 */ void *host_orbit_0x14; };
+    } __attribute__((aligned(16)));
+    u8 unknown_0x2008[0x8];
+>>>>>>> new
+<<<<<<< old
+    u8 unknown_0x19B4[0xC];
+=======
+    /* 0x19B8 */ struct XF *pxfTailA; /* the property table's entries 0xF1 and 0xFA, each driven by a chain of segments: SetJtZapState */
+    /* 0x19BC */ struct XF *pxfTailB;
+>>>>>>> new
+<<<<<<< old
+    u8 unknown_0x1A8C[0x4];
+=======
+    /* 0x1A8C */ struct GEOM *host_pgeom0x1A8C; /* host: D_002BF1B0's properties, a pointer each */
+>>>>>>> new
+<<<<<<< old
+    /* 0x1A90 */ s32 field_0x1A90;            /* SetJtState passes it to ShowSoGeom on leaving state 9 */
+=======
+    /* 0x1A90 */ __INTPTR_TYPE__ field_0x1A90;            /* SetJtState passes it to ShowSoGeom on leaving state 9 */
+>>>>>>> new
+<<<<<<< old
+    u8 unknown_0x1A94[0x10];
+=======
+    /* 0x1A94 */ struct GEOM *host_apgeom0x1A94[3];
+    /* 0x1AA0 */ struct LO *host_plo0x1AA0;
+>>>>>>> new

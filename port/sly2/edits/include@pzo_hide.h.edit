@@ -1,0 +1,181 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of include/pzo_hide.h (sly2-decomp, GPL-3.0-or-later).
+
+<<<<<<< old
+    /* 0x0 */ s32 field_0x0;   /* reader: SetJtPipeState (a PIPE's word at 0x190, passed to SetJtOverrideTn) */
+=======
+    /* 0x0 */ __INTPTR_TYPE__ field_0x0;   /* reader: SetJtPipeState (a PIPE's word at 0x190, passed to SetJtOverrideTn) */
+>>>>>>> new
+<<<<<<< old
+/* a curve attachment: a CRV (InitCrv, CloneCrv, SMinCrv, SMaxCrv) with a MEMBER at +0x190 */
+struct ATTACHCRV {
+=======
+/* a curve attachment: a CRV (InitCrv, CloneCrv, SMinCrv, SMaxCrv) with a MEMBER at +0x190 */
+#ifdef __cplusplus
+#include "crv.h"
+struct ATTACHCRV : CRV {
+    u8 unknown_0x180[0x10]; /* as in PIPE and CRV13: BuildJtTargetList takes all three as TGTOBJA */
+    /* 0x190 */ MEMBER member;
+    /* 0x1B4 */ struct DLE dle;
+    /* 0x1BC */ s32 field_0x1BC;
+};
+#else
+struct ATTACHCRV {
+>>>>>>> new
+<<<<<<< old
+    /* 0x1BC */ s32 field_0x1BC;  /* AttachCrv_Init sets 3 (a method of the class: one reader is enough) */
+};
+
+/* a cylinder attachment: an XFM (InitXfm, CloneXfm) with a MEMBER at +0xE0 */
+=======
+    /* 0x1BC */ s32 field_0x1BC;  /* AttachCrv_Init sets 3 (a method of the class: one reader is enough) */
+};
+#endif
+
+/* a cylinder attachment: an XFM (InitXfm, CloneXfm) with a MEMBER at +0xE0 */
+#ifdef __cplusplus
+#include "xfm.h"
+struct ATTACHCYL : XFM {
+    /* 0xE0 */ MEMBER member;
+    /* 0x104 */ struct DLE dle;
+    /* 0x10C */ f32 heightOffset;
+};
+#else
+>>>>>>> new
+<<<<<<< old
+    /* 0x10C */ f32 heightOffset;   /* the cylinder's radius: AttachCyl_GetParam and _GetPosFromParam convert between angles and arc lengths with it */
+};
+
+/* a flat attachment: an XFM with a MEMBER at +0xE0 */
+=======
+    /* 0x10C */ f32 heightOffset;   /* the cylinder's radius: AttachCyl_GetParam and _GetPosFromParam convert between angles and arc lengths with it */
+};
+#endif
+
+/* a flat attachment: an XFM with a MEMBER at +0xE0 */
+#ifdef __cplusplus
+struct ATTACHFLAT : XFM {
+    /* 0xE0 */ MEMBER member;
+    /* 0x104 */ struct DLE dle;
+    /* 0x10C */ s32 fNoReach;
+};
+#else
+>>>>>>> new
+<<<<<<< old
+    /* 0x10C */ s32 fNoReach;       /* AttachFlat_GetPosFromParam: the player's reach is not applied */
+};
+
+/* an attach point: an XFM with a MEMBER at +0xE0 (the constructor AttachPt_Init is InitXfm, the member's, then three stores; AttachPt_OnAdd and
+   AttachPt_OnRemove keep it in g_sw_dlAttachPt) */
+struct ATTACHPT {
+=======
+    /* 0x10C */ s32 fNoReach;       /* AttachFlat_GetPosFromParam: the player's reach is not applied */
+};
+#endif
+
+/* an attach point: an XFM with a MEMBER at +0xE0 (the constructor AttachPt_Init is InitXfm, the member's, then three stores; AttachPt_OnAdd and
+   AttachPt_OnRemove keep it in g_sw_dlAttachPt) */
+#ifdef __cplusplus
+struct ATTACHPT : XFM {
+    /* 0xE0 */ MEMBER member;
+    union { u8 unknown_0x104[0xC]; /* 0x104 */ struct DLE dle; };
+    /* 0x10C */ void *ploGrab;
+    /* 0x110 */ f32 field_0x110;
+    /* 0x114 */ sptr jsg;
+    /* 0x118 */ s32 crsmg;
+    /* 0x11C */ struct RSMG arsmg[4];
+    /* 0x15C */ s32 ctaskreq;
+    /* 0x160 */ u8 ataskreq[0x20];
+};
+#else
+struct ATTACHPT {
+>>>>>>> new
+<<<<<<< old
+    /* 0x160 */ u8 ataskreq[0x20]; /* the task state requests */
+};
+
+/* an object id and what PloFindSwObject finds for it (LiftPt_PostLoad fills three of them from their ids) */
+=======
+    /* 0x160 */ u8 ataskreq[0x20]; /* the task state requests */
+};
+#endif
+
+/* an object id and what PloFindSwObject finds for it (LiftPt_PostLoad fills three of them from their ids) */
+>>>>>>> new
+<<<<<<< old
+    /* 0x180 */ s32 field_0x180;   /* func_00184380 passes it to FSoDescendsFrom */
+=======
+    /* 0x180 */ struct LO *field_0x180;   /* func_00184380 passes it to FSoDescendsFrom */
+>>>>>>> new
+<<<<<<< old
+/* an attach zone: an XFM with a MEMBER at +0x130 (the constructor AttachZone_Init; AttachZone_OnAdd and AttachZone_OnRemove keep it in g_sw_dlAttachZone) */
+struct ATTACHZONE {
+=======
+/* an attach zone: an XFM with a MEMBER at +0x130 (the constructor AttachZone_Init; AttachZone_OnAdd and AttachZone_OnRemove keep it in g_sw_dlAttachZone) */
+#ifdef __cplusplus
+struct ATTACHZONE : XFM {
+    /* a VOLUME (new_2271f8/new_2271f8_227bb8.cpp) before the MEMBER: 0x70 bytes on a host, its centre at 0x50 of them */
+    u8 unknown_0xE0[0x50];
+    /* 0x110 */ QW field_0x110;
+    u8 unknown_0x120[0x10];
+    /* 0x130 */ MEMBER member;
+    /* 0x154 */ struct DLE dle;
+    /* 0x15C */ void *field_0x15C;
+};
+#else
+struct ATTACHZONE {
+>>>>>>> new
+<<<<<<< old
+    /* 0x15C */ void *field_0x15C; /* AttachZone_GetAimPos: the object whose world position it returns (a method of the class) */
+};
+
+/* One animation entry of a SOHIT subclass (0x10 bytes): SoHit_SetAnimEntry plays aseg and sm with flags; Chaser_SetStateAnim and
+=======
+    /* 0x15C */ void *field_0x15C; /* AttachZone_GetAimPos: the object whose world position it returns (a method of the class) */
+};
+#endif
+
+/* One animation entry of a SOHIT subclass (0x10 bytes): SoHit_SetAnimEntry plays aseg and sm with flags; Chaser_SetStateAnim and
+>>>>>>> new
+<<<<<<< old
+#define GRAB_FIELDS \
+    s32 state;                  /* 0x1C0: Grab_SetState; the same slot holds Mount's and Chaser's state */ \
+    f32 tState;                 /* 0x1C4: the clock at the last state change */ \
+    struct MOUNT *pmount;       /* 0x1C8: Grab_SetState, Grab_ReleasePlayer: an object it passes to Mount_SetState (a MOUNT, whose field 0x294 it sets) */ \
+    void *anchor;               /* 0x1CC: Grab_SetState stores it in the mount */ \
+    struct ANIMENTRY aentry[3]; /* 0x1D0: Grab_Init, Grab_PostLoad (the methods that clear and resolve three entries) */ \
+    s32 crsmg;                  /* 0x200: Grab_FAddRsmg's count (at most 4), Grab_Reset */ \
+    struct RSMG arsmg[4];       /* 0x204: Grab_FAddRsmg passes the array and a maximum of 4 */
+=======
+#define GRAB_FIELDS \
+    /* 0x1C0 */ s32 state;                  /* Grab_SetState; the same slot holds Mount's and Chaser's state */ \
+    /* 0x1C4 */ f32 tState;                 /* the clock at the last state change */ \
+    /* 0x1C8 */ struct MOUNT *pmount;       /* Grab_SetState, Grab_ReleasePlayer: an object it passes to Mount_SetState (a MOUNT, whose field 0x294 it sets) */ \
+    /* 0x1CC */ void *anchor;               /* Grab_SetState stores it in the mount */ \
+    /* 0x1D0 */ struct ANIMENTRY aentry[3]; /* Grab_Init, Grab_PostLoad (the methods that clear and resolve three entries) */ \
+    /* 0x200 */ s32 crsmg;                  /* Grab_FAddRsmg's count (at most 4), Grab_Reset */ \
+    /* 0x204 */ struct RSMG arsmg[4];       /* Grab_FAddRsmg passes the array and a maximum of 4 */
+>>>>>>> new
+<<<<<<< old
+    /* 0x14 */ s32 field_0x14; /* the same: -1 */
+    u8 unknown_0x18[4];
+    /* 0x1C */ s32 field_0x1C; /* the same: 7 */
+=======
+    /* 0x14 */ s32 field_0x14; /* the same: -1 */
+    /* 0x18 */ __INTPTR_TYPE__ field_0x18; /* host: TGTDEF::group (sw.h): an option stores an object here */
+    /* 0x1C */ s32 field_0x1C; /* the same: 7 */
+>>>>>>> new
+<<<<<<< old
+    /* 0x14 */ s32 field_0x14;
+    u8 unknown_0x18[4];
+    /* 0x1C */ s32 field_0x1C;
+=======
+    /* 0x14 */ s32 field_0x14;
+    /* 0x18 */ __INTPTR_TYPE__ field_0x18; /* host: TGTDEF::group (sw.h): an option stores an object here */
+    /* 0x1C */ s32 field_0x1C;
+>>>>>>> new
+<<<<<<< old
+    /* 0x1C0 */ s32 active;            /* Swarm_Update does nothing while it is 0 */
+=======
+    /* 0x1C0 */ __INTPTR_TYPE__ active;            /* host: an option stores an object here. Swarm_Update does nothing while it is 0 */
+>>>>>>> new

@@ -1,0 +1,116 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of memcard-memory/memcard_memory_1ae150.cpp (sly2-decomp, GPL-3.0-or-later).
+
+<<<<<<< old
+#include "alloc.h"
+
+=======
+#include "alloc.h"
+
+extern "C" void *sly2_host_heap_begin(void);
+extern "C" int sly2_host_heap_allocated(void *memory, int size);
+extern "C" void sly2_host_heap_freed(void *from, void *to);
+
+>>>>>>> new
+<<<<<<< old
+extern "C" char *g_2f6384_1AE168;
+=======
+extern "C" char *g_2f6384;
+>>>>>>> new
+<<<<<<< old
+extern "C" char *g_2f6388_1AE168;
+=======
+extern "C" char *g_2f6388;
+>>>>>>> new
+<<<<<<< old
+    char *base = (char *)((sptr)&D_0047220F & ~0xF);
+    g_2f6380 = g_2f6384_1AE168 = base;
+    g_2f6388_1AE168 = B_002F638C = EE_MEMORY_END;
+    g_2f639c = -1;
+    InitCritSect__FP8CRITSECT(&g_critsectBackMemory);
+=======
+    char *base = (char *)((sptr)sly2_host_heap_begin() & ~0xF);
+    g_2f6380 = g_2f6384 = base;
+    g_2f6388 = B_002F638C = EE_MEMORY_END;
+    g_2f639c = -1;
+    sly2_host_heap_freed(g_2f6384, g_2f6388);
+    InitCritSect__FP8CRITSECT(&g_critsectBackMemory);
+>>>>>>> new
+<<<<<<< old
+        g_2f6384 = aligned + ((request->cb + 0xF) & ~0xF);
+=======
+        g_2f6384 = aligned + ((request->cb + 0xF) & ~0xF) + sly2_host_heap_allocated(aligned, request->cb);
+>>>>>>> new
+<<<<<<< old
+extern char *g_2f6380_1AE300;
+=======
+extern char *g_2f6380;
+>>>>>>> new
+<<<<<<< old
+    g_2f6384 = g_2f6380_1AE300;
+=======
+    g_2f6384 = g_2f6380;
+    sly2_host_heap_freed(g_2f6384, g_2f6388);
+>>>>>>> new
+<<<<<<< old
+        g_2f6388 = result;
+    }
+=======
+        g_2f6388 = result;
+        sly2_host_heap_allocated(result, size);
+    }
+>>>>>>> new
+<<<<<<< old
+extern "C" s32 g_critsectBackMemory_1AE3D8;
+=======
+extern "C" s32 g_critsectBackMemory;
+>>>>>>> new
+<<<<<<< old
+extern "C" s32 g_2f639c_1AE3D8;
+=======
+extern "C" s32 g_2f639c;
+>>>>>>> new
+<<<<<<< old
+    EnterCritSect__FP8CRITSECT(&g_critsectBackMemory_1AE3D8);
+    s32 depth = g_2f639c_1AE3D8 + 1;
+    g_2f639c_1AE3D8 = depth;
+=======
+    EnterCritSect__FP8CRITSECT(&g_critsectBackMemory);
+    s32 depth = g_2f639c + 1;
+    g_2f639c = depth;
+>>>>>>> new
+<<<<<<< old
+extern "C" char *g_apbBackMemoryMark_1AE428[];
+=======
+extern "C" char *g_apbBackMemoryMark[];
+>>>>>>> new
+<<<<<<< old
+extern "C" char *g_2f6388_1AE428;
+=======
+extern "C" char *g_2f6388;
+>>>>>>> new
+<<<<<<< old
+    g_2f6388_1AE428 = g_apbBackMemoryMark_1AE428[g_2f639c--];
+=======
+    g_2f6388 = g_apbBackMemoryMark[g_2f639c--];
+>>>>>>> new
+<<<<<<< old
+s32 CStackFrame_Construct(s32 frame) {
+=======
+s32 CStackFrame_Construct(__INTPTR_TYPE__ frame) {
+>>>>>>> new
+<<<<<<< old
+}
+}
+
+extern "C" {
+/* The C library's allocator is not used: this one gives nothing. */
+s32 malloc(unsigned int) {
+    return 0;
+}
+}
+
+extern "C" {
+void free(void) {
+=======
+>>>>>>> new

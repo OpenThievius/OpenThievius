@@ -1,0 +1,22 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of new_1715f0/GoalAnim_FHandleMessage.cpp (sly2-decomp, GPL-3.0-or-later).
+
+<<<<<<< old
+                    /* Slot35 called by hand, the vtable and the heading rows read before the velocity is turned */
+=======
+                    /* the heading rows read before the velocity is turned */
+>>>>>>> new
+<<<<<<< old
+                    SLOT35VTABLE *pvtable = ((SLOT35GUARDVIEW *)pguard)->pvtable;
+=======
+>>>>>>> new
+<<<<<<< old
+                    char *self = (char *)pguard + pvtable->delta;
+                    void (*fn)(char *, QW) = pvtable->fn;
+=======
+>>>>>>> new
+<<<<<<< old
+                    fn(self, world);
+=======
+                    pguard->Slot35(world);
+>>>>>>> new

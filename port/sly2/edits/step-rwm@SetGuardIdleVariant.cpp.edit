@@ -1,0 +1,22 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of step-rwm/SetGuardIdleVariant.cpp (sly2-decomp, GPL-3.0-or-later).
+
+<<<<<<< old
+extern "C" void SetGuardIdleVariant(STEPGUARD *pguard, int variant)
+=======
+extern "C" void SetGuardIdleVariant(STEPGUARD *pguard, sptr variant) /* host: a script's address */
+>>>>>>> new
+<<<<<<< old
+    pguard->field_0x2E8 = variant;
+    memset(pguard->scratch, 0, 0xC);
+=======
+    pguard->field_0x2E8 = variant;
+    memset(pguard->scratch, 0, sizeof(pguard->scratch));
+>>>>>>> new
+<<<<<<< old
+            memset(pguard->scratch, 0, 0xC);
+            cmd.type = kind;
+=======
+            memset(pguard->scratch, 0, sizeof(pguard->scratch));
+            cmd.type = kind;
+>>>>>>> new

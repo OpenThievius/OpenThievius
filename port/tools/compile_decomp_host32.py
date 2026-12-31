@@ -3397,6 +3397,8 @@ def main(argv=None):
     parser.add_argument("--out", required=True, type=Path, help="staged source and object output directory")
     parser.add_argument("--port", type=Path, default=Path(__file__).resolve().parents[1])
     parser.add_argument("--cxx", default="c++")
+    parser.add_argument("--stage-only", action="store_true",
+                        help="write the staged sources and stop: compile nothing (for measuring them)")
     parser.add_argument("--trace-functions", action="store_true",
                         help="add targeted startup state traces without instrumenting game calls")
     parser.add_argument("--trace-notifier", action="store_true",
@@ -7684,6 +7686,8 @@ void TransformRotationBetweenFrames(PlacedObject* from, PlacedObject* to, Mat3* 
                 adapted = adapted.replace(f"*({value_type}*)TakeArgSlot(va)",
                                           f"*({value_type}*)TakeArgSlot(va, sizeof({value_type}))")
         staged.write_text(adapted, encoding="utf-8")
+        if args.stage_only:
+            continue
         unit_flags = flags.copy()
         if rel.as_posix() == "main/script_machine.cpp":
             # Keep a native frame chain in the interpreter so core dumps can
@@ -7700,6 +7704,11 @@ void TransformRotationBetweenFrames(PlacedObject* from, PlacedObject* to, Mat3* 
             warnings += proc.stderr.count("warning:")
             if proc.stderr:
                 print(proc.stderr, file=sys.stderr, end="")
+
+    if args.stage_only:
+        print(f"Staged {len(sources)} Sly host C++ units without compiling them")
+        print(f"staged sources: {staged_root}")
+        return 0
 
     backfill_objects = objects_root / "port_native"
     if backfill_objects.exists():

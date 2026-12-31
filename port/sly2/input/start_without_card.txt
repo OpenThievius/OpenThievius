@@ -1,0 +1,7 @@
+# Gets a start without a memory card past the "no memory card" prompt: square confirms it. Several presses, because the prompt opens
+# after a time and these times are reads of the controller (one a frame).
+50 2 square
+65 2 square
+80 2 square
+100 2 square
+120 2 square

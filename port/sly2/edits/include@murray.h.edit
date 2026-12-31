@@ -1,0 +1,132 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of include/murray.h (sly2-decomp, GPL-3.0-or-later).
+
+<<<<<<< old
+    void *PvCarry() { return (char *)this + 0x1910; } /* Murray's carry part, CarryThrow_Init's second one (JT::PvCarry is the first, at 0x11B0): InitMurray, PostMurrayLoad, GetMurrayCpdefi, HandleMurrayMessage, UpdateMurrayActive and NMurrayIgnoreIntersection pass its address */
+    u8 runBlendA[0xB0]; /* reader: InitMurray (7) starts a run blend part here (InitRunBlend); SetMurrayCarryState passes it to ResetRunBlendFootsteps */
+=======
+    void *PvCarry() { return &pjtCarryThrowMurray; } /* Murray's carry part, CarryThrow_Init's second one (JT::PvCarry is the first, at 0x11B0): InitMurray, PostMurrayLoad, GetMurrayCpdefi, HandleMurrayMessage, UpdateMurrayActive and NMurrayIgnoreIntersection pass its address */
+    union { /* a RUNBLEND (runblend.h): a host's is 0xC0 bytes, and the level's options set its two runs' animations */
+        u8 runBlendA[0xC0];
+        struct {
+            u8 host_pad_runBlendASlow[36];
+            /* 0x1334 */ void *host_runBlendASlow __attribute__((packed));
+        } __attribute__((packed));
+        struct {
+            u8 host_pad_runBlendAFast[100];
+            /* 0x1374 */ void *host_runBlendAFast __attribute__((packed));
+        } __attribute__((packed));
+    };
+>>>>>>> new
+<<<<<<< old
+    /* 0x13F4 */ s32 field_0x13F4; /* SetMurrayLiftState sets it, DetachMurrayObject clears it */
+    /* 0x13F8 */ s32 field_0x13F8; /* as 0x13F4 */
+    /* 0x13FC */ s32 field_0x13FC; /* as 0x13F4 */
+    /* 0x1400 */ s32 field_0x1400; /* as 0x13F4 */
+=======
+    /* 0x13F4 */ __INTPTR_TYPE__ field_0x13F4; /* SetMurrayLiftState sets it, DetachMurrayObject clears it */
+    /* 0x13F8 */ __INTPTR_TYPE__ field_0x13F8; /* as 0x13F4 */
+    /* 0x13FC */ __INTPTR_TYPE__ field_0x13FC; /* as 0x13F4 */
+    /* 0x1400 */ __INTPTR_TYPE__ field_0x1400; /* as 0x13F4 */
+>>>>>>> new
+<<<<<<< old
+    u8 runBlendCarry[0xB0]; /* a RUNBLEND (runblend.h); reader: InitMurray (7); UpdateMurrayCarry passes it to SetRunBlendU and UpdateRunBlendFootsteps */
+=======
+    union { /* a RUNBLEND (runblend.h): a host's is 0xC0 bytes, and the level's options set its two runs' animations */
+        u8 runBlendCarry[0xC0];
+        struct {
+            u8 host_pad_runBlendCarrySlow[36];
+            /* 0x1474 */ void *host_runBlendCarrySlow __attribute__((packed));
+        } __attribute__((packed));
+        struct {
+            u8 host_pad_runBlendCarryFast[100];
+            /* 0x14B4 */ void *host_runBlendCarryFast __attribute__((packed));
+        } __attribute__((packed));
+    };
+>>>>>>> new
+<<<<<<< old
+    u8 runBlendC[0xB0]; /* reader: InitMurray (7) starts a run blend part here */
+=======
+    union { /* a RUNBLEND (runblend.h): a host's is 0xC0 bytes, and the level's options set its two runs' animations */
+        u8 runBlendC[0xC0];
+        struct {
+            u8 host_pad_runBlendCSlow[36];
+            /* 0x1554 */ void *host_runBlendCSlow __attribute__((packed));
+        } __attribute__((packed));
+        struct {
+            u8 host_pad_runBlendCFast[100];
+            /* 0x1594 */ void *host_runBlendCFast __attribute__((packed));
+        } __attribute__((packed));
+    };
+>>>>>>> new
+<<<<<<< old
+    /* 0x1604 */ s32 field_0x1604; /* SetMurrayLiftState, DetachMurrayObject */
+=======
+    /* 0x1604 */ __INTPTR_TYPE__ field_0x1604; /* SetMurrayLiftState, DetachMurrayObject */
+>>>>>>> new
+<<<<<<< old
+    /* 0x160C */ s32 field_0x160C; /* SetMurrayLiftState, DetachMurrayObject */
+=======
+    /* 0x160C */ __INTPTR_TYPE__ field_0x160C; /* SetMurrayLiftState, DetachMurrayObject */
+>>>>>>> new
+<<<<<<< old
+    /* 0x1618 */ s32 field_0x1618; /* SetMurrayLiftState, DetachMurrayObject */
+    /* 0x161C */ s32 field_0x161C; /* as 0x1618 */
+    /* 0x1620 */ s32 field_0x1620; /* as 0x1618 */
+    /* 0x1624 */ s32 field_0x1624; /* as 0x1618 */
+=======
+    /* 0x1618 */ __INTPTR_TYPE__ field_0x1618; /* SetMurrayLiftState, DetachMurrayObject */
+    /* 0x161C */ __INTPTR_TYPE__ field_0x161C; /* as 0x1618 */
+    /* 0x1620 */ __INTPTR_TYPE__ field_0x1620; /* as 0x1618 */
+    /* 0x1624 */ __INTPTR_TYPE__ field_0x1624; /* as 0x1618 */
+>>>>>>> new
+<<<<<<< old
+    u8 runBlendD[0xB0]; /* reader: InitMurray (7) starts a run blend part here; SetMurrayFocusState, state 1 */
+=======
+    union { /* a RUNBLEND (runblend.h): a host's is 0xC0 bytes, and the level's options set its two runs' animations */
+        u8 runBlendD[0xC0];
+        struct {
+            u8 host_pad_runBlendDSlow[36];
+            /* 0x1644 */ void *host_runBlendDSlow __attribute__((packed));
+        } __attribute__((packed));
+        struct {
+            u8 host_pad_runBlendDFast[100];
+            /* 0x1684 */ void *host_runBlendDFast __attribute__((packed));
+        } __attribute__((packed));
+    };
+>>>>>>> new
+<<<<<<< old
+            u8 unknown_0x1850[0xB0];
+=======
+            u8 unknown_0x1850[0xB0 + 0x40]; /* a host's JUMPER is larger: the pointer follows it */
+>>>>>>> new
+<<<<<<< old
+        u8 part1850[0xB8]; /* reader: InitMurray (7) passes its address to InitJumpAnim */
+=======
+        u8 part1850[0xB8 + 0x48]; /* reader: InitMurray (7) passes its address to InitJumpAnim */
+        struct {
+            u8 host_pad_pasegChargeJump[8]; /* JUMPANIM (guard.h): its object, which the property list sets (key 0x1BA) */
+            /* 0x1854 */ struct ASEG *pasegChargeJump;
+        };
+>>>>>>> new
+<<<<<<< old
+    /* 0x1ACC */ s32 field_0x1ACC; /* PostMurrayLoad (15) */
+=======
+    /* 0x1ACC */ __INTPTR_TYPE__ field_0x1ACC; /* PostMurrayLoad (15) */
+>>>>>>> new
+<<<<<<< old
+    u8 unknown_0x1514[0x8];
+=======
+    /* 0x1514 */ struct ASEG *host_apaseg0x1514[2]; /* host: g_asopropertyMurray's, a pointer each */
+>>>>>>> new
+<<<<<<< old
+            /* 0x1900 */ struct JUMPER *jumper; /* UpdateMurrayCharge hands it to FJumperDone and UpdateJumper; SetMurrayChargeState starts it */
+=======
+            /* 0x1900 */ struct JUMPER *jumper; /* UpdateMurrayCharge hands it to FJumperDone and UpdateJumper; SetMurrayChargeState starts it */
+            /* 0x1904 */ struct ASEG *pasegChargeState3; /* SetMurrayChargeState applies it in state 3 (property list) */
+>>>>>>> new
+<<<<<<< old
+    /* 0x1910 */ struct JT *pjtCarryThrowMurray; /* CARRYTHROW::pjtOwner: CarryThrow_Init stores its argument */
+=======
+    /* 0x1910 */ struct JT *pjtCarryThrowMurray __attribute__((aligned(16))); /* host: PvCarry() hands the part out as a CARRYTHROW, which is aligned so; CARRYTHROW::pjtOwner: CarryThrow_Init stores its argument */
+>>>>>>> new

@@ -1,0 +1,36 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of new_1c3df8/SetDprizeCoinDprizes.cpp (sly2-decomp, GPL-3.0-or-later).
+
+<<<<<<< old
+extern "C" {
+float GRandInRange(float, float);
+=======
+extern "C" {
+void *const *sly2_host_retail_table(void *object);
+float GRandInRange(float, float);
+>>>>>>> new
+<<<<<<< old
+            const RIPVTENTRY *pentry = &prip->pvtrip->slot1;
+=======
+>>>>>>> new
+<<<<<<< old
+            void *ptarget = (char *)prip + pentry->delta;
+=======
+>>>>>>> new
+<<<<<<< old
+            pentry->fn(ptarget, pos, 1.0f, 0);
+=======
+            ((void (*)(void *, QW, float, int))sly2_host_retail_table(prip)[2 * 1 + 1])(prip, pos, 1.0f, 0);
+>>>>>>> new
+<<<<<<< old
+            prip->pdprize = pcoin;
+=======
+            prip->palo = (struct ALO *)pcoin;
+>>>>>>> new
+<<<<<<< old
+            prip->rowObject[0] = pmat->row[0];
+            prip->rowObject[1] = pmat->row[1];
+            prip->rowObject[2] = pmat->row[2];
+=======
+            __builtin_memcpy(&prip->rotation, pmat, sizeof prip->rotation);
+>>>>>>> new

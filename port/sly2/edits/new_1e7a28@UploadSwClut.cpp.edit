@@ -1,0 +1,19 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of new_1e7a28/UploadSwClut.cpp (sly2-decomp, GPL-3.0-or-later).
+
+<<<<<<< old
+s64 AllocZpr(int, int);
+=======
+s64 AllocZpr(sptr, int);
+>>>>>>> new
+<<<<<<< old
+void UploadSwClut(SW *self, int arg1)
+=======
+void UploadSwClut(SW *self, sptr arg1)
+>>>>>>> new
+<<<<<<< old
+            alpha[color] = ((float *)((VECTOR *)&g_sw.ahsvClut))[color - 3] * 0.003921569f;
+=======
+            const float strengths[3] = {g_sw.field_0x3E64, g_sw.field_0x3E68, g_sw.field_0x3E6C}; /* host: padding follows them */
+            alpha[color] = strengths[color] * 0.003921569f;
+>>>>>>> new

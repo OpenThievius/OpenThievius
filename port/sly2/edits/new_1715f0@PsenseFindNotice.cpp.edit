@@ -1,0 +1,56 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of new_1715f0/PsenseFindNotice.cpp (sly2-decomp, GPL-3.0-or-later).
+
+<<<<<<< old
+void bevy_camera_follow_push_out(void *, QW, QW, void *, void *, int *, int *);
+=======
+void bevy_camera_follow_push_out(void *, QW, QW, void *, void *, int *, void *);
+>>>>>>> new
+<<<<<<< old
+        if ((unsigned)ptarget < (unsigned)pguard)
+=======
+        if ((uptr)ptarget < (uptr)pguard)
+>>>>>>> new
+<<<<<<< old
+        if (pnotice->fEnabled == 0)
+=======
+        if (pnotice->field_0xA8 == 0)
+>>>>>>> new
+<<<<<<< old
+        if (!FCheckLm(&pnotice->lmDistance, sDistance))
+=======
+        if (!FCheckLm((LM *)&pnotice->field_0x50, sDistance))
+>>>>>>> new
+<<<<<<< old
+        if (!FCheckLm(&pnotice->lmVertical, sVertical))
+=======
+        if (!FCheckLm((LM *)&pnotice->field_0x58, sVertical))
+>>>>>>> new
+<<<<<<< old
+        if (pnotice->radMax < scale * angle)
+=======
+        if (pnotice->radLimit < scale * angle)
+>>>>>>> new
+<<<<<<< old
+            int count, list;
+=======
+            int count;
+            SO **list;
+>>>>>>> new
+<<<<<<< old
+            void *phit = PsoHitTestLineObjects__FiP6VECTORT1iPP2SOP3LSG(0, posFrom.q, posTo.q, count, (SO **)list, &lsg);
+=======
+            void *phit = PsoHitTestLineObjects__FiP6VECTORT1iPP2SOP3LSG(0, posFrom.q, posTo.q, count, list, &lsg);
+>>>>>>> new
+<<<<<<< old
+                int fBlocked = LaneX(SqrtX(SquaredLength(VectorSub(posFrom.q, lsg.apos[0])))) < pnotice->sHitMin;
+=======
+                int fBlocked = LaneX(SqrtX(SquaredLength(VectorSub(posFrom.q, lsg.apos[0])))) < pnotice->field_0x6C;
+>>>>>>> new
+<<<<<<< old
+            parg = pnotice->field_0x18;
+            pguard->HandleSpliceEvent(0x18, 0, 1, (int)&parg, (int)&ref);
+=======
+            parg = &pnotice->oid;
+            pguard->HandleSpliceEvent(0x18, 0, 1, (sptr)&parg, (sptr)&ref);
+>>>>>>> new

@@ -1,0 +1,37 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of include/sw.h (sly2-decomp, GPL-3.0-or-later).
+
+<<<<<<< old
+struct TGTDEF {
+    /* 0x00 */ u8 unknown_0x0[0x8];
+=======
+struct TGTDEF { /* host: the same record as MEMBER (pzo_hide.h), so its first word is a pointer here too */
+    /* 0x00 */ __INTPTR_TYPE__ field_0x0;
+    u8 unknown_0x4[0x4];
+>>>>>>> new
+<<<<<<< old
+extern "C" void *memset(void *, int, unsigned int); /* as sly2.h declares it: UploadSwClut has a VECTOR of its own and cannot take that header */
+=======
+
+#if __cplusplus >= 202002L
+#include <string.h>
+#else
+extern "C" void *memset(void *, int, unsigned int);
+#endif
+
+>>>>>>> new
+<<<<<<< old
+    /* 0x00 */ s32 oid;
+=======
+    /* 0x00 */ sptr oid; /* host: InsertTargetCandidate stores the object itself */
+>>>>>>> new
+<<<<<<< old
+    /* 0x402C */ s32 field_0x402C; /* ExplodeGadgetBurst passes it to PhitfxSpawn (a hit effect id/def) */
+=======
+    /* 0x402C */ struct HITFXDEF *field_0x402C; /* ExplodeGadgetBurst passes it to PhitfxSpawn (a hit effect id/def) */
+>>>>>>> new
+<<<<<<< old
+    /* 0x18 */ s32 group; /* InsertTargetCandidate replaces an existing candidate from the same nonzero group */
+=======
+    /* 0x18 */ __INTPTR_TYPE__ group; /* host: an option stores an object here (MEMBER, pzo_hide.h). InsertTargetCandidate replaces an existing candidate from the same nonzero group */
+>>>>>>> new
