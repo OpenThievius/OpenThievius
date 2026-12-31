@@ -211,6 +211,65 @@ void Vif1::unpack_plainly(const uint8_t *bytes, uint32_t command, uint32_t count
     else Widen<int8_t>(components, bytes, vu_.data, count, address, write_length, skip);
 }
 
+namespace {
+
+using Quadword = uint32_t __attribute__((vector_size(16)));
+
+// What the mask register makes of each field, for the first three vectors of a cycle and for all after them.
+struct FieldChoices {
+    Quadword data[4], kept[4], constant[4];
+
+    FieldChoices(uint32_t mask, const uint32_t (&row)[4], const uint32_t (&column)[4]) {
+        for (uint32_t line = 0; line < 4; ++line) {
+            for (uint32_t field = 0; field < 4; ++field) {
+                const uint32_t choice = mask >> (line * 8 + field * 2) & 3;
+                data[line][field] = choice == 0 ? ~0u : 0;
+                kept[line][field] = choice == 3 ? ~0u : 0;
+                constant[line][field] = choice == 1 ? row[field] : choice == 2 ? column[line] : 0;
+            }
+        }
+    }
+};
+
+template <typename Number, uint32_t components>
+void WidenMasked(const uint8_t *bytes, uint32_t (*data)[4], uint32_t count, uint32_t address, uint32_t write_length, uint32_t skip, const FieldChoices &choices) {
+    uint32_t cycle = 0;
+    for (uint32_t index = 0; index < count; ++index, bytes += components * sizeof(Number)) {
+        constexpr uint32_t kRead = components == 3 ? 4 : components;  // the fourth of three is what follows them
+        Number input[kRead];
+        std::memcpy(input, bytes, sizeof input);
+        Quadword value;
+        for (uint32_t field = 0; field < 4; ++field) value[field] = static_cast<uint32_t>(static_cast<int32_t>(input[field % kRead]));
+        uint32_t *target = data[address & kDataMask];
+        Quadword old;
+        std::memcpy(&old, target, sizeof old);
+        const uint32_t line = std::min(cycle, 3u);
+        value = (value & choices.data[line]) | (old & choices.kept[line]) | choices.constant[line];
+        std::memcpy(target, &value, sizeof value);
+        ++address;
+        if (++cycle == write_length) {
+            cycle = 0;
+            address += skip;
+        }
+    }
+}
+
+template <typename Number>
+void WidenMasked(uint32_t components, const uint8_t *bytes, size_t size, uint32_t (*data)[4], uint32_t count, uint32_t address, uint32_t write_length, uint32_t skip,
+                 const FieldChoices &choices) {
+    if (components == 1) return WidenMasked<Number, 1>(bytes, data, count, address, write_length, skip, choices);
+    if (components == 2) return WidenMasked<Number, 2>(bytes, data, count, address, write_length, skip, choices);
+    if (components == 4) return WidenMasked<Number, 4>(bytes, data, count, address, write_length, skip, choices);
+    // Nothing may follow the last three, which then have a zero after them: from a copy.
+    const size_t whole = count * 3 * sizeof(Number);
+    if (size >= whole + sizeof(Number)) return WidenMasked<Number, 3>(bytes, data, count, address, write_length, skip, choices);
+    uint8_t copy[(256 * 3 + 1) * sizeof(Number)] = {};
+    std::memcpy(copy, bytes, std::min(whole, size));
+    WidenMasked<Number, 3>(copy, data, count, address, write_length, skip, choices);
+}
+
+}  // namespace
+
 void Vif1::unpack(const uint32_t *data, size_t words) {
     const uint32_t command = CommandOf(code_), components = ComponentsOf(command), bits = BitsOf(command), count = CountOf(code_);
     const bool packed_color = (command & 15) == 15, zero_extend = (code_ & 0x4000) != 0, masked = (command & 0x10) != 0;
@@ -221,6 +280,16 @@ void Vif1::unpack(const uint32_t *data, size_t words) {
     // three components are left out: the fourth is then what follows them
     if (!masked && mode_ == 0 && !packed_color && components != 3 && bits >= 8 && cycle_length_ >= write_length) {
         unpack_plainly(bytes, command, count, address, write_length);
+        return;
+    }
+    if (mode_ == 0 && !packed_color && bits >= 8 && cycle_length_ >= write_length) {
+        const FieldChoices choices(masked ? mask_ : 0, row_, column_);
+        const uint32_t skip = cycle_length_ - write_length;
+        if (bits == 32) WidenMasked<uint32_t>(components, bytes, size, vu_.data, count, address, write_length, skip, choices);
+        else if (bits == 16 && zero_extend) WidenMasked<uint16_t>(components, bytes, size, vu_.data, count, address, write_length, skip, choices);
+        else if (bits == 16) WidenMasked<int16_t>(components, bytes, size, vu_.data, count, address, write_length, skip, choices);
+        else if (zero_extend) WidenMasked<uint8_t>(components, bytes, size, vu_.data, count, address, write_length, skip, choices);
+        else WidenMasked<int8_t>(components, bytes, size, vu_.data, count, address, write_length, skip, choices);
         return;
     }
     size_t position = 0;
