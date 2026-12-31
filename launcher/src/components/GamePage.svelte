@@ -113,7 +113,7 @@
             ? 'Comes with the launcher'
             : program
               ? fileName(program)
-              : 'Compiled from your disc'
+              : 'Compiled on this computer'
       }
     ]
   );

@@ -4,7 +4,7 @@
 The unattended loop (`port/tools/sly2_agent.py`) reads this file at the start of every step and rewrites it at the end. Keep it
 short: what is true now, not a diary. History is in `git log`. What has been seen to work, level by level: `SLY2_COVERAGE.md`.
 
-## Now (2026-12-31, sly2-decomp pin d4b7eecb, the final one: the team has stopped)
+## Now (2026-12-31, sly2-decomp pin 9d97bda0: the final code, and the source of the five VU1 programs)
 
 Every gap is the port's to close. Host edits of a unit are files in `port/sly2/edits/` (format: `port/tools/sly2_edit_blocks.py`); an edit
 file replaces the unit's `TYPED_EDITS` entry in `stage_sly2.py`, and deleting it brings that entry back.
@@ -145,14 +145,14 @@ nonsense, find the other struct of the same object and compare host offsets. SPA
 **Prints for debugging:** `__builtin_printf` and `dprintf` in game code trap as functions without host code. Declare a print function in
 `host/script_text.h`, define it in `script_text.cpp`, and take both out again.
 
-**Speed:** the build translates the disc's five VU1 programs to C++ (`port/tools/vu1_programs.py`, `vu1_translate.cpp`), given `--disc` or `SLY2_DISC`;
+**Speed:** the build translates five VU1 programs from sly2-decomp's source to C++ (`port/tools/vu1_programs.py`, `vu1_translate.cpp`);
 the interpreter (`host/vu1.cpp`) runs the rest, and all with `SLY2_INTERPRET_VU1`. The software GS (`--scale 0`) draws in bands on up to eight
 threads (`common/parallel.cpp`), also sprites that read their own target when they do not read what they drew. `SLY2_TRACE_FRAMES=1` prints the
 frames of each second, the longest gap between two, and the processor time each thread took for a frame: compare that, not the frames, since other work on the
 machine changes those. Paris roofs (`first_paris_level.txt`, 2026-12-31, on a fast Mac): 60 in every second (56 before, 43 while the machine was busy), with game 1.0 ms,
 VU1 5.9, GS 4.4, window 5.6; the threads run beside one another, so the longest counts. Not measured on a Steam Deck. The translator leaves out the MAC flags that
 nothing can read (1120 of 1299), and what is left of an operation is the host's own with denormals flushed. After a change to VU1 run with `SLY2_CHECK_VU1=1`: each program is run by the
-interpreter too and compared. A build without `SLY2_DISC` interprets VU1 and is several times slower: look there first. The game's clock follows real time, between a frame of 1/60 s (less with `--fps` above 60) and one of 1/30 s.
+interpreter too and compared. The game's clock follows real time, between a frame of 1/60 s (less with `--fps` above 60) and one of 1/30 s.
 
 **Graphics card:** `host/gpu_gs` draws what the software GS's front end (packets, registers, memory, palettes) hands it. Each frame buffer is a texture;
 each 8 KiB page of the memory has an owner, which says whether a texture is read from the memory or from a buffer. Bits masked one by one, sums that

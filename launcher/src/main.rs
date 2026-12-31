@@ -324,7 +324,7 @@ async fn identify_disc(
     .map_err(|error| format!("Could not read the disc image: {error}"))?
 }
 
-/// Compiles the game from the disc it was set up with. Its end is told by `build-finished`.
+/// Compiles the game from its source. Its end is told by `build-finished`.
 #[tauri::command]
 fn build_game(
     app: AppHandle,
@@ -339,13 +339,6 @@ fn build_game(
         "The port's tools are not here to compile the game. Set OPENTHIEVIUS_ROOT to your OpenThievius folder, or use a game program that is already built (the menu beside the main button).".to_owned()
     })?;
     let core = state.core.lock().map_err(lock_error)?;
-    let image = core
-        .config
-        .installed
-        .get(&version_key(&game_id, &version_id))
-        .map(|installed| installed.image.clone())
-        .filter(|image| image.is_file())
-        .ok_or_else(|| "Choose the game's disc image first.".to_owned())?;
     let folder = builder::build_folder(&core.data_root, &game_id);
     drop(core);
 
@@ -353,7 +346,7 @@ fn build_game(
     if build.is_some() {
         return Err("A game is being compiled already.".to_owned());
     }
-    let mut child = builder::start(&project, &image, &folder)
+    let mut child = builder::start(&project, &folder)
         .map_err(|error| format!("Could not start the build (it needs Python 3): {error}"))?;
     *build = Some(Build {
         process: child.id(),
@@ -711,8 +704,8 @@ fn launch_game(
         .get(&key)
         .cloned()
         .ok_or_else(|| "Set up this version before playing.".to_owned())?;
-    let port = program_of(&core, &game_id)
-        .ok_or_else(|| "Compile the game from your disc before playing.".to_owned())?;
+    let port =
+        program_of(&core, &game_id).ok_or_else(|| "Compile the game before playing.".to_owned())?;
     let image = PathBuf::from(image);
     if !image.is_file() {
         return Err("The selected disc image is unavailable. Scan the folder again.".to_owned());

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Build the native Sly 2 program (port/tools/build_sly2.py) and run it to its first stop.
 
-    OPENTHIEVIUS_SOURCE_SLY2=<sly2-decomp> [SLY2_DISC=<disc image>] python3 tests/run_sly2_whole_game.py <absolute build directory> [--show] [--explore NAME[,NAME]]
+    OPENTHIEVIUS_SOURCE_SLY2=<sly2-decomp> python3 tests/run_sly2_whole_game.py <absolute build directory> [--show] [--explore NAME[,NAME]]
 
 A measure of how far the game's own start-up gets, not a playable build: the program stops at the first function the decompilation
 does not define yet or at the first crash. The build takes a few minutes; the run is limited to 30 seconds.

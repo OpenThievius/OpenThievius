@@ -1,14 +1,14 @@
 # Sly 2 on Linux x86-64
 
-The Steam Deck's build. Two images hold the tools; neither holds game data, and what they build from your disc stays on your computer.
+The Steam Deck's build. Two images hold the tools; neither holds game data, and the build reads no disc.
 
 ```sh
 docker build --platform linux/amd64 -t openthievius-linux port/packaging/linux
-docker run --rm --platform linux/amd64 -v "$PWD:/project:ro" -v "$PWD/build/linux:/out" -v /path/to/discs:/discs:ro -w /project \
-    openthievius-linux python3 port/tools/prepare_sly2.py --disc "/discs/DISC.iso" --out /out
+docker run --rm --platform linux/amd64 -v "$PWD:/project:ro" -v "$PWD/build/linux:/out" -w /project \
+    openthievius-linux python3 port/tools/prepare_sly2.py --out /out
 ```
 
-The program is `build/linux/sly2`. It holds code translated from your disc: do not share it. It needs a C library of 2.38 or later and
+The program is `build/linux/sly2`. It needs a C library of 2.38 or later and
 OpenGL; SDL is linked in. On a Linux computer with Clang 20 and SDL 3 the same command runs without an image.
 
 `launcher/packaging/linux` is the image for the launcher: `launcher/packaging/build-appimage.sh` runs in it. Without an argument its AppImage holds no game code.

@@ -71,10 +71,8 @@ AppImage; Windows and macOS packaging remain future work.
 
 `packaging/build-appimage.sh PROGRAM` puts a Sly 2 program for Linux into the
 AppImage, as OpenRAC's launcher carries its games: the player chooses a disc and
-plays, without a compiler. Never share one whose program was built with a disc
-(`build_sly2.py --disc`, `prepare_sly2.py`): the five VU1 programs in it are
-translated from that disc. A program built without a disc interprets them and is
-slower, until their source is in sly2-decomp, as Sly 1's is in sly1-decomp.
+plays, without a compiler. The program is built from sly2-decomp's source alone,
+the VU1 programs included, and holds nothing read from a disc.
 
 ## From a disc to a game
 
@@ -90,8 +88,15 @@ in `games/sly2/game.json`, compiles it and leaves the program in
 ones reuse the cache beside it. It needs Python 3, git, Clang (20 or later,
 or Apple's), pkg-config and SDL 3. The launcher finds the tool in the OpenThievius folder it was built in, or
 in the one `OPENTHIEVIUS_ROOT` names. Without either, choose a program that is
-already built from the same menu. The program holds code translated from the disc:
-never share it.
+already built from the same menu.
+
+## Logs
+
+What a game prints goes to a file for each run in `sly2/logs/` in the data folder,
+named after its start in UTC; a run that ended badly has `_crash` in its name and
+says where the game stopped. **Open the logs** in the three-dots menu shows them.
+The last 20 are kept. The player's home folder is written as `~`, so that a log can
+be attached to a report.
 
 ## Mods
 

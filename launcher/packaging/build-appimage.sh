@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # build-appimage.sh [PROGRAM]: builds the launcher's AppImage. With PROGRAM, the Sly 2 program for Linux x86-64, the player needs no compiler.
-# Never share an AppImage whose program was built with a disc (build_sly2.py --disc, prepare_sly2.py): it holds code translated from that disc.
+# The program (prepare_sly2.py) holds nothing read from a disc: the player's own is read while the game runs.
 set -euo pipefail
 
 program="${1:+$(realpath "$1")}"
