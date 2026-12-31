@@ -23,7 +23,42 @@ OpenThievius brings *Sly Cooper and the Thievius Raccoonus* (Sucker Punch Produc
   <img src="docs/assets/launcher.png" alt="The OpenThievius launcher with Sly 2 ready to play" width="800">
 </p>
 
-The [launcher](docs/launcher/README.md) takes your disc image, compiles the game from it, manages texture packs and starts it. *Sly 2* is the game it plays so far, still in development; *Sly 1* and *Sly 3* are not playable from it yet. There is no download yet: build it from this repository.
+The [launcher](docs/launcher/README.md) takes your disc image, compiles the game from it, manages texture packs and starts it. *Sly 2* is the game it plays so far, still in development; *Sly 1* and *Sly 3* are not playable from it yet. There is no download yet: [install it](#install) from this repository.
+
+## Install
+
+You need an image (`.iso`) of your own *Sly 2: Band of Thieves* disc, the NTSC-U version (`SCUS_973.16`). The game reads its models, sound and levels from it each time it runs, so keep the file.
+
+### macOS
+
+With [Homebrew](https://brew.sh) and Apple's command line tools (`xcode-select --install`):
+
+```sh
+brew install node rust pkg-config sdl3
+git clone https://github.com/OpenThievius/OpenThievius.git
+cd OpenThievius/launcher
+npm install
+npm run tauri -- dev
+```
+
+The launcher opens. Press **Set up from your disc** and choose your image: it compiles the game, which takes some minutes the first time, and then **Play** starts it.
+
+### Linux and Steam Deck
+
+The launcher is one file, `OpenThievius.AppImage`. [Build it](docs/launcher/README.md#development) on a Linux computer or in a container, with the game inside: a Steam Deck has no compiler. That file is for you alone, because the game in it holds code translated from your disc.
+
+1. On a Steam Deck, switch to **Desktop Mode** (Steam button → Power → Switch to Desktop). Copy the AppImage and your disc image to the Deck, to a place where they can stay.
+2. Allow the AppImage to run: right-click it → Properties → Permissions → **Is executable**, or in a terminal:
+
+   ```sh
+   chmod +x OpenThievius.AppImage
+   ```
+
+3. Open it, press **Set up from your disc** and choose your image. The main button then says **Play**.
+4. Close the launcher and add it to Steam: in Steam, **Games → Add a Non-Steam Game to My Library → Browse**, choose `OpenThievius.AppImage`, then **Add Selected Programs**.
+5. Go back to **Gaming Mode** and start OpenThievius from your library, under Non-Steam. Press **Play** with the touch screen or the right trackpad.
+
+Play in Gaming Mode: in Desktop Mode the Deck's buttons act as a keyboard and a mouse, so A arrives in the game as Start. To leave the game, hold **Start and Select** (the Deck's menu and view buttons) for two seconds.
 
 ## Games
 
