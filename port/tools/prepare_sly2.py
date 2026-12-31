@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Make the playable Sly 2 program from a disc image, in one command: what the launcher runs behind its main button.
+"""Make the playable Sly 2 program from its source, in one command: what the launcher runs behind its main button.
 
-    python3 port/tools/prepare_sly2.py --disc IMAGE --out DIRECTORY
+    python3 port/tools/prepare_sly2.py --out DIRECTORY
 
 Gets the source of sly2-decomp at the revision the port is made for (games/sly2/game.json, project.port_revision) into DIRECTORY/source,
 builds it and leaves DIRECTORY/sly2. An earlier program stays in place until the new one is ready. OPENTHIEVIUS_SOURCE_SLY2 names another
-checkout to build instead. The program holds code translated from the disc: it is for its owner only.
+checkout to build instead. Nothing of a disc goes into the program: it reads the player's own while it runs.
 
 Lines that start with `::` are for the launcher: `::step TEXT`, `::percent NUMBER` and at the end `::program PATH`.
 """
@@ -89,7 +89,7 @@ def install(program, destination):
     os.replace(waiting, destination)
 
 
-def prepare(disc, out):
+def prepare(out):
     out.mkdir(parents=True, exist_ok=True)
     if SOURCE_ENVIRONMENT not in os.environ:
         details = project()
@@ -103,7 +103,7 @@ def prepare(disc, out):
     progress = threading.Thread(target=report_progress, args=(out / "build", finished), daemon=True)
     progress.start()
     try:
-        program = build_sly2.build(out / "build", disc=str(disc))
+        program = build_sly2.build(out / "build")
     finally:
         finished.set()
         progress.join()
@@ -115,19 +115,16 @@ def prepare(disc, out):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("--disc", required=True, type=Path, help="the retail NTSC-U disc image")
     parser.add_argument("--out", required=True, type=Path, help="absolute directory for the source, the cache and the program")
     arguments = parser.parse_args()
     if not arguments.out.is_absolute():
         sys.exit("the directory must be an absolute path: %s" % arguments.out)
-    if not arguments.disc.is_file():
-        sys.exit("no disc image at %s" % arguments.disc)
     missing = missing_tools()
     if missing:
         sys.exit("Building the game needs: %s. Install it and try again." % ", ".join(missing))
     if clang_is_too_old(subprocess.run(["clang", "--version"], capture_output=True, text=True).stdout):
         sys.exit("Building the game needs Clang %d or later. Install it and try again." % OLDEST_CLANG)
-    prepare(arguments.disc, arguments.out)
+    prepare(arguments.out)
 
 
 if __name__ == "__main__":

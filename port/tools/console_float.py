@@ -106,11 +106,12 @@ def with_whole_results(text):
 def compile_unit(command, **options):
     """subprocess.run of a compiler `command` with -c and -o OBJECT, with the console's divisions, conversions and results."""
     compiler, target = command[0], [word for word in command if word.startswith("--target=")]
+    processor = [word for word in command if word.startswith(("-m", "-Wa,")) and word != "-mllvm" or word == "-fno-integrated-as"]
     output = command[command.index("-o") + 1]
     first = [word for index, word in enumerate(command) if word != "-c" and word != "-o" and command[index - 1] != "-o"]
     done = subprocess.run([*first, "-S", "-emit-llvm", "-o", "-"], **options)
     if done.returncode:
         return done
-    second = subprocess.run([compiler, *target, "-c", "-O0", "-w", "-x", "ir", "-", "-o", output], 
+    second = subprocess.run([compiler, *target, *processor, "-c", "-O0", "-w", "-x", "ir", "-", "-o", output],
                             input=with_whole_results(with_console_conversions(with_console_divisions(done.stdout))), **options)
     return subprocess.CompletedProcess(command, second.returncode, second.stdout, done.stderr + second.stderr)

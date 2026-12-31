@@ -29,7 +29,7 @@ own AGENTS.md.
 | `python3 port/tools/console_capture.py build\|run NAME --input FILE --seconds N\|compare NAME --log FILE` | runs the original game on your own emulator, without a window, from an input script of the port: pictures, sound, trace, save state; and lays both games side by side (all of it stays in the ignored scratch folder) |
 | `python3 port/tools/compare_calls.py FIRST_LOG FIRST_NAMES SECOND_LOG SECOND_NAMES` | where the calls of two traced runs of the Sly 2 port part, on one computer or two (docs/port/SLY2_LINUX.md) |
 | `python3 port/tools/sound_levels.py RECORDING.wav LOG [--bank SECTOR]` | finds the speech and bank sounds that a sound log of the port or of a capture names in its recording: when, how loud and how high each is heard |
-| `python3 port/tools/prepare_sly2.py --disc IMAGE --out DIR` | from a disc image to the playable Sly 2 program in one command (source at the pinned revision, build, install): what the launcher runs |
+| `python3 port/tools/prepare_sly2.py --out DIR` | the playable Sly 2 program in one command (source at the pinned revision, build, install): what the launcher runs |
 | `python3 port/tools/level_sweep.py [ROW ...] \| --jobs [JOB ...]` | enters levels of Sly 2 in the port, or starts its jobs, several at once, and names stops and textures read from where they are not |
 | `python3 port/tools/link_report.py --source DIR --out DIR [--stubs FILE] [--aliases FILE]` | symbols a link of the staged Sly 2 code would still lack, by category; traps for the missing functions, aliases for the linkage mismatches |
 | `python3 port/tools/width_debt.py [--game sly1\|sly2] [--source DIR]` | 64-bit pointer debt of a decompilation: sites by kind and file (needs Clang) |

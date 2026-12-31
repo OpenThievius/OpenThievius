@@ -6,3 +6,13 @@ Host edits of game-stepguard/game_stepguard_1dedb0.cpp (sly2-decomp, GPL-3.0-or-
 =======
     struct { LO *ploBeam; LO *ploBeamCore; } los = {laser->host_ploBeam, laser->host_ploBeamCore}, *plos = &los; /* host: the class's own members */
 >>>>>>> new
+
+The animation writes four floats. On a console's stack the fourth fell into the padding behind three; here it went over the next variable.
+
+<<<<<<< old
+                float scale[3];
+                ASEGA *pasega = pfx->pasega;
+=======
+                float scale[4] __attribute__((aligned(16)));
+                ASEGA *pasega = pfx->pasega;
+>>>>>>> new
