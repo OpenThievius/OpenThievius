@@ -308,7 +308,7 @@ def own_names(build, objects):
     shown = sorted(name for name in defined - system_names() if re.fullmatch(r"\w+", name))
     script = build / "own_names.map"
     script.write_text("{ global: %s local: *; };\n" % " ".join(name + ";" for name in shown))
-    return ["-Wl,--version-script=%s" % script]
+    return ["-rdynamic", "-Wl,--version-script=%s" % script]
 
 
 def world_member_aliases(source, staged, build, names=()):

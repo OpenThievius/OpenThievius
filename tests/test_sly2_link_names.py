@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """How the host build of Sly 2 names data for the linker on macOS and on Linux (port/tools/sly2_host_build.py)."""
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -42,6 +44,23 @@ class LinkNames(unittest.TestCase):
 
     def test_a_linux_program_keeps_back_a_name_the_system_has(self):
         self.assertNotIn("exit", self.names_shown())
+
+    @unittest.skipUnless(sys.platform == "linux" and shutil.which("clang++"), "links a Linux program")
+    def test_a_mod_finds_the_game_s_function_and_the_system_s_exit(self):
+        source = self.build / "program.cpp"
+        source.write_text("""#include <cstdio>
+#include <dlfcn.h>
+extern "C" int UpdateSw() { return 7; }
+extern "C" __attribute__((noreturn)) void exit(int) { for (;;) {} }
+int main() {
+    auto game = reinterpret_cast<int (*)()>(dlsym(RTLD_DEFAULT, "UpdateSw"));
+    std::printf("%d %d", game ? game() : 0, dlsym(RTLD_DEFAULT, "exit") != reinterpret_cast<void *>(&exit));
+}
+""")
+        unit, program = self.build / "program.o", self.build / "program"
+        subprocess.run(["clang++", "-c", str(source), "-o", str(unit)], check=True, capture_output=True)
+        subprocess.run(["clang++", *host_build.own_names(self.build, [str(unit)]), str(unit), "-ldl", "-o", str(program)], check=True, capture_output=True)
+        self.assertEqual(subprocess.run([str(program)], capture_output=True, text=True).stdout, "7 1")
 
     def test_the_world_has_room_for_its_members(self):
         stubs = self.build / "stubs.c"
