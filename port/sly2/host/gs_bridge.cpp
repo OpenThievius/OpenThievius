@@ -3,6 +3,7 @@
 
 #include "gs_bridge.h"
 
+#include <algorithm>
 #include <atomic>
 
 #include "dma_address.h"
@@ -47,6 +48,7 @@ constexpr uint64_t kFinishRegister = 0x61;
 // interrupt and may reuse the chain's memory (BlendPrevFrame's packet is a local array), while the DMA still has to read the tag
 // after the FINISH data. On the console the DMA has fetched that tag long before the GS finishes the primitive.
 std::atomic<int> g_finish_pending{0};
+bool g_uses_parser = true;
 
 void RaiseFinish() { g_finish_pending++; }
 
@@ -85,7 +87,7 @@ void WalkGifForFinish(const void* data, uint32_t quadwords) {
             g_walk.packed_ad = false;
             if (format == 0) {
                 g_walk.data_quadwords = nloop * registers;
-                g_walk.packed_ad = true;
+                for (uint32_t slot = 0; slot < registers; ++slot) g_walk.packed_ad |= ((g_walk.descriptors >> (slot * 4)) & 0xF) == 0xE;
             } else if (format == 1) {
                 g_walk.data_quadwords = (nloop * registers + 1) / 2;
             } else {
@@ -93,12 +95,17 @@ void WalkGifForFinish(const void* data, uint32_t quadwords) {
             }
             continue;
         }
-        if (g_walk.packed_ad) {
-            const uint32_t slot = g_walk.loop_index % g_walk.descriptor_count;
-            const uint64_t descriptor = (g_walk.descriptors >> (slot * 4)) & 0xF;
-            if (descriptor == 0xE && (words[1] & 0xFF) == kFinishRegister) RaiseFinish();
-            ++g_walk.loop_index;
+        if (!g_walk.packed_ad) {  // nothing in it writes a register by its address: on to the next tag
+            const uint32_t passed = std::min(g_walk.data_quadwords, quadwords - quadword);
+            g_walk.data_quadwords -= passed;
+            quadword += passed - 1;
+            words += (passed - 1) * 2;
+            continue;
         }
+        const uint32_t slot = g_walk.loop_index % g_walk.descriptor_count;
+        const uint64_t descriptor = (g_walk.descriptors >> (slot * 4)) & 0xF;
+        if (descriptor == 0xE && (words[1] & 0xFF) == kFinishRegister) RaiseFinish();
+        ++g_walk.loop_index;
         --g_walk.data_quadwords;
     }
 }
@@ -106,6 +113,10 @@ void WalkGifForFinish(const void* data, uint32_t quadwords) {
 void Sink(void*, const void* data, uint32_t quadwords) {
     WalkGifForFinish(data, quadwords);
     g_quadwords += quadwords;
+    if (!g_uses_parser && g_renderer != nullptr) {
+        g_renderer(g_renderer_context, data, static_cast<size_t>(quadwords) * 16, "sly2");
+        return;
+    }
     openrac_guest_gif_stream_write_from(data, static_cast<size_t>(quadwords) * 16, "sly2");
 }
 }  // namespace
@@ -144,6 +155,8 @@ void sly2_host_gs_set_finish(void (*finish)(void* context), void (*hand_over)(vo
     g_hand_over = hand_over;
     g_finish_context = context;
 }
+
+void sly2_host_gs_use_parser(int uses) { g_uses_parser = uses != 0; }
 
 uint64_t sly2_host_gs_quadwords(void) { return g_quadwords.load(); }
 

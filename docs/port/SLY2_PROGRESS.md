@@ -143,8 +143,11 @@ nonsense, find the other struct of the same object and compare host offsets. SPA
 **Speed:** the build translates the disc's five VU1 programs to C++ (`port/tools/vu1_programs.py`, `vu1_translate.cpp`), given `--disc` or `SLY2_DISC`;
 the interpreter (`host/vu1.cpp`) runs the rest, and all with `SLY2_INTERPRET_VU1`. The software GS (`--scale 0`) draws in bands on up to eight
 threads (`common/parallel.cpp`), also sprites that read their own target when they do not read what they drew. `SLY2_TRACE_FRAMES=1` prints the
-frames of each second. Paris roofs (`first_paris_level.txt`, `scratch/tmp/fps.sh EXE SECONDS`): 59 on this Mac, 50 before packets were gathered for the GS
-thread; not measured on a Steam Deck. What costs most there is VU1 (about 12 ms of a frame). A build without `SLY2_DISC` interprets VU1 and gives 31: look there first. The game's clock follows real time, between a frame of 1/60 s (less with `--fps` above 60) and one of 1/30 s.
+frames of each second, the longest gap between two, and the processor time each thread took for a frame: compare that, not the frames, since other work on the
+machine changes those. Paris roofs (`first_paris_level.txt`, 2026-12-31, on a fast Mac): 60 in every second (56 before, 43 while the machine was busy), with game 1.0 ms,
+VU1 5.9, GS 4.4, window 5.6; the threads run beside one another, so the longest counts. Not measured on a Steam Deck. The translator leaves out the MAC flags that
+nothing can read (1120 of 1299), and what is left of an operation is the host's own with denormals flushed. After a change to VU1 run with `SLY2_CHECK_VU1=1`: each program is run by the
+interpreter too and compared. A build without `SLY2_DISC` interprets VU1 and is several times slower: look there first. The game's clock follows real time, between a frame of 1/60 s (less with `--fps` above 60) and one of 1/30 s.
 
 **Graphics card:** `host/gpu_gs` draws what the software GS's front end (packets, registers, memory, palettes) hands it. Each frame buffer is a texture;
 each 8 KiB page of the memory has an owner, which says whether a texture is read from the memory or from a buffer. Bits masked one by one, sums that

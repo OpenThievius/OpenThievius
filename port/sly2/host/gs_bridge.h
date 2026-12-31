@@ -26,6 +26,9 @@ void sly2_host_gs_set_renderer(Sly2GsRenderer renderer, void *context);
 /* a renderer that draws later: `finish` is called before a FINISH reaches the game, to return once what came before it is drawn;
    `hand_over` at the end of a transfer without one, to start drawing what came so far */
 void sly2_host_gs_set_finish(void (*finish)(void *context), void (*hand_over)(void *context), void *context);
+/* Whether the runtime's GIF parser (runtime/gs_stream.cpp) also takes the packets apart: it does until a renderer that reads them itself says 0. It
+   would do so on the thread VU1 runs on, for registers and vertices nobody asks for. Before the transfers start. */
+void sly2_host_gs_use_parser(int uses);
 uint64_t sly2_host_gs_quadwords(void);                            /* quadwords handed to the parser since connect */
 
 #ifdef __cplusplus
