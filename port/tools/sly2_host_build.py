@@ -62,7 +62,6 @@ def available():
     return bool(source_checkout() and shutil.which("clang++") and shutil.which("clang") and sdl3_flags())
 
 
-LINKER_TABLE = "_GLOBAL_OFFSET_TABLE_"  # the linker makes it; GNU's assembler names it in every unit
 COMPILE_HOST = ("clang++", "-std=c++20", "-w", *link_report.FLOATING_POINT, *link_report.UNALIGNED_MEMORY, *link_report.SANITIZE)
 TABLES = ("DMACHANNEL *g_apdmachanRegisters[",)  # the DMA channels' register blocks, as staging wrote it into the SDK's data file
 HOST_MODULES = (("mmio", HOST), ("dmas_virtual", HOST), ("kernel", HOST), ("dma_address", HOST), ("vif1", HOST), ("vu1", HOST), ("trap", HOST),
@@ -572,7 +571,7 @@ def build_program(program_source, build, executable, units=UNITS, tables=TABLES,
     merged = []
     if stubs:
         result["missing"] = [row for row in result["missing"]
-                             if not row["symbol"].startswith(("sly2_host_", "__asan_", "__ubsan_", LINKER_TABLE)) and row["symbol"] not in host_defined]
+                             if not row["symbol"].startswith(("sly2_host_", "__asan_", "__ubsan_")) and row["symbol"] not in host_defined]
         link_report.write_stubs(str(build / "stubs.c"), result, placeholders=True)
         stubbed = {row["symbol"] for row in result["missing"]}
         with open(build / "stubs.c", "a") as handle:  # the base of a data alias that no source needs by itself: weak, so a definition wins

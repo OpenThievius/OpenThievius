@@ -197,12 +197,15 @@ def mangled_base(symbol):
     return name if len(name) == length else None
 
 
+LINKER_TABLE = "_GLOBAL_OFFSET_TABLE_"  # the linker makes it; GNU's assembler names it in every unit
+
+
 def parse_nm(output):
     """(defined, undefined) symbol sets from `nm -g` output; weak undefined symbols are not required."""
     defined, undefined = set(), set()
     for line in output.splitlines():
         parts = line.split()
-        if len(parts) == 2 and parts[0] == "U":
+        if len(parts) == 2 and parts[0] == "U" and parts[1] != LINKER_TABLE:
             undefined.add(parts[1])
         elif len(parts) == 3 and parts[1] not in ("U", "w", "v"):
             defined.add(parts[2])

@@ -62,6 +62,8 @@ class SymbolNamesTest(unittest.TestCase):
         output = "                 U needed\n0000000000000000 T made\n0000000000000010 D table\n                 w optional\n"
         self.assertEqual(link_report.parse_nm(output), ({"made", "table"}, {"needed"}))
 
+    def test_the_table_the_linker_makes_is_not_missing(self):
+        self.assertEqual(link_report.parse_nm("                 U _GLOBAL_OFFSET_TABLE_\n"), (set(), set()))
 
     def test_a_retail_name_is_an_alias_of_its_one_definition_with_a_gcc2_argument_suffix(self):
         defined = {"RunNextBootQueueEntry__FP5BOOTQ", "Other__Fi"}
