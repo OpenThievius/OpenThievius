@@ -1635,6 +1635,16 @@ TYPED_EDITS["step-rwm/ApplyAnimrefMotion.cpp"] = TYPED_EDITS.get("step-rwm/Apply
     (r"struct AnimrefObjectInstance \{[^}]*\};", '#include "sma.h"\ntypedef SMA AnimrefObjectInstance;', 1),
     (r"struct AnimrefDirectionInstance \{[^}]*\};", '#include "sly2_host_diranim.h"', 1),
     (r"\(\(AnimrefDirectionInstance \*\)ref->pinst\)->vel", "((DIRANIM *)ref->pinst)->direction", 1)]
+# Pointers that retail's types carry as an int. An x86-64 host cuts them there; an arm64 one passes the whole register on, and none of it showed.
+POINTERS_KEPT_WHOLE = {
+    "include/goal.h": (r"virtual int FHandleMessage\(int arg1, int arg2\);", "virtual int FHandleMessage(int arg1, __INTPTR_TYPE__ arg2);"),
+    "include/keypad.h": (r"s32 stream; ", "__INTPTR_TYPE__ stream; "),
+    "joy-jt/HandleSlyMessage.cpp": (r"int leap = FindStepGoal", "__INTPTR_TYPE__ leap = FindStepGoal"),
+    "new_100008/fun_00104e80.cpp": (r"virtual void Slot78\(int pobject,", "virtual void Slot78(__INTPTR_TYPE__ pobject,"),
+    "unsorted/fun_001e0128.cpp": (r'extern "C" int func_001E0128', 'extern "C" __INTPTR_TYPE__ func_001E0128'),
+}
+for unit, (declared, whole) in POINTERS_KEPT_WHOLE.items():
+    TYPED_EDITS[unit] = [*TYPED_EDITS.get(unit, []), (declared, whole, 1)]
 # The animation a reference plays, and the events it sends: message 9 carries the animation, a time and the event's value, each a pointer's width on a host.
 ANIMATION_OF_REFERENCE = "step-rwm/PasegaFromAnimref.cpp"
 TYPED_EDITS[ANIMATION_OF_REFERENCE] = [
