@@ -44,7 +44,8 @@ own AGENTS.md.
 - **Approved project reuse.** OpenRAC's own work and the maintainer-approved `SlyC00per/sly1-nx`
   work may be used within their stated licenses, openly credited in `THIRD_PARTY_NOTICES.md`.
   The sly1-nx scope, revision and port-specific fit are recorded in
-  `docs/port/SLY1_NX_REFERENCE.md`. Do not include game data or proprietary material.
+  `docs/port/SLY1_NX_REFERENCE.md`. `Joseph-DiGiovanni/snd989` (MIT) is allowed by its author
+  for the port's sound only. Do not include game data or proprietary material.
 - **Nothing from the prototype**: no code, data, names, signatures, types or file lists, and no
   tool that extracts them. What you write after looking at it must be entirely your own.
 - **No proprietary material ever touches the repository**: disc images, executables, extracted

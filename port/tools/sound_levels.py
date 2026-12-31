@@ -108,8 +108,8 @@ class Bank:
     def samples(self, tone):
         """(rate, samples) of a tone."""
         note = struct.unpack_from("b", tone, 2)[0]
-        fine = tone[3] / 128 * (1 if note < 0 else -1)
-        rate = RATE * 2 ** ((60 - abs(note) + fine) / 12)
+        base = RATE if note < 0 else 44100  # a note from 0 up marks a sample of 44100 Hz
+        rate = base * 2 ** ((60 - abs(note) + tone[3] / 128) / 12)
         return rate, decode(self.read(self.samples_at + struct.unpack_from("<I", tone, 16)[0], 0x10000), LONGEST * rate)
 
 
@@ -192,7 +192,7 @@ def wanted_sounds(log, disc, bank=None):
             flags, pitch = words[10], words[8] & 0xFFFF
             volume = volume / 127 * (words[2] / 1024 if flags & 4 else 1) * groups.get(group, 1) * groups.get(16, 1)
             pan += words[3] if flags & 8 else 0
-            asked = (pitch - 0x10000 * (pitch > 0x7FFF)) / 127 if flags & 16 else 0
+            asked = (pitch - 0x10000 * (pitch > 0x7FFF)) / 128 if flags & 16 else 0
             for step, tone, spread in tones:
                 rate, samples = banks[-1].samples(tone)
                 lowest, highest = -tone[8] * spread, tone[9] * spread

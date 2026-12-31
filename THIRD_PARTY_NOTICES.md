@@ -51,3 +51,36 @@ is imported; retain its original SPDX notice.
 | File here | From | Changes |
 | --- | --- | --- |
 | `port/sly2/host/sound_mixer.cpp` | `port/audio/audio.cpp` at `3e882f249ab5e4684f98a7e5284eb64674210f03` | the volume envelope, the ADPCM decoder, a tone's rate, the pan, the levels of the mix and the steps of a bank's sound; rewritten for Sly 2's bank layout, streams and commands |
+
+## From snd989
+
+[`Joseph-DiGiovanni/snd989`](https://github.com/Joseph-DiGiovanni/snd989) is a
+clean-room replacement of the games' sound driver, used with its author's
+explicit permission. Reviewed: tag `v3.1.3a` (`196bec3`), the driver of
+*Sly 2*. No file of it is copied.
+
+| File here | From | Changes |
+| --- | --- | --- |
+| `port/sly2/host/sound_blocks.cpp`, `port/sly2/host/sound_blocks.h` | `docs/spec/` (30-sounds, 40-banks, 60-blocks, 20-voices) | written anew for the host mixer: the steps of bank sounds, tones, volumes, pans, pitches, oscillators, limits and the random numbers |
+
+It is under the MIT License:
+
+> Copyright (c) 2026 Joseph DiGiovanni
+>
+> Permission is hereby granted, free of charge, to any person obtaining a copy
+> of this software and associated documentation files (the "Software"), to deal
+> in the Software without restriction, including without limitation the rights
+> to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+> copies of the Software, and to permit persons to whom the Software is
+> furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in all
+> copies or substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+> IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+> FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+> AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+> LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+> OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+> SOFTWARE.
