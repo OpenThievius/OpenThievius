@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-//! Compiles a game's native port from the user's disc with the port's own tool (port/tools/prepare_sly2.py).
+//! Compiles a game's native port with the port's own tool (port/tools/prepare_sly2.py).
 use crate::bundle::system_command;
 use std::{
     env,
@@ -74,12 +74,10 @@ fn search_path() -> std::ffi::OsString {
     env::join_paths(folders).unwrap_or_default()
 }
 
-pub fn start(project: &Path, image: &Path, folder: &Path) -> io::Result<Child> {
+pub fn start(project: &Path, folder: &Path) -> io::Result<Child> {
     let mut command = system_command(if cfg!(windows) { "python" } else { "python3" });
     command
         .arg(project.join(PREPARE_TOOL))
-        .arg("--disc")
-        .arg(image)
         .arg("--out")
         .arg(folder)
         .current_dir(project)

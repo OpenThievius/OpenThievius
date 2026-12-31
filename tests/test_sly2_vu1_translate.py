@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Tests for the translated VU1 programs (port/tools/vu1_programs.py, vu1_translate.cpp), with a program written here: they do what the interpreter does."""
 
+import os
+import re
 import shutil
 import struct
 import subprocess
@@ -11,6 +13,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 HOST = ROOT / "port" / "sly2" / "host"
+SOURCE = Path(os.environ.get("OPENTHIEVIUS_SOURCE_SLY2", ROOT.parent / "sly2-decomp"))
 sys.path.insert(0, str(ROOT / "port" / "tools"))
 import vu1_programs  # noqa: E402
 
@@ -152,11 +155,13 @@ int main(int argument_count, char **arguments) {
 """
 
 
-class FindProgramsTest(unittest.TestCase):
-    def test_a_program_is_put_together_from_its_uploads(self):
-        whole = program()
-        image = b"\1" * 12 + struct.pack("<I", 0x4A000000) + whole[:2048] + bytes(4) + struct.pack("<I", 0x4A020100) + whole[2048:] + bytes(64)
-        self.assertEqual(vu1_programs.find_programs(image), [whole])
+@unittest.skipUnless((SOURCE / "src" / "vu").is_dir() and shutil.which("clang++"), "needs a sly2-decomp checkout with src/vu and clang++")
+class SourceProgramsTest(unittest.TestCase):
+    def test_every_program_of_the_source_is_translated(self):
+        with tempfile.TemporaryDirectory() as directory:
+            vu1_programs.write_translation(SOURCE, directory)
+            text = (Path(directory) / "vu1_translated.cpp").read_text()
+        self.assertEqual(len(set(re.findall(r"\bProgram\d+\b", text))), len(vu1_programs.STARTS))
 
 
 @unittest.skipUnless(shutil.which("clang++"), "needs clang++")

@@ -62,7 +62,7 @@ def available():
     return bool(source_checkout() and shutil.which("clang++") and shutil.which("clang") and sdl3_flags())
 
 
-COMPILE_HOST = ("clang++", "-std=c++20", "-w", *link_report.FLOATING_POINT, *link_report.SANITIZE)
+COMPILE_HOST = ("clang++", "-std=c++20", "-w", *link_report.FLOATING_POINT, *link_report.UNALIGNED_MEMORY, *link_report.SANITIZE)
 TABLES = ("DMACHANNEL *g_apdmachanRegisters[",)  # the DMA channels' register blocks, as staging wrote it into the SDK's data file
 HOST_MODULES = (("mmio", HOST), ("dmas_virtual", HOST), ("kernel", HOST), ("dma_address", HOST), ("vif1", HOST), ("vu1", HOST), ("trap", HOST),
                 ("gs_bridge", HOST), ("display_window", HOST), ("software_gs", HOST), ("texture_check", HOST), ("gpu_gs", HOST), ("gs_thread", HOST), ("macos_app", HOST), ("gs_stream", RUNTIME))
@@ -151,7 +151,7 @@ def compile_renamed(obj, requested, build, staged):
     language = ["-x", "c", "-std=gnu89"] if unit.suffix == ".c" else ["-x", "c++", "-std=gnu++98"]
     language += link_report.WRITABLE_RODATA if relative.parts[0] == "rodata" else []
     done = object_cache.run([clang, "-c", "-O0", "-w", "-fno-exceptions", "-fno-rtti", "-fno-stack-protector", "-D_FORTIFY_SOURCE=0",
-                             *link_report.FLOATING_POINT, *link_report.MISSING_RETURN, *link_report.SANITIZE,
+                             *link_report.FLOATING_POINT, *link_report.MISSING_RETURN, *link_report.UNALIGNED_MEMORY, *link_report.SANITIZE,
                              "-I", str(staged / "include"), "-I", str(staged / "src"), *flags,
                              *(["-finstrument-functions"] if os.environ.get("SLY2_TRACE_CALLS") else []), *language, str(unit), "-o", obj],
                             unit, obj, console_float.compile_unit, console_float.IDENTITY)
@@ -571,7 +571,7 @@ def build_program(program_source, build, executable, units=UNITS, tables=TABLES,
     merged = []
     if stubs:
         result["missing"] = [row for row in result["missing"]
-                             if not row["symbol"].startswith(("sly2_host_", "__asan_")) and row["symbol"] not in host_defined]
+                             if not row["symbol"].startswith(("sly2_host_", "__asan_", "__ubsan_")) and row["symbol"] not in host_defined]
         link_report.write_stubs(str(build / "stubs.c"), result, placeholders=True)
         stubbed = {row["symbol"] for row in result["missing"]}
         with open(build / "stubs.c", "a") as handle:  # the base of a data alias that no source needs by itself: weak, so a definition wins

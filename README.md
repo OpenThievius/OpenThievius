@@ -45,7 +45,7 @@ The launcher opens. Press **Set up from your disc** and choose your image: it co
 
 ### Linux and Steam Deck
 
-The launcher is one file, `OpenThievius.AppImage`. [Build it](docs/launcher/README.md#development) on a Linux computer or in a container, with the game inside: a Steam Deck has no compiler. That file is for you alone, because the game in it holds code translated from your disc.
+The launcher is one file, `OpenThievius.AppImage`. [Build it](docs/launcher/README.md#development) on a Linux computer or in a container, with the game inside: a Steam Deck has no compiler.
 
 1. On a Steam Deck, switch to **Desktop Mode** (Steam button → Power → Switch to Desktop). Copy the AppImage and your disc image to the Deck, to a place where they can stay.
 2. Allow the AppImage to run: right-click it → Properties → Permissions → **Is executable**, or in a terminal:

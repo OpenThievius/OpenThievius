@@ -53,14 +53,13 @@ that release (not the tag) and run the failed job again.
 
 ## What the workflow does
 
-1. **program**: builds the Sly 2 program in the image of `port/packaging/linux`, with `prepare_sly2.py` and no disc.
+1. **program**: builds the Sly 2 program in the image of `port/packaging/linux`, with `prepare_sly2.py`.
 2. **release**: names the version (`tools/launcher_release.py`), builds the AppImage around the program
    (`launcher/packaging/build-appimage.sh`), signs it, and publishes it (`tools/publish_launcher.sh`). `latest.json` goes last, so
    a run that fails leaves the channel as it was. The development channel keeps its two newest builds.
 
-**Never release a program that was built with a disc**: it can hold code translated from that disc. The workflow has no disc, and none may
-be added to it. As long as the port translates the VU1 programs from the disc, a released program interprets them and is slower than
-one you build yourself.
+The program holds nothing read from a disc: the player's own is read while the game runs. The workflow has no disc, and none may be
+added to it.
 
 ## The key
 
