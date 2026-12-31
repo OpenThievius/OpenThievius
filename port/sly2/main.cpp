@@ -20,6 +20,8 @@
 // (docs/port/SLY2_TEXTURE_PACKS.md).
 // --scale draws at so many times the console's resolution (3; host/gpu_gs.h); 0 is the software GS (host/software_gs.h), the reference.
 // The visible window starts on the full screen; --windowed starts it as a window, and Alt+Enter goes from one to the other.
+// --mods (or SLY2_MODS) is the list of native mods to load (docs/port/MODS.md); with a visible window the player's own is read when it is
+// left out. --no-mods loads none.
 // SLY2_INTERPRET_VU1 leaves the translated VU1 programs (tools/vu1_programs.py) out.
 // SLY2_TRACE_FRAMES prints how many frames were shown in each second.
 // tools/build_sly2.py builds this file with every staged unit of sly2-decomp (it puts the double-buffer data aliases of
@@ -54,6 +56,7 @@
 #include "kernel.h"
 #include "memcard_services.h"
 #include "mmio.h"
+#include "mods.h"
 #include "openrac/native_gs.h"
 #include "pad_source.h"
 #include "platform/audio.h"
@@ -115,10 +118,14 @@ int main(int argument_count, char **arguments) {
     const char *input = getenv("SLY2_INPUT");
     const char *screenshot = nullptr;
     const char *screenshots = nullptr;
+    const char *mod_list = getenv("SLY2_MODS");
+    bool no_mods = false;
     for (int index = 1; index < argument_count; index++) {
         if (!strcmp(arguments[index], "--disc") && index + 1 < argument_count) disc = arguments[++index];
         else if (!strcmp(arguments[index], "--show")) show = true;
         else if (!strcmp(arguments[index], "--windowed")) windowed = true;
+        else if (!strcmp(arguments[index], "--mods") && index + 1 < argument_count) mod_list = arguments[++index];
+        else if (!strcmp(arguments[index], "--no-mods")) no_mods = true;
         else if (!strcmp(arguments[index], "--threads")) threads = true;
         else if (!strcmp(arguments[index], "--calls") && index + 1 < argument_count) calls = arguments[++index];
         else if (!strcmp(arguments[index], "--screenshot") && index + 1 < argument_count) screenshot = arguments[++index];
@@ -128,7 +135,7 @@ int main(int argument_count, char **arguments) {
         else if (!strcmp(arguments[index], "--seconds") && index + 1 < argument_count) seconds = atoll(arguments[++index]);
         else if (!strcmp(arguments[index], "--fps") && index + 1 < argument_count && atoll(arguments[index + 1]) >= 30 && atoll(arguments[index + 1]) <= 1000) frames_a_second = atoll(arguments[++index]);
         else if (!strcmp(arguments[index], "--scale") && index + 1 < argument_count && atoll(arguments[index + 1]) >= 0 && atoll(arguments[index + 1]) <= 8) scale = atoll(arguments[++index]);
-        else { say("usage: sly2 [--disc IMAGE] [--card DIRECTORY] [--input FILE] [--show] [--windowed] [--seconds N] [--screenshot FILE.ppm] [--screenshots DIRECTORY] [--threads] [--calls FILE] [--fps 30-1000] [--scale 0-8]%s%lld\n", "", 0); return 2; }
+        else { say("usage: sly2 [--disc IMAGE] [--card DIRECTORY] [--input FILE] [--show] [--windowed] [--seconds N] [--screenshot FILE.ppm] [--screenshots DIRECTORY] [--threads] [--calls FILE] [--fps 30-1000] [--scale 0-8] [--mods plugins.json] [--no-mods]%s%lld\n", "", 0); return 2; }
     }
     if (getenv("SLY2_INTERPRET_VU1") == nullptr) sly2::host::use_translated_vu1_programs();
     sly2_host_mmio_reset();
@@ -155,14 +162,27 @@ int main(int argument_count, char **arguments) {
         script.set_find(sly2::host::play_find);
     }
     static std::atomic<uint64_t> reads{0};  // of the controller, by the game, on one thread
-    if (has_script || has_player) {
+    static sly2::host::Mods mods("sly2", "us");
+    sly2::host::register_hook_points(mods);
+    const std::string default_mod_list = data_folder.empty() ? "" : data_folder + "/plugins/plugins.json";
+    if (mod_list == nullptr && !default_mod_list.empty()) mod_list = default_mod_list.c_str();
+    std::string mod_error;
+    if (!no_mods && mod_list != nullptr && !mods.load(mod_list, mod_error)) say("the mods: %s%lld\n", mod_error.c_str(), 0);
+    if (has_script || has_player || mods.reads_pad()) {
         sly2::host::use_platform_pad([](int port, int slot) {
             static const bool trace = getenv("SLY2_TRACE_PLAY") != nullptr;
             if (port != 0 || slot != 0) return openrac::platform::Pad{};
             if (trace) sly2::host::play_trace(reads);
-            if (!has_script) return player.pad();
-            const openrac::platform::Pad scripted = script.pad(reads++, sly2::host::play_situation());
-            return has_player ? sly2::host::both_pads(scripted, player.pad()) : scripted;
+            openrac::platform::Pad pad = player.pad();
+            if (has_script) {
+                const openrac::platform::Pad scripted = script.pad(reads++, sly2::host::play_situation());
+                pad = has_player ? sly2::host::both_pads(scripted, pad) : scripted;
+            }
+            if (mods.reads_pad()) {
+                pad.connected = true;
+                mods.change_pad(pad);
+            }
+            return pad;
         }, [](int, int, bool small_motor, uint8_t large_motor) { player.set_rumble(small_motor, large_motor); },
         [](int port, int slot) { return port == 0 && slot == 0; });
     }

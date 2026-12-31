@@ -8,7 +8,8 @@ combined with this project under GPL/AGPL version 3 compatibility.
 
 | Repository or directory | License |
 |---|---|
-| OpenThievius-authored files | AGPL-3.0-or-later |
+| OpenThievius-authored files, but for the mod SDK | AGPL-3.0-or-later |
+| `port/sdk/` (the mod SDK) | MIT ([port/sdk/LICENSE](port/sdk/LICENSE)), so that a mod built with it can be under any license; the port it runs in stays AGPL |
 | `port/tools/hostgen/`, `tools/openrac_common/`, `port/common/`, `port/runtime/` | GPL-3.0-or-later; OpenRAC-authored, credited in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) |
 | [sly1-decomp](https://github.com/OpenThievius/sly1-decomp) | AGPL-3.0-or-later; its [LEGAL.md](https://github.com/OpenThievius/sly1-decomp/blob/master/LEGAL.md) says what that covers there |
 

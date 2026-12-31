@@ -1,0 +1,18 @@
+{
+  "format": 1,
+  "id": "swap-buttons",
+  "name": "Swap cross and circle",
+  "version": "1.0.0",
+  "description": "Cross does what circle does and the other way round.",
+  "api": "1.0",
+  "games": { "sly2": ["us"] },
+  "plugin": {
+    "macos-arm64": "lib/macos-arm64/swap_buttons.dylib",
+    "macos-x86_64": "lib/macos-x86_64/swap_buttons.dylib",
+    "linux-x86_64": "lib/linux-x86_64/swap_buttons.so",
+    "linux-aarch64": "lib/linux-aarch64/swap_buttons.so"
+  },
+  "settings": [
+    { "key": "swap", "name": "Swap", "type": "bool", "default": true }
+  ]
+}

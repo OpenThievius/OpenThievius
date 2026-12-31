@@ -6,6 +6,8 @@ assets from the player's own disc. Start with the
 [implementation plan](../docs/port/NATIVE_PC_PLAN.md) for the current pin,
 evidence and acceptance criteria.
 
+Native mods: [docs/port/MODS.md](../docs/port/MODS.md) (the SDK is `sdk/`).
+
 ## Build and run
 
 The Linux/i386 SDL3 launcher is the development baseline. Follow the build
