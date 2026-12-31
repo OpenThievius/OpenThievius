@@ -17,6 +17,14 @@ OpenThievius brings *Sly Cooper and the Thievius Raccoonus* (Sucker Punch Produc
 - **Where it stands:** The Linux/i386 development build reached Paris through normal startup and passed offscreen movement, reversal, stopping, jumping and landing checks at decomp `91de6fc6`. Graphics and full playthrough remain incomplete. Migration to `5026fbf02` is in progress; the new build and gameplay are unverified. See the [native implementation plan](docs/port/NATIVE_PC_PLAN.md).
 - **No game files included:** models, textures, sound and levels come from your own disc.
 
+## The launcher
+
+<p align="center">
+  <img src="docs/assets/launcher.png" alt="The OpenThievius launcher with Sly 2 ready to play" width="800">
+</p>
+
+The [launcher](docs/launcher/README.md) takes your disc image, compiles the game from it, manages texture packs and starts it. *Sly 2* is the game it plays so far, still in development; *Sly 1* and *Sly 3* are not playable from it yet. There is no download yet: build it from this repository.
+
 ## Games
 
 <!-- games:begin -->
