@@ -7,8 +7,12 @@
 
 #include <dlfcn.h>
 #include <fcntl.h>
+#include <sys/mman.h>
 #include <unistd.h>
 
+#include <atomic>
+#include <cstdint>
+#include <cstdlib>
 #include <mutex>
 #include <string>
 #include <unordered_map>
@@ -38,6 +42,21 @@ Trace& State() {
     return *trace;
 }
 
+// Every call in its order, for runs on two computers to be laid side by side (port/tools/compare_calls.py): SLY2_CALLS_LOG names the file. A word is
+// a thread's number in the top 4 bits and the function's distance from the hook below in the rest. The file is shared memory: a crash keeps it.
+constexpr std::size_t kLogWords = 100'000'000;
+std::atomic<std::size_t> g_logged{0};
+
+std::uint32_t* OpenLog() {
+    const char* path = getenv("SLY2_CALLS_LOG");
+    if (path == nullptr) return nullptr;
+    const int file = open(path, O_RDWR | O_CREAT | O_TRUNC, 0644);
+    if (file < 0 || ftruncate(file, kLogWords * sizeof(std::uint32_t)) != 0) return nullptr;
+    void* memory = mmap(nullptr, kLogWords * sizeof(std::uint32_t), PROT_READ | PROT_WRITE, MAP_SHARED, file, 0);
+    close(file);
+    return memory == MAP_FAILED ? nullptr : static_cast<std::uint32_t*>(memory);
+}
+
 std::string NameOf(void* function) {
     Dl_info symbol{};
     if (dladdr(function, &symbol) == 0 || symbol.dli_sname == nullptr) return "?";
@@ -51,6 +70,14 @@ extern "C" {
 __attribute__((no_instrument_function)) void __cyg_profile_func_enter(void* function, void*) {
     if (t_inside) return;
     t_inside = true;
+    static std::uint32_t* const log = OpenLog();
+    if (log != nullptr) {
+        static std::atomic<std::uint32_t> threads{0};
+        thread_local const std::uint32_t thread = threads++ & 15;
+        const std::size_t at = g_logged++;
+        const auto distance = reinterpret_cast<std::intptr_t>(function) - reinterpret_cast<std::intptr_t>(&__cyg_profile_func_enter);
+        if (at < kLogWords) log[at] = thread << 28 | (static_cast<std::uint32_t>(distance) & 0x0FFFFFFF);
+    }
     Trace& trace = State();
     std::lock_guard<std::mutex> lock(trace.mutex);
     const auto found = trace.index.find(function);
