@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+use crate::update::Channel;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::{
@@ -19,6 +20,16 @@ pub struct LauncherConfig {
     pub resolution: BTreeMap<String, u8>,
     pub installed: BTreeMap<String, InstalledVersion>,
     pub mods: BTreeMap<String, ModSettings>,
+    /// Without one, the launcher stays on the channel it was released on.
+    pub update_channel: Option<Channel>,
+    pub update_put_off: Option<PutOff>,
+}
+
+/// A release of the launcher that the user put off, and when, in seconds after 1970.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PutOff {
+    pub version: String,
+    pub at: u64,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

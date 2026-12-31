@@ -16,6 +16,9 @@ import type {
   ScanFinished,
   SetupFinished,
   SetupProgress,
+  UpdateChannel,
+  UpdateOffer,
+  UpdateProgress,
   VersionDefinition
 } from '../types';
 
@@ -56,6 +59,12 @@ class Launcher {
   running = $state<GameId | null>(null);
   movingData = $state(false);
   message = $state<{ text: string; tone: Tone } | null>(null);
+  /** The release of the launcher that can be installed. */
+  update = $state<UpdateOffer | null>(null);
+  updateShown = $state(false);
+  checkingUpdate = $state(false);
+  updating = $state<UpdateProgress | null>(null);
+  updateError = $state('');
   private setupEnded?: (success: boolean) => void;
   private buildEnded?: (success: boolean) => void;
 
@@ -98,6 +107,13 @@ class Launcher {
 
   programOf(game: GameId): string {
     return this.snapshot?.programs[game] ?? '';
+  }
+
+  /** Whether the game is played with a program the user picked, which updates of the launcher do not change. */
+  isChosen(game: GameId): boolean {
+    const chosen = this.snapshot?.config.game_ports[game];
+
+    return !!chosen && chosen === this.programOf(game);
   }
 
   /** Whether the game's program came with the launcher, which then compiles nothing. */
@@ -211,7 +227,11 @@ class Launcher {
         void this.attempt(() => this.refresh());
       });
       await on<string>('launcher-status', (text) => this.say(text));
+      await on<UpdateProgress>('update-progress', (progress) => {
+        if (this.updating) this.updating = progress;
+      });
       await this.refresh();
+      void this.checkUpdate(false);
       if (this.snapshot?.startup_status) this.say(this.snapshot.startup_status, 'error');
       if (this.snapshot?.config.disc_folder) await this.scan();
     });
@@ -232,6 +252,56 @@ class Launcher {
     } catch (error) {
       this.scanning = false;
       this.say(String(error), 'error');
+    }
+  }
+
+  /** Looks for a newer launcher. At the start it says nothing when there is none, or no network. */
+  async checkUpdate(asked = true) {
+    if (!this.snapshot?.update_channel || this.checkingUpdate) return;
+    this.checkingUpdate = true;
+
+    try {
+      this.update = await invoke<UpdateOffer | null>('check_update');
+      if (this.update && (asked || (this.update.ask && !this.running))) this.showUpdate();
+      else if (!this.update && asked) this.say('This is the newest launcher.', 'success');
+    } catch (error) {
+      this.update = null;
+      if (asked) this.say(String(error), 'error');
+      else console.warn(error);
+    } finally {
+      this.checkingUpdate = false;
+    }
+  }
+
+  setUpdateChannel(channel: UpdateChannel) {
+    return this.attempt(async () => {
+      await invoke('set_update_channel', { channel });
+      await this.refresh();
+      await this.checkUpdate();
+    });
+  }
+
+  showUpdate() {
+    this.updateError = '';
+    this.updateShown = true;
+  }
+
+  putOffUpdate() {
+    this.updateShown = false;
+
+    return this.attempt(() => invoke('put_off_update', { version: this.update?.version }));
+  }
+
+  /** Ends with a new launcher in this one's place, unless it fails. */
+  async installUpdate() {
+    this.updateError = '';
+    this.updating = { downloaded: 0, total: null };
+
+    try {
+      await invoke('install_update');
+    } catch (error) {
+      this.updateError = String(error);
+      this.updating = null;
     }
   }
 

@@ -1,0 +1,86 @@
+name: Launcher release
+
+# Builds the AppImage with the Sly 2 program in it, signs it and puts it on a channel (docs/launcher/RELEASING.md):
+# run by hand on any branch, on the development channel; by a tag launcher-vX.Y.Z, on the stable one.
+# No disc is ever here: the program holds nothing of the game's data.
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["launcher-v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: launcher-release
+  cancel-in-progress: false
+
+jobs:
+  program:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Prepare the compilers
+        run: docker build --tag openthievius-linux port/packaging/linux
+      - name: Build the Sly 2 program
+        run: |
+          mkdir --parents build/linux
+          docker run --rm --volume "$PWD:/project:ro" --volume "$PWD/build/linux:/out" --workdir /project \
+            openthievius-linux python3 port/tools/prepare_sly2.py --out /out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sly2
+          path: build/linux/sly2
+          if-no-files-found: error
+          retention-days: 3
+
+  release:
+    needs: program
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install Tauri Linux dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes \
+            build-essential curl desktop-file-utils file libayatana-appindicator3-dev libfuse2t64 librsvg2-dev libssl-dev \
+            libwebkit2gtk-4.1-dev libxdo-dev patchelf wget xdg-utils
+      - uses: actions/download-artifact@v4
+        with:
+          name: sly2
+          path: build/linux
+      - name: Name the version
+        run: |
+          version="$(python3 tools/launcher_release.py version ${TAG:+--tag "$TAG"})"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - name: Build the AppImage
+        run: |
+          launcher/packaging/build-appimage.sh build/linux/sly2
+          mkdir release
+          mv launcher/target/release/bundle/appimage/*.AppImage "release/OpenThievius_${VERSION}_x86_64.AppImage"
+      - name: Sign it
+        working-directory: launcher
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: npx tauri signer sign --app-version "$VERSION" "../release/OpenThievius_${VERSION}_x86_64.AppImage"
+      - name: Publish it
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: tools/publish_launcher.sh "$VERSION" "release/OpenThievius_${VERSION}_x86_64.AppImage" ${TAG:+"$TAG"}

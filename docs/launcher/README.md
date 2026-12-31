@@ -74,6 +74,15 @@ AppImage, as OpenRAC's launcher carries its games: the player chooses a disc and
 plays, without a compiler. The program is built from sly2-decomp's source alone,
 the VU1 programs included, and holds nothing read from a disc.
 
+## Updates
+
+The AppImage looks for a newer launcher when it starts, on the Stable or the Development channel, and replaces itself
+(`src/update.rs`, `src/components/UpdateWindow.svelte`). A launcher built from a checkout does not. How releases are
+made, and how to try a branch on a Steam Deck: [RELEASING.md](RELEASING.md).
+
+A program that comes with the launcher is played before one compiled here earlier, so that an update also updates the
+game. One you pick by hand comes before both.
+
 ## From a disc to a game
 
 **Choose disc image…** in the three-dots menu (or the main button, before there is

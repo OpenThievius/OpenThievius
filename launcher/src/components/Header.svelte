@@ -27,6 +27,15 @@
     {/each}
   </nav>
   <span class="space" data-tauri-drag-region></span>
+  {#if launcher.update}
+    <button
+      class="primary"
+      disabled={!!launcher.running || !!launcher.build}
+      onclick={() => launcher.showUpdate()}
+    >
+      <Icon name="update" />Update
+    </button>
+  {/if}
   <button
     disabled={launcher.scanning || !launcher.snapshot?.config.disc_folder}
     onclick={() => launcher.scan()}
@@ -82,6 +91,9 @@
     padding: 6px 14px;
     color: var(--accent-text);
     font-weight: 500;
+  }
+  button.primary {
+    color: var(--on-accent);
   }
   button[aria-current],
   button[aria-current]:hover:not(:disabled) {
