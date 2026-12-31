@@ -79,6 +79,8 @@ private:
     void play_child(Sound& sound, const std::uint8_t* record);
     void start_oscillator(Sound& sound, const std::uint8_t* record);
     void oscillate(Sound& sound);
+    void evaluate(Sound& sound, Oscillator& oscillator, bool refresh);
+    void update_pitch(Sound& sound);
     void stop_sound(Sound& sound);
     void silence(Sound& sound);
     void set_volume(Sound& sound, int volume, bool has_pan, int pan);

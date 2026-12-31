@@ -158,14 +158,16 @@ struct BlockSounds::Note {
 // A slow wave that moves the volume, pan, pitch or bend of a sound, or the step or depth of another such wave.
 struct BlockSounds::Oscillator {
     enum Target { Stopped = 0, Volume = 1, Pan = 2, Pitch = 3, Bend = 4, Step = 5, Depth = 6 };
-    enum Shape { Sine = 1, Square = 2, Triangle = 3, Saw = 4 };
+    enum Shape { Sine = 1, Square = 2, Triangle = 3, Saw = 4, Random = 5 };
     int target = Stopped, other = 0, shape = 0, width = 0;
     int depth = 0, set_depth = 0, range = 0;
     std::uint32_t step = 0, set_step = 0;
     std::int32_t position = 0;  // 2048 points to a turn, with 16 bits of fraction
     bool inverted = false;
+    int half = -1, held = 0;  // of the random shape: the half of the turn that was drawn for, and what came of it
 
-    int value() {
+    template <typename Draw>
+    int value(const Draw& draw) {
         const int x = position >> 16;
         position += static_cast<std::int32_t>(step * 2);
         if (position >= 0x8000000) {
@@ -179,6 +181,16 @@ struct BlockSounds::Oscillator {
                 result = x < 512 ? 32767 * x / 512 : x < 1536 ? 32767 - 65534 * (x - 512) / 1024 : 32767 * (x - 1536) / 512 - 32767;
                 break;
             case Saw: result = x < 1024 ? 32767 * x / 1023 : 32767 * (x - 1024) / 1024 - 32767; break;
+            case Random: {  // one value for each half of a turn: the first is never above 0
+                const int now = x >= 0 && x < 1024 ? 0 : 1;
+                if (now != half) {
+                    half = now;
+                    const int drawn = draw() & 32767;
+                    held = now == 0 ? ((draw() & 1) ? -drawn : 0) : (drawn - 16383) * 2;
+                }
+                result = held;
+                break;
+            }
             default: break;
         }
         return inverted ? -result : result;
@@ -201,6 +213,7 @@ struct BlockSounds::Sound {
     // what the game, or the sound above, has set
     int game_volume = 1024, game_pan = 0, game_pitch = 0, game_bend = 0;
     int lfo_volume = 0, lfo_pan = 0, lfo_pitch = 0, lfo_bend = 0;
+    int heard_pitch = 0, heard_bend = 0;  // as the voices have them
     int registers[4] = {};
     // a fade
     int fade_goal = 0, fade_step = 0, fade_period = 0, fade_wait = 0;
@@ -343,6 +356,8 @@ bool BlockSounds::play(const std::shared_ptr<SoundBank>& bank, int index, int ha
     made->game_pan = start.pan == kBankPan || start.pan == kKeepPan ? made->base_pan : start.pan;
     made->game_pitch = start.pitch;
     made->game_bend = start.bend;
+    made->heard_pitch = start.pitch;
+    made->heard_bend = start.bend;
     std::copy(std::begin(start.registers), std::end(start.registers), made->registers);
     if (!admit(*made) || m_sounds.size() >= kMaximumSounds) {
         return false;
@@ -386,6 +401,8 @@ void BlockSounds::play_child(Sound& sound, const std::uint8_t* record) {
     child->game_pan = sound.game_pan;
     child->game_pitch = sound.game_pitch;
     child->game_bend = sound.game_bend;
+    child->heard_pitch = sound.game_pitch;
+    child->heard_bend = sound.game_bend;
     std::copy(std::begin(sound.registers), std::end(sound.registers), child->registers);
     if (!admit(*child)) {
         return;
@@ -428,9 +445,9 @@ void BlockSounds::play_tone(Sound& sound, const std::uint8_t* tone) {
 
 // The two volumes and the pitch of a voice, from what its sound and its tone say. Every volume is squared by itself.
 void BlockSounds::update_note(Sound& sound, Note& note) {
-    const int bend = sound.bend();
+    const int bend = sound.heard_bend;
     const int bent = bend >= 0 ? bend * note.above * 128 / 32767 : bend * note.below * 128 / 32768;
-    const int total = kNote * 128 + sound.pitch() + bent;
+    const int total = kNote * 128 + sound.heard_pitch + bent;
     if (note.noise) {
         note.noise_clock = std::clamp(note.centre + bend * 32 / 32767, 0, 63);
     } else {
@@ -487,6 +504,12 @@ void BlockSounds::update_volume(Sound& sound) {
     }
 }
 
+void BlockSounds::update_pitch(Sound& sound) {
+    sound.heard_pitch = sound.pitch();
+    sound.heard_bend = sound.bend();
+    update_volume(sound);
+}
+
 void BlockSounds::start_oscillator(Sound& sound, const std::uint8_t* record) {
     if (record[0] >= sound.oscillators.size() || record[1] > Oscillator::Depth) {
         return;
@@ -506,53 +529,64 @@ void BlockSounds::start_oscillator(Sound& sound, const std::uint8_t* record) {
     const int start = (flags & 2) ? random() & 2047 : read_number<std::uint16_t>(record + 10) & 2047;
     oscillator.position = start << 16;
     oscillator.step = oscillator.set_step = read_number<std::uint32_t>(record + 12);
-    oscillate(sound);
+    oscillator.half = -1;
+    evaluate(sound, oscillator, false);
+}
+
+// One evaluation of an oscillator. With `refresh`, what it changes reaches the voices at once.
+void BlockSounds::evaluate(Sound& sound, Oscillator& oscillator, bool refresh) {
+    bool volume_changed = false;
+    const int pitch = sound.lfo_pitch, bend = sound.lfo_bend;
+    if (oscillator.target == Oscillator::Volume) {
+        oscillator.range = (sound.base_volume * oscillator.depth) >> 10;
+    }
+    const std::int64_t value = oscillator.value([this] { return random(); });
+    const int depth = oscillator.depth;
+    Oscillator& other = sound.oscillators[oscillator.other];
+    const auto scaled = [value](std::int64_t range) { return static_cast<int>(static_cast<std::int16_t>((range * value) >> 15)); };
+    switch (oscillator.target) {
+        case Oscillator::Volume: {
+            const int volume = static_cast<int>((oscillator.range * (value - 32767)) >> 16);
+            volume_changed = volume != sound.lfo_volume;
+            sound.lfo_volume = volume;
+            break;
+        }
+        case Oscillator::Pan: {
+            const int pan = scaled((45 * depth) >> 8);
+            volume_changed = pan != sound.lfo_pan;
+            sound.lfo_pan = pan;
+            break;
+        }
+        case Oscillator::Pitch: sound.lfo_pitch = scaled((381 * depth) >> 6); break;
+        case Oscillator::Bend: sound.lfo_bend = scaled((32767ll * depth) >> 10); break;
+        case Oscillator::Step: {
+            const std::uint32_t part = ((other.set_step / 256) * static_cast<std::uint32_t>(depth)) >> 10;
+            other.step = other.set_step + static_cast<std::uint32_t>(256 * ((static_cast<std::int64_t>(part) * value) >> 15));
+            break;
+        }
+        case Oscillator::Depth: {
+            const std::uint32_t part = static_cast<std::uint32_t>(other.set_depth * depth) >> 10;
+            other.depth = static_cast<std::uint16_t>(other.set_depth + ((static_cast<std::int64_t>(part) * value) >> 15));
+            break;
+        }
+        default: break;
+    }
+    if (!refresh) {
+        return;
+    }
+    if (sound.lfo_pitch != pitch || sound.lfo_bend != bend) {
+        update_pitch(sound);
+    } else if (volume_changed) {
+        update_volume(sound);
+    }
 }
 
 // One evaluation of each of a sound's oscillators.
 void BlockSounds::oscillate(Sound& sound) {
-    bool volume_changed = false;
     for (Oscillator& oscillator : sound.oscillators) {
-        if (oscillator.target == Oscillator::Stopped) {
-            continue;
+        if (oscillator.target != Oscillator::Stopped) {
+            evaluate(sound, oscillator, !sound.paused);
         }
-        if (oscillator.target == Oscillator::Volume) {
-            oscillator.range = (sound.base_volume * oscillator.depth) >> 10;
-        }
-        const std::int64_t value = oscillator.value();
-        const int depth = oscillator.depth;
-        Oscillator& other = sound.oscillators[oscillator.other];
-        const auto scaled = [value](std::int64_t range) { return static_cast<int>(static_cast<std::int16_t>((range * value) >> 15)); };
-        switch (oscillator.target) {
-            case Oscillator::Volume: {
-                const int volume = static_cast<int>((oscillator.range * (value - 32767)) >> 16);
-                volume_changed = volume_changed || volume != sound.lfo_volume;
-                sound.lfo_volume = volume;
-                break;
-            }
-            case Oscillator::Pan: {
-                const int pan = scaled((45 * depth) >> 8);
-                volume_changed = volume_changed || pan != sound.lfo_pan;
-                sound.lfo_pan = pan;
-                break;
-            }
-            case Oscillator::Pitch: sound.lfo_pitch = scaled((381 * depth) >> 6); break;
-            case Oscillator::Bend: sound.lfo_bend = scaled((32767ll * depth) >> 10); break;
-            case Oscillator::Step: {
-                const std::uint32_t part = ((other.set_step / 256) * static_cast<std::uint32_t>(depth)) >> 10;
-                other.step = other.set_step + static_cast<std::uint32_t>(256 * ((static_cast<std::int64_t>(part) * value) >> 15));
-                break;
-            }
-            case Oscillator::Depth: {
-                const std::uint32_t part = static_cast<std::uint32_t>(other.set_depth * depth) >> 10;
-                other.depth = static_cast<std::uint16_t>(other.set_depth + ((static_cast<std::int64_t>(part) * value) >> 15));
-                break;
-            }
-            default: break;
-        }
-    }
-    if (volume_changed) {
-        update_volume(sound);
     }
 }
 
@@ -636,7 +670,7 @@ bool BlockSounds::execute(Sound& sound, std::uint32_t kind, std::uint32_t argume
             } else {
                 sound.game_bend = std::clamp(sound.bend() + first * 32767 / 127, -0x8000, 0x7FFF);
             }
-            update_volume(sound);
+            update_pitch(sound);
             break;
         }
         case kRegisterSet:
@@ -786,7 +820,7 @@ void BlockSounds::set_pitch(int handle, int pitch) {
         collect(sound->children, all);
         for (Sound* each : all) {
             each->game_pitch = static_cast<std::int16_t>(pitch);
-            update_volume(*each);
+            update_pitch(*each);
         }
     }
 }
@@ -797,7 +831,7 @@ void BlockSounds::set_bend(int handle, int bend) {
         collect(sound->children, all);
         for (Sound* each : all) {
             each->game_bend = static_cast<std::int16_t>(bend);
-            update_volume(*each);
+            update_pitch(*each);
         }
     }
 }
@@ -891,9 +925,6 @@ void BlockSounds::tick() {
     for (Sound* sound : all) {
         if (m_ticks % 2 == 0) {
             oscillate(*sound);
-            if (!sound->paused) {
-                update_volume(*sound);
-            }
         }
         // a sound whose steps have run ends with its last voice, and only then does its release part run
         if (sound->empty() && !sound->stopping) {

@@ -156,7 +156,10 @@ def make_bank():
     names["positive note"] = bank.sound((1, tone(LONG, note=60)))
     names["long"] = bank.sound((1, tone(LONG)))
     names["silenced"] = bank.sound((4, oscillator(target=1, shape=2)), held)
-    names["triangle"] = bank.sound((4, oscillator(target=4, shape=3, start=512)), (1, tone(LONG)))
+    names["triangle"] = bank.sound((4, oscillator(target=4, shape=3, start=512)), (0x1B, 0), (1, tone(LONG)))
+    wave = oscillator(target=4, shape=5, start=1024)
+    names["random wave"] = bank.sound((4, wave), (0x1B, 0), (1, tone(LONG)))
+    names["random wave unheard"] = bank.sound((4, wave), (1, tone(LONG)))
     names["noise"] = bank.sound((9, tone(0xFFFFF0, note=56, flags=8)))
     names["only one"] = bank.sound(held, limit=1, flags=8)
     names["oldest goes"] = bank.sound(held, (0x1A, 0), limit=1, flags=8 | 0x20)
@@ -236,6 +239,12 @@ class SoundBlocksTest(unittest.TestCase):
     def test_the_third_shape_of_an_oscillator_is_a_triangle(self):
         ratio = self.values("lengths", "long")[0] / self.values("lengths", "triangle")[0]
         self.assertAlmostEqual(ratio, 2 ** (2 / 12), delta=0.01)
+
+    def test_the_fifth_shape_of_an_oscillator_is_drawn_at_random(self):
+        self.assertGreater(len(set(self.values("lengths", "random wave"))), 8)
+
+    def test_a_new_oscillators_bend_is_not_heard_before_the_bend_is_set(self):
+        self.assertLess(max(self.values("lengths", "random wave unheard")) - min(self.values("lengths", "random wave unheard")), 300)
 
     def test_a_tone_marked_as_noise_reads_no_sample(self):
         self.assertGreater(self.values("loudness", "noise")[0], 1000)

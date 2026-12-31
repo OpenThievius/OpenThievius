@@ -169,8 +169,9 @@ In task 1680 the original's log needs `--bank 531a0`; the port's recording is ab
   taken before.
 - Compared with the original (`console_capture.py` on `first_paris_level.txt`): its `sound.log` fed to the mixer alone, at
   the log's times, then `sound_levels.py` on both recordings. Five of the six tones heard clearly in the original are within
-  9 % (45/3 at 21 s is 47 % louder here, not explained); 11 of the 12 sound handles the game names are the ones the
-  driver's numbering gives. Quieter tones are hidden under the original's music and speech.
+  9 % (45/3 at 21 s is 47 % louder here: speech starts at the same moment and probably hides part of the original's, not
+  proven; the tones it takes in turn come in the original's order); 11 of the 12 sound handles the game names are the ones
+  the driver's numbering gives. Quieter tones are hidden under the original's music and speech.
 - Gaps: no reverb, no ducking, no 48-voice limit or theft, a smooth pan (command 0x21, flag 4) is set at once, the streams do not
   follow the specification yet, movie sound (command 0x3B family), the answers to extension commands 0xB and 0xC. The mixer's
   output has not been diffed against snd989 in its simulator.
