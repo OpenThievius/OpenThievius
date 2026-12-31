@@ -8,7 +8,7 @@ OpenThievius/
 │   └── sly1/
 │       └── game.json       discs, checksums, roles, where the decompilation lives
 ├── port/                   the experimental native PC port and host tools
-├── tools/                  repository-wide tools: openthievius.py, disc.py
+├── tools/                  repository-wide tools: openthievius.py, disc.py, the launcher's releases
 ├── tests/                  the tools' tests and the repository check
 ├── docs/                   knowledge and rules that span the project
 │   ├── policy/             sourcing policy

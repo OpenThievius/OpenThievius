@@ -38,6 +38,7 @@ Later imports list their specific OpenRAC revision in the corresponding row.
 | `launcher/eslint.config.js` | same path at `79f28d33cb275df8342a91a02ae62d5740355675` | the same rules, with this launcher's folders; upstream GPL notice retained |
 | `launcher/src/components/Menu.svelte`, `launcher/src/components/BuildProgress.svelte` | `launcher/src/components/Menu.svelte`, `launcher/src/components/JobProgress.svelte` at `79f28d33cb275df8342a91a02ae62d5740355675` | the three-dots menu and the progress strip under the main button, reduced to what this launcher does; upstream GPL notices retained |
 | the other components in `launcher/src/components/`, `launcher/src/App.svelte` | the launcher's `Header`, `SideList`, `GameTiles`, `GamePlayer`, `Mods` and `Settings` at `79f28d33cb275df8342a91a02ae62d5740355675` | written anew after the layout of OpenRAC's launcher; none of its pictures, disc prints or logo are used, the pictures here are drawn for this project |
+| `launcher/src/update.rs`, `tools/launcher_release.py`, `docs/launcher/RELEASING.md` | `launcher/core/src/update.rs`, `tools/updater_manifest.py`, `launcher/docs/RELEASING.md` at `20909c4ee30ae06d6281b0403db13bfc157df25b` | written anew, much smaller, after OpenRAC's channels, build numbers and three days of "Later"; AppImage only |
 | `baserom/README.md`, `toolchains/README.md`, `.gitignore` | the same files | this project's discs, compiler and paths |
 | `.github/workflows/checks.yml` | rac3-decomp's `checks.yml` | this repository's checks |
 
