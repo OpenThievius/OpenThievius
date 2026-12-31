@@ -20,6 +20,11 @@ pub fn built_program(data_root: &Path, game_id: &str) -> PathBuf {
     build_folder(data_root, game_id).join(game_id)
 }
 
+/// The game program that comes with a packaged launcher (packaging/build-appimage.sh).
+pub fn included_program(resources: &Path, game_id: &str) -> PathBuf {
+    resources.join("programs").join(game_id)
+}
+
 /// The OpenThievius folder with the port's tools: OPENTHIEVIUS_ROOT, or the one the launcher was built in.
 pub fn project_folder() -> Option<PathBuf> {
     let candidates = [

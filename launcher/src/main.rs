@@ -23,13 +23,15 @@ use std::{
     },
     thread,
 };
-use tauri::{AppHandle, Emitter, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 
 struct Core {
     data_root: PathBuf,
     config: LauncherConfig,
     definitions: Vec<VersionDefinition>,
     startup_status: Option<String>,
+    /// Where the launcher's package keeps its files.
+    resources: PathBuf,
 }
 
 #[derive(Clone)]
@@ -54,8 +56,10 @@ struct AppSnapshot {
     installed_versions: Vec<String>,
     port_versions: Vec<String>,
     saves: BTreeMap<String, SavesSummary>,
-    /// The program that plays each game: the one the user chose, or the one compiled here.
+    /// The program that plays each game: the one the user chose, the one compiled here, or the one the launcher came with.
     programs: BTreeMap<String, PathBuf>,
+    /// The games whose program the launcher came with: they need no compiler.
+    included: Vec<String>,
     /// The mods of each game whose port loads any.
     mods: BTreeMap<String, Vec<Mod>>,
     startup_status: Option<String>,
@@ -115,7 +119,10 @@ fn program_of(core: &Core, game_id: &str) -> Option<PathBuf> {
         .get(game_id)
         .cloned()
         .into_iter()
-        .chain([builder::built_program(&core.data_root, game_id)])
+        .chain([
+            builder::built_program(&core.data_root, game_id),
+            builder::included_program(&core.resources, game_id),
+        ])
         .find(|program| program.is_file())
 }
 
@@ -182,6 +189,11 @@ fn get_state(state: State<'_, LauncherState>) -> Result<AppSnapshot, String> {
         programs: GAMES
             .iter()
             .filter_map(|game| Some(((*game).to_owned(), program_of(&core, game)?)))
+            .collect(),
+        included: GAMES
+            .iter()
+            .filter(|game| builder::included_program(&core.resources, game).is_file())
+            .map(|game| (*game).to_owned())
             .collect(),
         mods: GAMES
             .iter()
@@ -455,6 +467,14 @@ fn set_game_port(
     }
     let mut core = state.core.lock().map_err(lock_error)?;
     core.config.game_ports.insert(game_id, path);
+    config::save(&core.data_root, &core.config).map_err(|error| error.to_string())
+}
+
+/// Goes back from a program the user chose to the launcher's own.
+#[tauri::command]
+fn forget_game_port(game_id: String, state: State<'_, LauncherState>) -> Result<(), String> {
+    let mut core = state.core.lock().map_err(lock_error)?;
+    core.config.game_ports.remove(&game_id);
     config::save(&core.data_root, &core.config).map_err(|error| error.to_string())
 }
 
@@ -820,6 +840,7 @@ fn main() {
             config: launcher_config,
             definitions,
             startup_status,
+            resources: PathBuf::new(),
         })),
         scan_running: Arc::new(AtomicBool::new(false)),
         setup_running: Arc::new(AtomicBool::new(false)),
@@ -830,7 +851,14 @@ fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .manage(state)
-        .setup(|_app| Ok(()))
+        .setup(|app| {
+            if let Ok(resources) = app.path().resource_dir()
+                && let Ok(mut core) = app.state::<LauncherState>().core.lock()
+            {
+                core.resources = resources;
+            }
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             get_state,
             save_disc_folder,
@@ -845,6 +873,7 @@ fn main() {
             set_display_mode,
             set_resolution,
             set_game_port,
+            forget_game_port,
             move_data_directory,
             scan_discs,
             setup_version,

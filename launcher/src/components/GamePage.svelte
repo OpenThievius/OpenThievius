@@ -20,6 +20,8 @@
   const step = $derived(launcher.stepOf(game.id));
   const image = $derived(version ? launcher.imageOf(game.id, version.id) : '');
   const program = $derived(launcher.programOf(game.id));
+  const included = $derived(launcher.isIncluded(game.id));
+  const chosen = $derived(!!launcher.snapshot?.config.game_ports[game.id]);
   const display = $derived(launcher.displayOf(game.id));
   const resolution = $derived(launcher.resolutionOf(game.id));
   const saves = $derived(launcher.snapshot?.saves[game.id]);
@@ -52,7 +54,7 @@
       disabled: busy,
       run: () => void launcher.chooseDisc()
     },
-    ...(image && step !== 'not-playable'
+    ...(image && step !== 'not-playable' && !included
       ? [
           {
             label: program ? 'Rebuild the game' : 'Build the game',
@@ -67,7 +69,17 @@
       icon: 'program',
       disabled: busy,
       run: () => void launcher.chooseProgram(game.id)
-    }
+    },
+    ...(included && chosen
+      ? [
+          {
+            label: 'Use the included program',
+            icon: 'program' as const,
+            disabled: busy,
+            run: () => void launcher.useIncludedProgram(game.id)
+          }
+        ]
+      : [])
   ]);
 
   const tiles = $derived<{ id: Tile; name: string; icon: IconName; value: string; line: string }[]>(
@@ -90,8 +102,13 @@
         id: 'program',
         name: 'Game program',
         icon: 'program',
-        value: program ? 'Built' : 'Not built',
-        line: program ? fileName(program) : 'Compiled from your disc'
+        value: included && !chosen ? 'Included' : program ? 'Built' : 'Not built',
+        line:
+          included && !chosen
+            ? 'Comes with the launcher'
+            : program
+              ? fileName(program)
+              : 'Compiled from your disc'
       }
     ]
   );

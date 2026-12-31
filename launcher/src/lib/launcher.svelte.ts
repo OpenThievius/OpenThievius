@@ -100,6 +100,11 @@ class Launcher {
     return this.snapshot?.programs[game] ?? '';
   }
 
+  /** Whether the game's program came with the launcher, which then compiles nothing. */
+  isIncluded(game: GameId): boolean {
+    return this.snapshot?.included.includes(game) ?? false;
+  }
+
   isModdable(game: GameId): boolean {
     return !!this.snapshot?.mods[game];
   }
@@ -255,6 +260,13 @@ class Launcher {
     });
   }
 
+  useIncludedProgram(game: GameId) {
+    return this.attempt(async () => {
+      await invoke('forget_game_port', { gameId: game });
+      await this.refresh();
+    });
+  }
+
   setDisplay(game: GameId, mode: DisplayMode) {
     return this.attempt(async () => {
       await invoke('set_display_mode', { gameId: game, mode });
@@ -329,7 +341,7 @@ class Launcher {
     return (known && this.isSetUp(game, version)) || this.setUp(game, version, image);
   }
 
-  /** Asks for a disc image, then sets its game up and compiles it. */
+  /** Asks for a disc image, then sets its game up, and compiles it if it did not come with the launcher. */
   chooseDisc() {
     return this.attempt(async () => {
       const path = await open({
@@ -349,7 +361,7 @@ class Launcher {
       throw new Error(`This is ${disc.label} of a game that is not playable yet in that version.`);
     this.selectedGame = disc.game_id;
     this.selectedVersions[disc.game_id] = disc.version_id;
-    if (await this.setUp(disc.game_id, disc.version_id, path))
+    if ((await this.setUp(disc.game_id, disc.version_id, path)) && !this.isIncluded(disc.game_id))
       await this.compile(disc.game_id, disc.version_id);
   }
 

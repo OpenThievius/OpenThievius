@@ -57,6 +57,7 @@ export interface AppSnapshot {
   port_versions: string[];
   saves: Record<string, SavesSummary>;
   programs: Record<string, string>;
+  included: GameId[];
   mods: Record<string, Mod[]>;
   startup_status: string | null;
 }
