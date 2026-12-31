@@ -2,6 +2,7 @@
 """Native mods (docs/port/MODS.md): the example mods built with the SDK, loaded by the port's loader into a small program with one hook
 point written by port/tools/sly2_hooks.py. No game, disc or decompilation is needed."""
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -65,7 +66,8 @@ class HookPointsTest(unittest.TestCase):
             run(["clang++", "-std=c++20", "-fsyntax-only", *flags, "-x", "c++", "-"], input=source)
 
 
-@unittest.skipUnless(shutil.which("clang++") and shutil.which("cmake"), "needs clang++ and cmake")
+# CI must run these: there a missing tool is a failure, not a skip
+@unittest.skipUnless(os.environ.get("CI") or (shutil.which("clang++") and shutil.which("cmake")), "needs clang++ and cmake")
 class ModsTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
