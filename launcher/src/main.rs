@@ -6,8 +6,9 @@ mod disc;
 mod mods;
 mod port;
 mod saves;
+mod update;
 
-use config::{DisplayMode, InstalledVersion, LauncherConfig};
+use config::{DisplayMode, InstalledVersion, LauncherConfig, PutOff};
 use disc::{FoundVersion, ScanEvent, VersionDefinition};
 use mods::Mod;
 use port::Launch;
@@ -22,8 +23,11 @@ use std::{
         mpsc,
     },
     thread,
+    time::{SystemTime, UNIX_EPOCH},
 };
 use tauri::{AppHandle, Emitter, Manager, State};
+use tauri_plugin_updater::{Update, UpdaterExt};
+use update::Channel;
 
 struct Core {
     data_root: PathBuf,
@@ -40,6 +44,9 @@ struct LauncherState {
     scan_running: Arc<AtomicBool>,
     setup_running: Arc<AtomicBool>,
     build: Arc<Mutex<Option<Build>>>,
+    game_running: Arc<AtomicBool>,
+    /// The release that was found, for its installation.
+    update: Arc<Mutex<Option<Update>>>,
 }
 
 /// The build that runs: its process and whether the user stopped it.
@@ -56,13 +63,31 @@ struct AppSnapshot {
     installed_versions: Vec<String>,
     port_versions: Vec<String>,
     saves: BTreeMap<String, SavesSummary>,
-    /// The program that plays each game: the one the user chose, the one compiled here, or the one the launcher came with.
+    /// The program that plays each game: the one the user chose, the one the launcher came with, or the one compiled here.
     programs: BTreeMap<String, PathBuf>,
     /// The games whose program the launcher came with: they need no compiler.
     included: Vec<String>,
     /// The mods of each game whose port loads any.
     mods: BTreeMap<String, Vec<Mod>>,
     startup_status: Option<String>,
+    /// The channel that updates come from, or nothing when this launcher cannot replace itself.
+    update_channel: Option<Channel>,
+}
+
+#[derive(Serialize)]
+struct UpdateOffer {
+    version: String,
+    notes: String,
+    /// The channel the user changed to, when the release is from there: it can be older than this launcher.
+    switch_to: Option<Channel>,
+    /// Whether the user is asked at once, and not only shown that there is one.
+    ask: bool,
+}
+
+#[derive(Clone, Serialize)]
+struct UpdateProgress {
+    downloaded: usize,
+    total: Option<u64>,
 }
 
 #[derive(Clone, Serialize)]
@@ -120,14 +145,15 @@ fn program_of(core: &Core, game_id: &str) -> Option<PathBuf> {
         .cloned()
         .into_iter()
         .chain([
-            builder::built_program(&core.data_root, game_id),
+            // Before one compiled here earlier: it is updated with the launcher, and that one is not.
             builder::included_program(&core.resources, game_id),
+            builder::built_program(&core.data_root, game_id),
         ])
         .find(|program| program.is_file())
 }
 
 #[tauri::command]
-fn get_state(state: State<'_, LauncherState>) -> Result<AppSnapshot, String> {
+fn get_state(app: AppHandle, state: State<'_, LauncherState>) -> Result<AppSnapshot, String> {
     let mut core = state.core.lock().map_err(lock_error)?;
     let mut changed = false;
     let definitions = core.definitions.clone();
@@ -215,7 +241,124 @@ fn get_state(state: State<'_, LauncherState>) -> Result<AppSnapshot, String> {
             })
             .into(),
         startup_status: core.startup_status.clone(),
+        update_channel: update::supported().then(|| chosen_channel(&app, &core.config)),
     })
+}
+
+fn chosen_channel(app: &AppHandle, config: &LauncherConfig) -> Channel {
+    config
+        .update_channel
+        .unwrap_or_else(|| Channel::of(&app.package_info().version))
+}
+
+fn seconds_now() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs()
+}
+
+#[tauri::command]
+fn set_update_channel(channel: Channel, state: State<'_, LauncherState>) -> Result<(), String> {
+    let mut core = state.core.lock().map_err(lock_error)?;
+    core.config.update_channel = Some(channel);
+    core.config.update_put_off = None;
+    config::save(&core.data_root, &core.config).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+fn put_off_update(version: String, state: State<'_, LauncherState>) -> Result<(), String> {
+    let mut core = state.core.lock().map_err(lock_error)?;
+    core.config.update_put_off = Some(PutOff {
+        version,
+        at: seconds_now(),
+    });
+    config::save(&core.data_root, &core.config).map_err(|error| error.to_string())
+}
+
+/// Looks for a release on the chosen channel, and keeps it for `install_update`.
+#[tauri::command]
+async fn check_update(
+    app: AppHandle,
+    state: State<'_, LauncherState>,
+) -> Result<Option<UpdateOffer>, String> {
+    if !update::supported() {
+        return Ok(None);
+    }
+    let (channel, put_off) = {
+        let core = state.core.lock().map_err(lock_error)?;
+        (
+            chosen_channel(&app, &core.config),
+            core.config.update_put_off.clone(),
+        )
+    };
+    let manifest = channel
+        .manifest()
+        .parse()
+        .map_err(|error| format!("The address of the updates is wrong: {error}"))?;
+    let found = app
+        .updater_builder()
+        .version_comparator(move |current, release| {
+            update::offered(&current, &release.version, channel)
+        })
+        .endpoints(vec![manifest])
+        .and_then(|builder| builder.build())
+        .map_err(|error| update::check_error(&error))?
+        .check()
+        .await
+        .map_err(|error| update::check_error(&error))?;
+    let offer = found.as_ref().map(|found| UpdateOffer {
+        version: found.version.clone(),
+        notes: found.body.clone().unwrap_or_default(),
+        switch_to: (channel != Channel::of(&app.package_info().version)).then_some(channel),
+        ask: update::asks(&found.version, put_off.as_ref(), seconds_now()),
+    });
+    *state.update.lock().map_err(lock_error)? = found;
+    Ok(offer)
+}
+
+/// What must end before the launcher is replaced and started again.
+fn refuse_while_busy(state: &LauncherState) -> Result<(), String> {
+    if state.game_running.load(Ordering::Acquire) {
+        return Err("Close the game before updating.".to_owned());
+    }
+    if state.build.lock().map_err(lock_error)?.is_some()
+        || state.setup_running.load(Ordering::Acquire)
+    {
+        return Err("Wait for the game to be ready before updating.".to_owned());
+    }
+    Ok(())
+}
+
+/// Downloads the release that was found, puts it in this launcher's place and starts it.
+#[tauri::command]
+async fn install_update(app: AppHandle, state: State<'_, LauncherState>) -> Result<(), String> {
+    refuse_while_busy(&state)?;
+    let update = state
+        .update
+        .lock()
+        .map_err(lock_error)?
+        .clone()
+        .ok_or_else(|| "Look for updates first.".to_owned())?;
+    let mut downloaded = 0;
+    let package = update
+        .download(
+            |bytes, total| {
+                downloaded += bytes;
+                let _ = app.emit("update-progress", UpdateProgress { downloaded, total });
+            },
+            || (),
+        )
+        .await
+        .map_err(|error| format!("Could not download the update: {error}"))?;
+    // A game can have been started during the download.
+    refuse_while_busy(&state)?;
+    // Data that is being moved holds this lock: the new launcher starts once that is done.
+    let _core = state.core.lock().map_err(lock_error)?;
+    update
+        .install(package)
+        .map_err(|error| format!("Could not install the update: {error}"))?;
+    app.restart()
 }
 
 #[tauri::command]
@@ -777,8 +920,11 @@ fn launch_game(
         .spawn()
         .map_err(|error| format!("Could not launch the native port: {error}"))?;
     drop(core);
+    let game_running = state.game_running.clone();
+    game_running.store(true, Ordering::Release);
     thread::spawn(move || {
         let result = child.wait();
+        game_running.store(false, Ordering::Release);
         let (success, message) = match result {
             Ok(status) => (status.success(), format!("Game exited with {status}.")),
             Err(error) => (
@@ -845,11 +991,14 @@ fn main() {
         scan_running: Arc::new(AtomicBool::new(false)),
         setup_running: Arc::new(AtomicBool::new(false)),
         build: Arc::new(Mutex::new(None)),
+        game_running: Arc::new(AtomicBool::new(false)),
+        update: Arc::new(Mutex::new(None)),
     };
     let running = state.clone();
 
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(state)
         .setup(|app| {
             if let Ok(resources) = app.path().resource_dir()
@@ -861,6 +1010,10 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             get_state,
+            set_update_channel,
+            put_off_update,
+            check_update,
+            install_update,
             save_disc_folder,
             open_saves_folder,
             open_mods_folder,

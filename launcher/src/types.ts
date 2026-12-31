@@ -3,6 +3,8 @@ export type GameId = 'sly1' | 'sly2' | 'sly3';
 
 export type DisplayMode = 'windowed' | 'borderless_fullscreen';
 
+export type UpdateChannel = 'stable' | 'dev';
+
 export interface VersionDefinition {
   game_id: GameId;
   id: string;
@@ -60,6 +62,21 @@ export interface AppSnapshot {
   included: GameId[];
   mods: Record<string, Mod[]>;
   startup_status: string | null;
+  /** Null when this launcher cannot replace itself. */
+  update_channel: UpdateChannel | null;
+}
+
+export interface UpdateOffer {
+  version: string;
+  notes: string;
+  /** The channel the user changed to, when the release is from there. */
+  switch_to: UpdateChannel | null;
+  ask: boolean;
+}
+
+export interface UpdateProgress {
+  downloaded: number;
+  total: number | null;
 }
 
 export interface ScanFinished {

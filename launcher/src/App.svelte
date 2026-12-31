@@ -8,6 +8,7 @@
   import Message from './components/Message.svelte';
   import ModsPage from './components/ModsPage.svelte';
   import SettingsPage from './components/SettingsPage.svelte';
+  import UpdateWindow from './components/UpdateWindow.svelte';
   import { launcher } from './lib/launcher.svelte';
 
   onMount(() => launcher.start());
@@ -26,6 +27,7 @@
     <main><SettingsPage /></main>
   {/if}
   <Message />
+  {#if launcher.updateShown}<UpdateWindow />{/if}
 </div>
 
 <style>

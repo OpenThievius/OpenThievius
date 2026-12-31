@@ -21,7 +21,7 @@
   const image = $derived(version ? launcher.imageOf(game.id, version.id) : '');
   const program = $derived(launcher.programOf(game.id));
   const included = $derived(launcher.isIncluded(game.id));
-  const chosen = $derived(!!launcher.snapshot?.config.game_ports[game.id]);
+  const chosen = $derived(launcher.isChosen(game.id));
   const display = $derived(launcher.displayOf(game.id));
   const resolution = $derived(launcher.resolutionOf(game.id));
   const saves = $derived(launcher.snapshot?.saves[game.id]);
@@ -102,7 +102,7 @@
         id: 'program',
         name: 'Game program',
         icon: 'program',
-        value: included && !chosen ? 'Included' : program ? 'Built' : 'Not built',
+        value: chosen ? 'Your own' : included ? 'Included' : program ? 'Built' : 'Not built',
         line:
           included && !chosen
             ? 'Comes with the launcher'
@@ -285,8 +285,19 @@
             <p class="path" title={program}>
               {program || 'It is compiled on this computer from your own disc.'}
             </p>
+            {#if included}
+              <p>
+                {chosen
+                  ? 'You picked this program: updates of the launcher do not change it.'
+                  : 'It is updated with the launcher.'}
+              </p>
+            {/if}
           </div>
-          {#if image && step !== 'not-playable'}
+          {#if included && chosen}
+            <button disabled={busy} onclick={() => launcher.useIncludedProgram(game.id)}>
+              Use the included one
+            </button>
+          {:else if !included && image && step !== 'not-playable'}
             <button disabled={busy} onclick={() => launcher.rebuild(game.id)}>
               <Icon name="build" size={16} />{program ? 'Rebuild' : 'Build'}
             </button>
