@@ -52,7 +52,7 @@ impl Default for LauncherConfig {
 
 impl Default for DisplayMode {
     fn default() -> Self {
-        Self::Windowed
+        Self::BorderlessFullscreen
     }
 }
 

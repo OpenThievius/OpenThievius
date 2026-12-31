@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 mod config;
 mod disc;
+mod port;
 
 use config::{DisplayMode, InstalledVersion, LauncherConfig};
 use disc::{ScanEvent, VersionDefinition};
+use port::Launch;
 use serde::Serialize;
 use std::{
     path::PathBuf,
@@ -37,6 +39,7 @@ struct AppSnapshot {
     config: LauncherConfig,
     versions: Vec<VersionDefinition>,
     installed_versions: Vec<String>,
+    port_versions: Vec<String>,
     startup_status: Option<String>,
 }
 
@@ -115,11 +118,18 @@ fn get_state(state: State<'_, LauncherState>) -> Result<AppSnapshot, String> {
                 .map(|_| key.clone())
         })
         .collect();
+    let port_versions = core
+        .definitions
+        .iter()
+        .filter(|version| port::runs_version(&version.game_id, &version.id))
+        .map(|version| version_key(&version.game_id, &version.id))
+        .collect();
     Ok(AppSnapshot {
         data_root: core.data_root.clone(),
         config: core.config.clone(),
         versions: core.definitions.clone(),
         installed_versions,
+        port_versions,
         startup_status: core.startup_status.clone(),
     })
 }
@@ -389,6 +399,9 @@ fn launch_game(
     if !core.config.is_playable(&game_id) {
         return Err("Play is disabled for this game in launcher settings.".to_owned());
     }
+    if !port::runs_version(&game_id, &version_id) {
+        return Err("The native port does not run this version of the game yet.".to_owned());
+    }
     let key = version_key(&game_id, &version_id);
     let installed = core
         .config
@@ -453,16 +466,19 @@ fn launch_game(
             );
         }
     }
+    let launch = Launch {
+        game_id: &game_id,
+        boot_executable: &installed.executable,
+        image: &image,
+        game_data: data_root.join(&game_id),
+        display_mode: mode,
+    };
     let mut child = Command::new(&port)
-        .arg(&installed.executable)
-        .arg(&image)
+        .args(launch.arguments())
         .env("OPENTHIEVIUS_DISPLAY_MODE", display_mode)
         .env("OPENTHIEVIUS_GAME_ID", &game_id)
-        .env("OPENTHIEVIUS_GAME_DATA_DIR", data_root.join(&game_id))
-        .env(
-            "OPENTHIEVIUS_SAVE_DIR",
-            data_root.join(&game_id).join("saves"),
-        )
+        .env("OPENTHIEVIUS_GAME_DATA_DIR", &launch.game_data)
+        .env("OPENTHIEVIUS_SAVE_DIR", launch.saves())
         .env("OPENTHIEVIUS_WINDOW_WIDTH", "1280")
         .env("OPENTHIEVIUS_WINDOW_HEIGHT", "720")
         .spawn()

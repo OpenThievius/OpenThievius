@@ -14,9 +14,12 @@ checkout is present. Reference versions are omitted from installable versions.
 If another game's registry and project definitions are added, the launcher
 build discovers them the same way. It does not embed prototype entries.
 
-Sly 2 and Sly 3 have navigation pages and reserved data directories, but this
-repository does not yet contain their maintained retail definitions or native
-ports. Their pages therefore show that version definitions are not available.
+Sly 2 has the same definitions in `games/sly2/game.json`; its decompilation has
+no versions file to check them against. Both retail versions can be set up, but
+the native port runs NTSC-U only, so Play stays disabled for PAL.
+
+Sly 3 has a navigation page and a reserved data directory, but no maintained
+retail definitions or native port yet. Its page says so.
 
 ## Development
 
@@ -66,9 +69,15 @@ failed copy leaves the old data in place.
 
 ## Native port launch contract
 
-The launcher starts the configured game-port executable with two arguments:
-the verified local `boot.elf` path and the selected source image path. It also
-sets these environment variables:
+Each port is started with its own command line (`launcher/src/port.rs`):
+
+- Sly 1: the verified local `boot.elf` path and the selected source image path.
+- Sly 2 (built by `port/tools/build_sly2.py`): `--disc IMAGE --card SAVES --show`,
+  and `--windowed` unless borderless fullscreen is chosen. Its settings stay in
+  the standard data directory when the data root is moved; its saves move.
+
+The launcher also sets these environment variables. The Sly 2 port does not read
+them:
 
 | Variable | Value |
 |---|---|

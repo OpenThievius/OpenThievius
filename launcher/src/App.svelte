@@ -39,8 +39,15 @@
   $: versions = snapshot?.versions.filter((version) => version.game_id === selectedGame) ?? [];
   $: gameFound = found.filter((item) => item.game_id === selectedGame);
   $: playable = snapshot?.config.playable[selectedGame] !== false;
-  $: displayMode = snapshot?.config.display_mode[selectedGame] ?? 'windowed';
+  $: displayMode = snapshot?.config.display_mode[selectedGame] ?? 'borderless_fullscreen';
   $: gamePort = snapshot?.config.game_ports[selectedGame] ?? '';
+
+  // Declared with `$:` so that the version list is drawn again when a scan or a setup changes what they answer.
+  $: discsFor = (versionId: string) => gameFound.filter((item) => item.version_id === versionId);
+  $: installed = (versionId: string) => snapshot?.installed_versions.includes(`${selectedGame}:${versionId}`) ?? false;
+  $: portRuns = (versionId: string) => snapshot?.port_versions.includes(`${selectedGame}:${versionId}`) ?? false;
+  $: imageFor = (versionId: string) =>
+    discsFor(versionId)[0]?.image ?? snapshot?.config.installed[`${selectedGame}:${versionId}`]?.image ?? '';
 
   onMount(() => {
     const unlisteners: UnlistenFn[] = [];
@@ -143,18 +150,6 @@
       status = messageOf(error);
       statusTone = 'error';
     }
-  }
-
-  function discsFor(versionId: string) {
-    return gameFound.filter((item) => item.version_id === versionId);
-  }
-
-  function installed(versionId: string) {
-    return snapshot?.installed_versions.includes(`${selectedGame}:${versionId}`) ?? false;
-  }
-
-  function imageFor(versionId: string) {
-    return discsFor(versionId)[0]?.image ?? snapshot?.config.installed[`${selectedGame}:${versionId}`]?.image ?? '';
   }
 
   async function setupVersion(versionId: string) {
@@ -355,12 +350,13 @@
               {@const discs = discsFor(version.id)}
               {@const ready = installed(version.id)}
               {@const source = imageFor(version.id)}
-              {@const selectedForPlay = ready && playable && !!gamePort && !!source}
+              {@const supported = portRuns(version.id)}
+              {@const selectedForPlay = supported && ready && playable && !!gamePort && !!source}
               <article class="version-row">
                 <div class="version-region">{version.id.toUpperCase()}</div>
                 <div class="version-info">
                   <h3>{version.label}</h3>
-                  <p>{#if discs.length > 0}{discs.length} verified image{discs.length === 1 ? '' : 's'} found{:else if ready}Set up · source image not currently in scan folder{:else}No matching disc image found{/if}</p>
+                  <p>{#if discs.length > 0}{discs.length} verified image{discs.length === 1 ? '' : 's'} found{:else if ready}Set up · source image not currently in scan folder{:else}No matching disc image found{/if}{supported ? '' : ' · not playable in the native port yet'}</p>
                   {#if discs.length > 0}
                     <span class="image-path" title={discs[0].image}>{discs[0].image}</span>
                   {/if}
@@ -373,7 +369,7 @@
                   <button class="outline-button" disabled={discs.length === 0 || !!setupBusy || movingData} onclick={() => setupVersion(version.id)}>
                     {setupBusy === `${selectedGame}:${version.id}` ? 'Setting up…' : ready ? 'Set up again' : 'Set up'}
                   </button>
-                  <button class="primary-button" disabled={!selectedForPlay || !!setupBusy || movingData} title={!playable ? 'Play is disabled in Settings' : !gamePort ? 'Choose a native game port in Settings' : !ready ? 'Set up this version first' : ''} onclick={() => playVersion(version.id)}>
+                  <button class="primary-button" disabled={!selectedForPlay || !!setupBusy || movingData} title={!supported ? 'The native port does not run this version yet' : !playable ? 'Play is disabled in Settings' : !gamePort ? 'Choose a native game port in Settings' : !ready ? 'Set up this version first' : ''} onclick={() => playVersion(version.id)}>
                     Play <span aria-hidden="true">↗</span>
                   </button>
                 </div>
@@ -432,7 +428,7 @@
               </div>
               <div class="game-display-row">
                 <span>Display mode</span>
-                <select value={snapshot?.config.display_mode[game.id] ?? 'windowed'} onchange={(event) => setDisplayMode(game.id, event.currentTarget.value as DisplayMode)}>
+                <select value={snapshot?.config.display_mode[game.id] ?? 'borderless_fullscreen'} onchange={(event) => setDisplayMode(game.id, event.currentTarget.value as DisplayMode)}>
                   <option value="windowed">Windowed</option>
                   <option value="borderless_fullscreen">Borderless fullscreen</option>
                 </select>

@@ -35,3 +35,4 @@ Thumbs.db
 /launcher/dist/
 /launcher/target/
 /launcher/.svelte-kit/
+/launcher/gen/schemas/macOS-schema.json

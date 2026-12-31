@@ -35,6 +35,7 @@ export interface AppSnapshot {
   config: LauncherConfig;
   versions: VersionDefinition[];
   installed_versions: string[];
+  port_versions: string[];
   startup_status: string | null;
 }
 
