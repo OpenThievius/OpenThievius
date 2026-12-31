@@ -24,7 +24,7 @@ enum Command {
     kStopSound = 0x15,
     kPauseGroup = 0x16,
     kContinueGroup = 0x17,
-    kStopAllStreams = 0x18,
+    kStopAll = 0x18,
     kIsStillPlaying = 0x19,
     kDoesSoundLoop = 0x1A,
     kSetSoundParameters = 0x21,
@@ -264,7 +264,10 @@ int SoundMixer::command(int command, const void* payload, int size) {
         case kStopSound: m_blocks.stop(words[0]); return 0;
         case kPauseGroup:
         case kContinueGroup: m_blocks.pause_groups(words[0], command == kPauseGroup); return 0;  // a mask of the groups
-        case kStopAllStreams: m_streams.clear(); return 0;
+        case kStopAll:  // streams and bank sounds alike
+            m_streams.clear();
+            m_blocks.stop_all();
+            return 0;
         case kIsStillPlaying: return m_blocks.playing(words[0]) ? words[0] : 0;
         case kDoesSoundLoop: {
             const auto found = m_banks.find(words[0]);

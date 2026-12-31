@@ -65,6 +65,12 @@ int main(int, char **arguments) {
         Loudest();
         Send(0x15, sound);
         printf("%d\n", Send(0x19, sound) != 0);
+    } else if (!strcmp(scenario, "stop_all")) {
+        const int sound = Play(bank, index);
+        Loudest();
+        Send(0x18);
+        const int playing = Send(0x19, sound) != 0;
+        printf("%d %d\n", playing, Loudest(9600));
     } else if (!strcmp(scenario, "twice")) {
         const int first = Play(bank, index), second = Play(bank, index);
         printf("%d %d\n", Send(0x19, first) != 0, second != 0);
@@ -209,6 +215,9 @@ class SoundBlocksTest(unittest.TestCase):
 
     def test_a_stopped_sound_plays_what_follows_its_release_mark(self):
         self.assertEqual(self.values("stopped", "release"), [1])
+
+    def test_stopping_everything_silences_bank_sounds_without_their_release_part(self):
+        self.assertEqual(self.run_scenario("stop_all", "release"), [[0, 0]])
 
     def test_a_childs_volume_takes_the_place_of_its_records(self):
         self.assertAlmostEqual(self.values("loudness", "child")[0], self.values("loudness", "full")[0], delta=2)

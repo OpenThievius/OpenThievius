@@ -842,6 +842,14 @@ void BlockSounds::unload(const SoundBank* bank) {
     std::erase_if(m_loose, [bank](const std::unique_ptr<Note>& note) { return note->bank.get() == bank; });
 }
 
+void BlockSounds::stop_all() {
+    for (auto& sound : m_sounds) {
+        silence(*sound);
+    }
+    sweep(m_sounds);
+    m_loose.clear();
+}
+
 // A sound's turn in a tick, after those of the sounds below it.
 void BlockSounds::advance(Sound& sound) {
     if (sound.paused) {

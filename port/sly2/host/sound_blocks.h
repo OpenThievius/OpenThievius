@@ -54,6 +54,7 @@ public:
     void set_bend(int handle, int bend);
     void fade(int handle, int volume, int ticks);  // a negative volume is silence and then the end
     void unload(const SoundBank* bank);
+    void stop_all();  // silence at once: no release part runs
     void clear();
 
     // Adds the next `frames` frames to `sum` (interleaved left, right). `group_gain` is the amplitude that a volume group gives.
