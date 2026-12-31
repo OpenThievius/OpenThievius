@@ -33,6 +33,8 @@ Each of these stopped the game or changed what it did on Linux, and showed nothi
 - **The game's own `exit`, `printf` and others** took the place of the system's for the graphics driver: `own_names` keeps back the names the
   system has too, and shows the others to mods.
 - **Aliases**: ELF has no alias of a symbol in another object; data goes through `--defsym` and the world's members through `stubs.c`.
+- **An object defined twice**, once weakly in `stubs.c` and once in a host module: ELF keeps the host's and leaves the names of its members in the
+  weak one. The game queued its sounds on a list no one read, so it was silent. The build now refuses an object of `MEMBER_NAMES` that a host module defines.
 
 ## Finding where two systems part
 

@@ -95,11 +95,11 @@ ALIASES = (("_Z7sceReadiii", "sceRead"),
            ("_ZN4VIFS16AddVifUnpackRefsE3UPKiPviPPS1_", "_ZN11VIFS_22701016AddVifUnpackRefsE3UPKiPviPPS1_"))
 
 HOST_MODULE_NAMES = ("heap", "gs_services", "sdk_services", "varargs", "display_driver", "gifs_virtual", "ps2_float_c", "cd_services", "disc_data",
-                     "memcard_services", "pad_services", "pad_source", "player_input", "input_script", "play_guide", "script_text", "settings", "options_menu", "text_outline", "save_messages", "sound_services", "sound_mixer", "sound_blocks", "backfills", "by_value_services", "constructor_list", "call_trace", "movie_services", "world_services", "camera_services", "vtable_services", "vu0_services", "stream_services", "sound_members", "option_services", "emitter_members", "segment_services", "glob_services", "geom_services", "so_services", "step_services", "emitmesh_services", "aseg_services", "member_services", "texture_files", "mods")
+                     "memcard_services", "pad_services", "pad_source", "player_input", "input_script", "play_guide", "script_text", "settings", "options_menu", "text_outline", "save_messages", "sound_services", "sound_mixer", "sound_blocks", "backfills", "by_value_services", "constructor_list", "call_trace", "movie_services", "world_services", "camera_services", "vtable_services", "vu0_services", "stream_services", "option_services", "emitter_members", "segment_services", "glob_services", "geom_services", "so_services", "step_services", "emitmesh_services", "aseg_services", "member_services", "texture_files", "mods")
 
 
 # the load request's read buffer and the two buffers retail names inside it (stream_services.cpp)
-STREAM_DEFINES = ("B_002F7980", "B_00303980", "g_adrawentry", "B_003CF980", "g_sndsystem", "g_slotheapAmb", "g_slotheapStreamAmb")
+STREAM_DEFINES = ("B_002F7980", "B_00303980", "g_adrawentry", "B_003CF980")
 
 
 def suffixed_data_aliases():
