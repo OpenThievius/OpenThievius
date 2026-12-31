@@ -163,12 +163,18 @@ In task 1680 the original's log needs `--bank 531a0`; the port's recording is ab
 - Bank sounds, original against the mixer's figure: most are 7 to 19 % off either way. Not explained: 0xa6 -31 % and one 0x45 -49 % (weak matches),
   0x3d about half. The message of a4f37a0 is less exact about this than these figures.
 - Samples go through the sound processor's four-point kernel (`Interpolator`); fitted to speech in a capture, it leaves one gain at all heights.
-- Step kind 4 is an oscillator (`Oscillator` in `sound_mixer.cpp` describes its record). Known: target 4 (pitch), shapes 1 (sine, fitted, 0.92), 4 (triangle,
-  one weak fit) and 2 (square, only because it alone uses the duty), flags 1 (upside down) and 2 (random start). Not known: shapes 3 and 5 (5 and 29 uses; 5 may be
-  a random level), targets 1 and 3 (volume and pan?). In `scratch/tmp`: `osc.py` (all records, and which captures play them), `oscfit.py`,
-  `oscstart.py SOUND CAPTURE NTH SECONDS SHAPE` (fits a curve to a capture), `clicks.py SOUND CAPTURE` (pitch of each tone).
-- Gaps: step kinds 20, 24, 29, 30, 31; whether kind 27 (random pitch) also changes notes already playing (here only
-  those to come); movie sound (command 0x3B family); the answers to extension commands 0xB and 0xC.
+- Bank sounds (`host/sound_blocks.cpp`) follow snd989's specification of the game's driver (tag `v3.1.3a`, see
+  `THIRD_PARTY_NOTICES.md`): steps, choices, loops, release parts, child sounds, oscillators, registers, noise, limits. All 12,995
+  sounds of the disc's 43 banks play under the address and undefined-behaviour sanitizers. The loudness figures above were
+  taken before.
+- Compared with the original (`console_capture.py` on `first_paris_level.txt`): its `sound.log` fed to the mixer alone, at
+  the log's times, then `sound_levels.py` on both recordings. Five of the six tones heard clearly in the original are within
+  9 % (45/3 at 21 s is 47 % louder here: speech starts at the same moment and probably hides part of the original's, not
+  proven; the tones it takes in turn come in the original's order); 11 of the 12 sound handles the game names are the ones
+  the driver's numbering gives. Quieter tones are hidden under the original's music and speech.
+- Gaps: no reverb, no ducking, no 48-voice limit or theft, a smooth pan (command 0x21, flag 4) is set at once, the streams do not
+  follow the specification yet, movie sound (command 0x3B family), the answers to extension commands 0xB and 0xC. The mixer's
+  output has not been diffed against snd989 in its simulator.
 
 **Input and card:** `--input FILE` / `SLY2_INPUT` (format: `host/input_script.h`), `--card` / `SLY2_CARD`. Sly 2 reads the two button bytes in the
 other order than Sly 1: the swap is in `host/pad_source.cpp`, keep it out of the shared pad code.

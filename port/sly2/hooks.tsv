@@ -1,0 +1,6 @@
+# id	signature	function	unit
+sly2.jt.update	void(ptr,f32)	UpdateJt	new_13f888/UpdateJt.cpp
+sly2.jt.spend_gadget_power	void(ptr,i32)	SpendJtGadgetPower	new_13f888/SpendJtGadgetPower.cpp
+sly2.game.set_coins	void(ptr,i32)	SetGameCoins	new_161458/SetGameCoins.cpp
+sly2.game.gadget_acquired	i32(i32)	FGadgetAcquired	game-stepguard/FGadgetAcquired.cpp
+sly2.clock.set_rate	void(ptr,i32,f32)	SetClockRate	new_14cdb0/InitClock_file.cpp

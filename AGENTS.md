@@ -45,14 +45,16 @@ own AGENTS.md.
 - **Approved project reuse.** OpenRAC's own work and the maintainer-approved `SlyC00per/sly1-nx`
   work may be used within their stated licenses, openly credited in `THIRD_PARTY_NOTICES.md`.
   The sly1-nx scope, revision and port-specific fit are recorded in
-  `docs/port/SLY1_NX_REFERENCE.md`. Do not include game data or proprietary material.
+  `docs/port/SLY1_NX_REFERENCE.md`. `Joseph-DiGiovanni/snd989` (MIT) is allowed by its author
+  for the port's sound only. Do not include game data or proprietary material.
 - **Nothing from the prototype**: no code, data, names, signatures, types or file lists, and no
   tool that extracts them. What you write after looking at it must be entirely your own.
 - **No proprietary material ever touches the repository**: disc images, executables, extracted
   data, build output, dumps, compilers or links to them, SDK headers. `tools/proprietary.py`
   (run by `tests/check_repository.py` and CI) checks this; never weaken it to get a file in.
 - **Licence.** OpenThievius-authored work is AGPL-3.0-or-later. New source
-  files start with `SPDX-License-Identifier: AGPL-3.0-or-later`. Credited
+  files start with `SPDX-License-Identifier: AGPL-3.0-or-later`. The mod SDK
+  (`port/sdk/`) is MIT, so that mods can be under any license. Credited
   OpenRAC files retain their upstream license; currently imported hostgen,
   common and runtime files are GPL-3.0-or-later (LICENSE.md,
   THIRD_PARTY_NOTICES.md).

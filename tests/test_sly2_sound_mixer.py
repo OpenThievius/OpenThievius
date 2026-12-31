@@ -226,7 +226,7 @@ class SoundMixerTest(unittest.TestCase):
         (cls.build / "program.cpp").write_text(PROGRAM)
         done = subprocess.run(["clang++", "-std=c++20", "-O1", "-w", "-DSTREAM_SECTOR=%d" % STREAM_SECTOR, "-DBANK_SECTOR=%d" % BANK_SECTOR,
                                "-DVOICE_SECTOR=%d" % VOICE_SECTOR, "-DBRIGHT_SECTOR=%d" % BRIGHT_SECTOR,
-                               "-DDRIVER=%d" % DRIVER, "-I", str(HOST), str(cls.build / "program.cpp"), str(HOST / "sound_mixer.cpp"),
+                               "-DDRIVER=%d" % DRIVER, "-I", str(HOST), str(cls.build / "program.cpp"), str(HOST / "sound_mixer.cpp"), str(HOST / "sound_blocks.cpp"),
                                "-o", str(cls.build / "program")], capture_output=True, text=True)
         assert done.returncode == 0, done.stderr[:2000]
 
@@ -283,7 +283,8 @@ class SoundMixerTest(unittest.TestCase):
     def test_an_oscillator_starts_at_the_top_of_a_tones_range_or_at_its_bottom(self):
         note = 48000 * 2 ** ((60 - 86 + 66 / 128) / 12)
         above, below = (12 * math.log2(21 * 28 * 48000 / int(frames) / note) for frames in self.run_scenario("oscillator"))
-        self.assertTrue(1.8 < above < 2.1 and -12.1 < below < -11.5, (above, below))
+        # the tone starts at its note: the wave is heard from the first time its value changes, two ticks later
+        self.assertTrue(1.4 < above < 2.1 and -12.1 < below < -10, (above, below))
 
     def test_sectors_that_hold_something_else_do_not_start(self):
         self.assertEqual(self.run_scenario("wrong_data"), ["stream 0 bank 0"])

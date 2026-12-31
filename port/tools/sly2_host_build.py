@@ -27,6 +27,7 @@ import link_report  # noqa: E402
 import console_float  # noqa: E402
 import object_cache  # noqa: E402
 import sly2  # noqa: E402
+import sly2_hooks  # noqa: E402
 import stage_sly2  # noqa: E402
 
 UNITS = ["dmas/StartupDma_file.cpp", "sdk/sceDmaGetChan.cpp", "sdk/_SendDmaChain.cpp", "sdk/fun_002413e0.cpp", "sdk/fun_00241368.c",
@@ -289,13 +290,24 @@ def link_aliases(pairs):
     return ["-Wl,--defsym=%s=%s" % (name, target) for name, target in pairs]
 
 
-def own_names(build):
-    """The linker's arguments that keep the program's names from the system's libraries. The game brings its own copies of runtime functions; a
-    Linux library that asks for one by name (a graphics driver, __deregister_frame_info) would get the game's. macOS binds names by library."""
-    if sys.platform == "darwin":
-        return []
+SYSTEM_LIBRARIES = ("libc.so.6", "libm.so.6", "libstdc++.so.6", "libgcc_s.so.1")
+
+
+def system_names():
+    """The names that the system's libraries give to every program on Linux."""
+    paths = [subprocess.run(["clang++", "-print-file-name=" + name], capture_output=True, text=True, check=True).stdout.strip() for name in SYSTEM_LIBRARIES]
+    listing = subprocess.run([link_report.nm_executable(), "--dynamic", "--defined-only", "--format=just-symbols", *paths], capture_output=True, text=True, check=True)
+    return {line.split("@")[0] for line in listing.stdout.splitlines()}
+
+
+def own_names(build, objects):
+    """The linker's arguments, on Linux, that show the program's names to mods and keep back those the system has too. The game brings its own
+    copies of runtime functions: a library that asks for one by name (a graphics driver, __deregister_frame_info) would get the game's. macOS
+    binds names by library."""
+    defined = set().union(*defined_names(objects))
+    shown = sorted(name for name in defined - system_names() if re.fullmatch(r"\w+", name))
     script = build / "own_names.map"
-    script.write_text("{ local: *; };\n")
+    script.write_text("{ global: %s local: *; };\n" % " ".join(name + ";" for name in shown))
     return ["-Wl,--version-script=%s" % script]
 
 
@@ -447,7 +459,7 @@ def leave_out_failing_functions(staged, unit, messages=None):
 
 
 def build_program(program_source, build, executable, units=UNITS, tables=TABLES, host_modules=HOST_MODULES, stubs=False,
-                  defined_by_program=(), aliases=(), allow_failed=False, data_aliases=()):
+                  defined_by_program=(), aliases=(), allow_failed=False, data_aliases=(), hooks=()):
     """Stage the decompilation, build `units` of the game, the host, the renderer and `program_source`; returns the binary.
 
     units: a list of paths under the staged src/, or "all" for every staged unit. allow_failed: units that do not compile on the host
@@ -456,7 +468,8 @@ def build_program(program_source, build, executable, units=UNITS, tables=TABLES,
     data_aliases: (suffixed name, base name) pairs of data; each is aliased only when the link needs the name (the base then gets
     the placeholder, so every reader of the object sees one object, as at retail).
     stubs: close the link with traps for the functions nothing defines and zero-filled data (link_report's stubs and placeholders),
-    except the names in `defined_by_program` and the host's own (sly2_host_*)."""
+    except the names in `defined_by_program` and the host's own (sly2_host_*).
+    hooks: rows of port/sly2/hooks.tsv, the functions mods may replace (sly2_hooks)."""
     build = Path(build)
     units_requested = units
     source = source_checkout().resolve()
@@ -464,6 +477,7 @@ def build_program(program_source, build, executable, units=UNITS, tables=TABLES,
                                          sly2.read_tsv(source / sly2.INLINE_FUNCTIONS),
                                          sly2.read_tsv(source / sly2.BLOCKERS))
     staged = Path(stage_sly2.stage(source, build / "stage", classified)["staged_root"])
+    sly2_hooks.apply(staged, hooks)
     mini = build / "mini"
     (mini / "src" / "data").mkdir(parents=True)
     os.symlink(staged / "include", mini / "include")
@@ -513,6 +527,9 @@ def build_program(program_source, build, executable, units=UNITS, tables=TABLES,
     shaders = build / "shaders"
     shaders.mkdir()
     sw_pairs, sw_size = world_member_aliases(source, staged, build, sorted(still_missing))
+    if hooks:
+        (build / "hook_table.cpp").write_text(sly2_hooks.table_module(hooks))
+        host_modules = tuple(host_modules) + (("hook_table", build),)
     done = subprocess.run([sys.executable, str(ROOT / "port" / "tools" / "embed_renderer_shaders.py"), "--out", str(shaders),
                            *(str(ROOT / "port" / "renderer" / "shaders" / name)
                              for name in ("direct.vert", "direct.frag", "upscaled_texture_colours.glsl"))],
@@ -520,14 +537,14 @@ def build_program(program_source, build, executable, units=UNITS, tables=TABLES,
     assert done.returncode == 0, done.stderr
     (build / "program.cpp").write_text(program_source)
     include = ["-I", str(staged / "include"), "-I", str(HOST), "-I", str(HOST / "include"), "-I", str(RUNTIME / "include"),
-               "-I", str(ROOT / "port" / "common"), "-I", str(ROOT / "port"), "-I", str(shaders), *sdl3_flags()[0]]
+               "-I", str(ROOT / "port" / "common"), "-I", str(ROOT / "port"), "-I", str(ROOT / "port" / "sdk" / "include"), "-I", str(shaders), *sdl3_flags()[0]]
     jobs = [[*COMPILE_HOST, "-O1", "-c", *include, str(build / "program.cpp"), "-o", str(build / "program.o")],
             [*COMPILE_HOST, "-O1", "-c", *include, str(shaders / "renderer_shaders.cpp"), "-o", str(build / "shaders.o")]]
     names = ["aliases.o", "program.o", "shaders.o"]
     for name, path in host_modules:
         # Unoptimized, the first ones do not keep up with the frames. The others are optimized too: of a template that several files use
         # the linker keeps one copy, which can be the slowest.
-        optimize = "-O2" if name in ("vif1", "vu1", "vu1_translated", "software_gs", "texture_check", "gpu_gs", "gs_bridge", "gs_stream", "gs_thread", "sound_mixer") else "-O1"
+        optimize = "-O2" if name in ("vif1", "vu1", "vu1_translated", "software_gs", "texture_check", "gpu_gs", "gs_bridge", "gs_stream", "gs_thread", "sound_mixer", "sound_blocks") else "-O1"
         jobs.append([*COMPILE_HOST, optimize, "-c", *include, str(path / (name + ".cpp")), "-o", str(build / (name + ".o"))])
         names.append(name + ".o")
     for source_file in RENDERER_SOURCES:
@@ -577,7 +594,11 @@ def build_program(program_source, build, executable, units=UNITS, tables=TABLES,
         objects = without_host_replaced(objects, build, staged, host_defined)
         objects = rename_duplicates(objects, build, staged)
     binary = build / executable
-    done = subprocess.run(["clang++", *link_report.SANITIZE[:1], *own_names(build), *link_aliases(list(merged) + (list(data_aliases) if sys.platform != "darwin" else [])), *objects, *(str(build / name) for name in names), *sdl3_flags()[1], "-o", str(binary)],
+    linked = [*objects, *(str(build / name) for name in names)]
+    # mods find the program's symbols by name (openthievius_api.symbol); macOS exports them without being asked
+    names_for_mods = [] if sys.platform == "darwin" else [*own_names(build, linked), "-ldl"]
+    done = subprocess.run(["clang++", *link_report.SANITIZE[:1], *names_for_mods, *link_aliases(list(merged) + (list(data_aliases) if sys.platform != "darwin" else [])),
+                           *linked, *sdl3_flags()[1], "-o", str(binary)],
                           capture_output=True, text=True)
     assert done.returncode == 0, done.stderr[:3000]
     return binary

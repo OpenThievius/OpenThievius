@@ -46,6 +46,13 @@ port-only replacements separate from matching `sly1-decomp` sources. This
 exception does not cover game data, proprietary material, or material
 `sly1-nx` itself took from other sources.
 
+The author of [`snd989`](https://github.com/Joseph-DiGiovanni/snd989), a
+replacement for the PlayStation 2 sound driver of the Sly games, has
+explicitly allowed its use here (MIT license). Its specification and code may
+be used in the port, never in a matching decompilation. Credit the reviewed
+revision in `THIRD_PARTY_NOTICES.md`. This does not cover game data or the
+original driver it describes.
+
 ## No proprietary material touches the repositories
 
 Never, not in a commit, on a branch, in a pull request, an issue or a chat:

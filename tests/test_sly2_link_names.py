@@ -31,10 +31,17 @@ class LinkNames(unittest.TestCase):
         with self.on("linux"):
             self.assertEqual(host_build.link_aliases([("B_1", "B_2"), ("B_2", "g_one")]), ["-Wl,--defsym=B_1=g_one", "-Wl,--defsym=B_2=g_one"])
 
-    def test_a_linux_program_keeps_its_names_to_itself(self):
-        with self.on("linux"):
-            host_build.own_names(self.build)
-        self.assertIn("local: *;", (self.build / "own_names.map").read_text())
+    def names_shown(self):
+        with mock.patch.object(host_build, "system_names", return_value={"exit"}), \
+                mock.patch.object(host_build, "defined_names", return_value=[["UpdateSw", "exit"]]):
+            host_build.own_names(self.build, ["unit.o"])
+        return (self.build / "own_names.map").read_text()
+
+    def test_a_linux_program_shows_the_game_s_names_to_mods(self):
+        self.assertIn("global: UpdateSw;", self.names_shown())
+
+    def test_a_linux_program_keeps_back_a_name_the_system_has(self):
+        self.assertNotIn("exit", self.names_shown())
 
     def test_the_world_has_room_for_its_members(self):
         stubs = self.build / "stubs.c"
