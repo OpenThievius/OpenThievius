@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The sound module's playing half: takes the commands of the game's sound library (sound_services.h) and mixes the streams and the bank sounds they
-// name, read from the player's disc, to 48 kHz stereo. The envelope, the ADPCM decoder, the reading of a tone's note and of a bank sound's steps are
-// adapted from sly1-nx (THIRD_PARTY_NOTICES.md); the formats below were checked on Sly 2's disc and against the game's code.
+// name, read from the player's disc, to 48 kHz stereo. The formats below were checked on Sly 2's disc and against the game's code.
 //
 // A stream (command 0x68, sub-command 1, of the driver extension 0x524B5553) starts at a sector with a 0x800-byte header: the four characters " KPV",
 // a channel's bytes, the header's size, twice the interleave, the rate, the number of channels, and four bytes for each channel: its volume of 127, its
@@ -9,9 +8,7 @@
 // music mixes are the slots 0 to 2 of one stream. A line of speech is a stream of another form: the characters "VAGp", then, the high byte first, the
 // bytes of its samples (at 0x0C) and its rate (at 0x10), and one channel from 0x30 on without gaps.
 //
-// A bank (command 3) holds an "SBlk" block and its samples. The block has 12-byte sounds (volume of 127, volume group, pan, number of steps, flags,
-// first step), 8-byte steps (a kind in the top byte and its argument, then the wait before it in 240ths of a second) and 24-byte tones. Flag 1 of a
-// sound says that it goes on until it is stopped: it is set on exactly the 30 sounds of the first bank whose steps or samples loop.
+// A bank (command 3) and its sounds: see sound_blocks.h.
 #ifndef SLY2_HOST_SOUND_MIXER_H
 #define SLY2_HOST_SOUND_MIXER_H
 
@@ -26,11 +23,11 @@
 #include <thread>
 #include <vector>
 
+#include "sound_blocks.h"
+
 namespace sly2::host {
 
-struct SoundBank;
 struct SoundStream;
-struct SoundVoice;
 
 class SoundMixer {
 public:
@@ -64,7 +61,7 @@ private:
     std::mutex m_mutex;
     std::map<int, std::shared_ptr<SoundBank>> m_banks;
     std::map<int, std::unique_ptr<SoundStream>> m_streams;
-    std::map<int, std::unique_ptr<SoundVoice>> m_voices;
+    BlockSounds m_blocks;
     std::map<int, float> m_group_volumes;
     int m_next_bank = 1;
     int m_next_sound = 1;

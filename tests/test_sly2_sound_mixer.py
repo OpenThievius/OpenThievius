@@ -226,7 +226,7 @@ class SoundMixerTest(unittest.TestCase):
         (cls.build / "program.cpp").write_text(PROGRAM)
         done = subprocess.run(["clang++", "-std=c++20", "-O1", "-w", "-DSTREAM_SECTOR=%d" % STREAM_SECTOR, "-DBANK_SECTOR=%d" % BANK_SECTOR,
                                "-DVOICE_SECTOR=%d" % VOICE_SECTOR, "-DBRIGHT_SECTOR=%d" % BRIGHT_SECTOR,
-                               "-DDRIVER=%d" % DRIVER, "-I", str(HOST), str(cls.build / "program.cpp"), str(HOST / "sound_mixer.cpp"),
+                               "-DDRIVER=%d" % DRIVER, "-I", str(HOST), str(cls.build / "program.cpp"), str(HOST / "sound_mixer.cpp"), str(HOST / "sound_blocks.cpp"),
                                "-o", str(cls.build / "program")], capture_output=True, text=True)
         assert done.returncode == 0, done.stderr[:2000]
 
