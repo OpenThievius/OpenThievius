@@ -33,6 +33,7 @@ void DisplayDriver::start() {
 void DisplayDriver::stop() {
     if (!m_running.exchange(false)) return;
     m_tick.notify_all();
+    m_taken.notify_all();
     m_thread.join();
 }
 
@@ -46,6 +47,7 @@ void DisplayDriver::run() {
         status = (status ^ kStatusField) | kStatusVsync;
         sly2_host_mmio_write64(kGsStatus, status);
         const std::uint64_t buffers[2] = {sly2_host_mmio_read64(kDispFb1), sly2_host_mmio_read64(kDispFb2)};
+        sly2_host_note_shown_buffers(buffers[0], buffers[1]);
         if (buffers[0] != last_buffers[0] || buffers[1] != last_buffers[1]) {
             last_buffers[0] = buffers[0];
             last_buffers[1] = buffers[1];
@@ -57,6 +59,12 @@ void DisplayDriver::run() {
             ++m_vblanks;
         }
         m_tick.notify_all();
+        {
+            // A game that hears of the tick goes on to its next frame. While the window is still at an earlier frame that would fill its queue, and it
+            // draws all that wait before it shows the last: the game hears of it once the window has taken this one, and by the next tick at the latest.
+            std::unique_lock<std::mutex> lock(m_mutex);
+            m_taken.wait_until(lock, next, [&] { return m_flips_shown.load() == m_flips.load() || !m_running.load(); });
+        }
         sly2_host_raise_intc(kVblankCause);
     }
 }
@@ -67,8 +75,13 @@ bool DisplayDriver::pump(std::chrono::milliseconds timeout, const std::function<
         m_tick.wait_for(lock, timeout, [&] { return m_vblanks.load() != m_vblanks_seen || !m_running.load(); });
         m_vblanks_seen = m_vblanks.load();
     }
-    if (m_flips.load() == m_flips_shown) return false;
-    m_flips_shown = m_flips.load();
+    const std::uint64_t flips = m_flips.load();
+    if (flips == m_flips_shown.load()) return false;
+    {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        m_flips_shown = flips;
+    }
+    m_taken.notify_all();
     if (m_presenter) m_presenter(after_draw);
     ++m_presented;
     return true;

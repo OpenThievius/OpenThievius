@@ -1807,6 +1807,28 @@ add_typed_edits({
         (r"g_dfieldHalfOffset = GsCurrentField\(\) == 0;", "g_dfieldHalfOffset = 0;", 2),
         (r"g_2dedb8 = field;\n    g_dfieldHalfOffset = field == 0;", "g_2dedb8 = 0;\n    g_dfieldHalfOffset = 0;", 1),
         (r"if \(field != \(s32\)\(\(GS_PRIVILEGED_REGISTERS->csr >> GS_CSR_FIELD_SHIFT\) & 1\)\)", "if (false)", 1),
+        # A frame that is not drawn when its vertical blank comes is shown as soon as it is, and the next one begins at once. Retail's waits for the
+        # blank after, so frames of 17 ms were shown 30 times a second, and the host's threads slept for half of the time. A blank at which the
+        # driver has not seen the last swap does not count (host/mmio.h).
+        (r"(/\* The vertical blank's interrupt handler)", r"""static int s_vblankPassed; /* a blank came while no thread waited for it */
+
+extern "C" int sly2_host_flip_was_seen(void);
+
+\1""", 1),
+        (r"    if \(g_fVBlankWaiting != 0\) \{\n        g_fVBlankWaiting = 0;\n        iSignalSema\(g_idSemaVBlank\);\n    \}", """    if (sly2_host_flip_was_seen() != 0) {
+        if (g_fVBlankWaiting != 0) {
+            g_fVBlankWaiting = 0;
+            iSignalSema(g_idSemaVBlank);
+        } else {
+            s_vblankPassed = 1;
+        }
+    }""", 1),
+        (r"    g_fVBlankWaiting = 1;\n", """    if (s_vblankPassed != 0) {
+        s_vblankPassed = 0;
+        return;
+    }
+    g_fVBlankWaiting = 1;
+""", 1),
     ],
     "frm-splice-frame/frm_splice_frame_160f98.cpp": [(r"int vTop = \(g_2dedb8 & 1\) \? 0 : 0x10;", "int vTop = 8;", 1)],
 })

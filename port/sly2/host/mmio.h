@@ -44,6 +44,11 @@ void sly2_host_mmio_write32(uint32_t address, uint32_t value);
 void sly2_host_mmio_write64(uint32_t address, uint64_t value);
 int sly2_host_dma_transfers(int channel);        /* how many transfers the device has finished on a channel */
 
+/* The display driver notes the buffers on the display (DISPFB1 and DISPFB2) at each vertical blank; the second call says whether the game has left
+   them as they were noted. The game has two buffers: if it swapped twice between two looks, neither frame would be seen. Without a driver: 1. */
+void sly2_host_note_shown_buffers(uint64_t first, uint64_t second);
+int sly2_host_flip_was_seen(void);
+
 #ifdef __cplusplus
 }
 #endif

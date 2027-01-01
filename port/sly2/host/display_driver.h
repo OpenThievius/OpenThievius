@@ -5,8 +5,9 @@
 // semaphore SyncVBlank waits on, and its frame loop swaps the display environment (sceGsSwapDBuff writes the GS's DISPFB registers)
 // when a frame is finished. The driver is that GS: a thread ticks at the display rate, toggles the field bit of the GS status
 // register (CSR bit 13, which the game reads), sets the vertical-blank flag (bit 3), notes whether the DISPFB registers changed since
-// the last tick (the game swapped buffers: a frame is finished) and raises the interrupt in the kernel model. pump(), on the thread
-// that owns the window, waits for a tick and shows the frame, through the presenter (DisplayWindow::present), when one finished.
+// the last tick (the game swapped buffers: a frame is finished) and, once the window has taken that frame, raises the interrupt in the
+// kernel model. pump(), on the thread that owns the window, waits for a tick and shows the frame, through the presenter
+// (DisplayWindow::present), when one finished.
 #pragma once
 
 #include <atomic>
@@ -56,10 +57,10 @@ private:
     std::atomic<std::uint64_t> m_vblanks{0};
     std::atomic<std::uint64_t> m_flips{0};
     std::atomic<std::uint64_t> m_presented{0};
-    std::uint64_t m_flips_shown = 0;
+    std::atomic<std::uint64_t> m_flips_shown{0};  // the swaps the window has begun to show
     std::uint64_t m_vblanks_seen = 0;
     std::mutex m_mutex;
-    std::condition_variable m_tick;
+    std::condition_variable m_tick, m_taken;  // the next tick, for the window; the window took a frame, for the driver
 };
 
 }  // namespace sly2::host
