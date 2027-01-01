@@ -1,0 +1,36 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of new_154180/StaticInitSensorSight_file.cpp (sly2-decomp, GPL-3.0-or-later).
+
+<<<<<<< old
+/* the object the player is attached to: class 0xC reads its word at 0x194, the others the one at 0xE4 */
+struct ATTACHEDOBJ {
+    u8 unknown_0x0[0xE4];
+    s32 field_0xE4;
+    u8 unknown_0xE8[0xAC];
+    s32 field_0x194;
+};
+=======
+#include "pzo_hide.h"
+
+/* host: the word at 0x194 of class 0xC and at 0xE4 of the others is the second of the object's MEMBER, which a host keeps elsewhere */
+extern "C" long sly2_host_option_offset(void *object, int retail); /* where the object's class keeps a retail offset (option_services.cpp) */
+static inline s32 NSecondMemberWord(void *pobject, int ibMember)
+{
+    return *(s32 *)((char *)pobject + sly2_host_option_offset(pobject, ibMember) + __builtin_offsetof(MEMBER, unknown_0x4));
+}
+>>>>>>> new
+<<<<<<< old
+            if (pjt->field_0x4D4->field_0x194 != 0)
+=======
+            if (NSecondMemberWord(pjt->field_0x4D4, 0x190) != 0)
+>>>>>>> new
+<<<<<<< old
+            if (pjt->field_0x4D4->field_0xE4 != 0)
+=======
+            if (NSecondMemberWord(pjt->field_0x4D4, 0xE0) != 0)
+>>>>>>> new
+<<<<<<< old
+            return pjt->field_0x4D4->field_0xE4 == 0;
+=======
+            return NSecondMemberWord(pjt->field_0x4D4, 0xE0) == 0;
+>>>>>>> new
