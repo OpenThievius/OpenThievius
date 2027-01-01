@@ -13,6 +13,8 @@
 
 ## In progress
 
+- **Sly 1 port:** the NTSC-U version runs on macOS and Linux from the launcher, with sound, movies and saves. Every level loads and draws; the game
+  has not been played through. See [where it stands](port/SLY1_PROGRESS.md).
 - **Sly 2 port:** the NTSC-U version runs on macOS and on Linux, the Steam Deck included, from the launcher, with sound, movies and saves.
   Every level loads; the game has not been played through. See [where it stands](port/SLY2_PROGRESS.md) and [what has been seen to work](port/SLY2_COVERAGE.md).
 
@@ -21,8 +23,4 @@
 1. Play the jobs of Sly 2 to their end, episode by episode, and close what stops or looks wrong.
 2. Compare its sound with the original's in a hub and a job.
 3. Measure it on a Steam Deck: 60 frames a second is the aim.
-
-## On hold
-
-- **Sly 1 port:** the Linux/i386 build reached Paris through normal startup; graphics and a full playthrough are incomplete. See the
-  [native plan](port/NATIVE_PC_PLAN.md). It is to reuse what the Sly 2 port has built.
+4. Play Sly 1 from its start to its end, and close what stops or looks wrong; then its reverb, and a comparison with the original's picture.

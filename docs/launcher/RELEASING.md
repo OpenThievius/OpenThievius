@@ -1,6 +1,6 @@
 # Releasing the launcher
 
-The launcher is released as an AppImage for Linux x86-64, the Steam Deck's system, with the Sly 2 program in it. An installed
+The launcher is released as an AppImage for Linux x86-64, the Steam Deck's system, with the programs of Sly 1 and Sly 2 in it. An installed
 launcher finds the next release and replaces itself. `.github/workflows/launcher-release.yml` does all of it on GitHub.
 
 ## Channels
@@ -53,12 +53,12 @@ that release (not the tag) and run the failed job again.
 
 ## What the workflow does
 
-1. **program**: builds the Sly 2 program in the image of `port/packaging/linux`, with `prepare_sly2.py`.
-2. **release**: names the version (`tools/launcher_release.py`), builds the AppImage around the program
+1. **programs**: builds the Sly 1 and Sly 2 programs in the image of `port/packaging/linux`, with `prepare_sly1.py` and `prepare_sly2.py`, and starts them.
+2. **release**: names the version (`tools/launcher_release.py`), builds the AppImage around them
    (`launcher/packaging/build-appimage.sh`), signs it, and publishes it (`tools/publish_launcher.sh`). `latest.json` goes last, so
    a run that fails leaves the channel as it was. The development channel keeps its two newest builds.
 
-The program holds nothing read from a disc: the player's own is read while the game runs. The workflow has no disc, and none may be
+The programs hold nothing read from a disc: the player's own is read while the game runs. The workflow has no disc, and none may be
 added to it.
 
 ## The key

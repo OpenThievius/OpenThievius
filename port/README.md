@@ -2,38 +2,19 @@
 # Native port
 
 Native PC builds of the Sly games from their decompiled source and the assets of
-the player's own disc. Sly 2 is the one being worked on: see [Sly 2](#sly-2).
-The port of Sly 1 is on hold.
-
-## Sly 1 (on hold)
-
-The state is that of December 2026. Start with the
-[implementation plan](../docs/port/NATIVE_PC_PLAN.md) for the current pin,
-evidence and acceptance criteria.
+the player's own disc: [Sly 1](#sly-1) and [Sly 2](#sly-2).
 
 Native mods: [docs/port/MODS.md](../docs/port/MODS.md) (the SDK is `sdk/`).
 
-### Build and run
+## Sly 1
 
-The Linux/i386 SDL3 launcher is the development baseline. Follow the build
-commands and local dependency notes in the plan. The verified historical
-baseline used decomp `91de6fc6`. Migration to `5026fbf02` is in progress and
-its native link and gameplay remain unverified.
+The native 64-bit Sly 1 port is built with `port/tools/prepare_sly1.py`. Where it stands, how it is made and how it is
+checked is in [SLY1_PROGRESS.md](../docs/port/SLY1_PROGRESS.md). Its own parts are `sly1/program.cpp`, `sly1/host/` and
+`sly1/edits/`; the devices and the renderer are those of Sly 2.
 
-The launcher target is `port_native_sdl_host32`. The executable takes the
-US retail ELF and ISO or BIN as its two arguments. Keep all retail files,
-generated sources and captures outside version control.
-
-### Architecture
-
-Compile staged decompiled C++ for the host, with port-only adaptations in
-`port/`. SDL3 handles the window and input, and native OpenGL handles
-world rendering. The separate `port_native` guest runtime and VU
-interpreter are diagnostic infrastructure. See [design](../docs/port/DESIGN.md)
-and [asset preparation](../docs/port/ASSETS.md).
-
-Automated game runs require approval under [CONTRIBUTING](../CONTRIBUTING.md).
-Run the asset-free repository checks before requesting a game run.
+An earlier port for Linux/i386 reached Paris and is no longer worked on: `game/sly1-us/`, `sly1/host32/`,
+`sly1/native_host32/` and the `*_host32.py` tools. Its [plan](../docs/port/NATIVE_PC_PLAN.md),
+[design](../docs/port/DESIGN.md) and [asset preparation](../docs/port/ASSETS.md) are kept for what they record.
 
 ## Sly 2
 

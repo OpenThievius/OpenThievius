@@ -9,18 +9,15 @@ listens for scan and setup events.
 
 Sly 1 has NTSC-U and PAL retail definitions. The launcher reads the registry in
 `games/sly1/game.json` and checks its IDs, roles, boot paths, and SHA-1 values
-against `../sly1-decomp/config/versions.json` during the Rust build when that
+against `../sly1-decomp/matching/config/versions.json` during the Rust build when that
 checkout is present. Reference versions are omitted from installable versions.
 If another game's registry and project definitions are added, the launcher
 build discovers them the same way. It does not embed prototype entries.
 
 Sly 2 has the same definitions in `games/sly2/game.json`; its decompilation has
 no versions file to check them against. Both retail versions can be set up, but
-the native port runs NTSC-U only, so the PAL version is marked as not playable
-yet.
-
-Sly 1 is marked as not playable yet too: its port is not ready. Which versions
-can be played is decided in one place, `runs_version` in `launcher/src/port.rs`.
+the native ports of both games run NTSC-U only, so the PAL versions are marked as
+not playable yet. Which versions can be played is decided in one place, `runs_version` in `launcher/src/port.rs`.
 
 Sly 3 has a page and a reserved data directory, but no maintained retail
 definitions or native port yet. It is marked as not playable yet.
@@ -91,10 +88,10 @@ artifact path. The AppImage and all other build products are under the ignored
 `launcher/target/` directory. The first release target is x86-64 Linux
 AppImage; Windows and macOS packaging remain future work.
 
-`packaging/build-appimage.sh PROGRAM` puts a Sly 2 program for Linux into the
-AppImage, as OpenRAC's launcher carries its games: the player chooses a disc and
-plays, without a compiler. The program is built from sly2-decomp's source alone,
-the VU1 programs included, and holds nothing read from a disc.
+`packaging/build-appimage.sh PROGRAM ...` puts the games' programs for Linux, named
+`sly1` and `sly2`, into the AppImage, as OpenRAC's launcher carries its games: the player chooses a disc and
+plays, without a compiler. The programs are built from the decompilations' source
+alone and hold nothing read from a disc.
 
 ## Updates
 
@@ -112,10 +109,11 @@ a disc) takes an image from anywhere, recognizes it, sets it up and compiles the
 game. The main button says **Build and play** when a disc is known but nothing is
 built yet. A game that came with the launcher (above) is not compiled: it says **Play**.
 
-The build is one command of the port, `port/tools/prepare_sly2.py`. It gets
-sly2-decomp from its repository at the revision named by `project.port_revision`
-in `games/sly2/game.json`, compiles it and leaves the program in
-`sly2/port/sly2` in the data folder. The first build takes some minutes; later
+The build is one command of the port, `port/tools/prepare_sly1.py` or
+`prepare_sly2.py`. It gets the decompilation from its repository at the revision
+named by `project.port_revision` in the game's `game.json`, compiles it and leaves
+the program in `sly1/port/sly1` or `sly2/port/sly2` in the data folder. The first
+build of Sly 2 takes some minutes, that of Sly 1 less than one; later
 ones reuse the cache beside it. It needs Python 3, git, Clang (20 or later,
 or Apple's), pkg-config and SDL 3. The launcher finds the tool in the OpenThievius folder it was built in, or
 in the one `OPENTHIEVIUS_ROOT` names. Without either, choose a program that is
@@ -123,7 +121,7 @@ already built from the same menu.
 
 ## Logs
 
-What a game prints goes to a file for each run in `sly2/logs/` in the data folder,
+What a game prints goes to a file for each run in the game's `logs/` in the data folder,
 named after its start in UTC; a run that ended badly has `_crash` in its name and
 says where the game stopped. **Open the logs** in the three-dots menu shows them.
 The last 20 are kept. The player's home folder is written as `~`, so that a log can
@@ -131,7 +129,7 @@ be attached to a report.
 
 ## Mods
 
-A mod is a texture pack ([format](../port/SLY2_TEXTURE_PACKS.md)) or a built native mod
+Mods are for Sly 2 only. A mod is a texture pack ([format](../port/SLY2_TEXTURE_PACKS.md)) or a built native mod
 ([format](../port/MODS.md)). Adding one copies it into a folder of its own under `sly2/mods/` in the data folder,
 named by the mod's id for a native mod; a native mod added again is written over and keeps what it stored.
 
@@ -166,12 +164,11 @@ failed copy leaves the old data in place.
 
 Each port is started with its own command line (`launcher/src/port.rs`):
 
-- Sly 1: the verified local `boot.elf` path and the selected source image path.
-- Sly 2 (built by `port/tools/build_sly2.py`): `--disc IMAGE --card SAVES --show`,
+- Sly 1 and Sly 2: `--disc IMAGE --card SAVES --show`,
   and `--windowed` unless borderless fullscreen is chosen. Its settings stay in
   the standard data directory when the data root is moved; its saves move.
 
-The launcher also sets these environment variables. The Sly 2 port does not read
+The launcher also sets these environment variables. The ports do not read
 them:
 
 | Variable | Value |
@@ -184,7 +181,7 @@ them:
 | `OPENTHIEVIUS_WINDOW_HEIGHT` | `720` |
 
 The display mode and default window dimensions are launcher preferences for the
-native port to consume. A resolution chosen for Sly 2 is passed as `--scale N`;
+native port to consume. A chosen resolution is passed as `--scale N`;
 with Auto the game picks the least that covers its window. The launcher does not emulate the game or provide a
 native port executable itself. Play requires a version that the port runs, a
 verified setup and a built or chosen port executable.

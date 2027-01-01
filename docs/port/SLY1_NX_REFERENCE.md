@@ -1,6 +1,9 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 # Sly1-nx port reference
 
+> The 64-bit port ([SLY1_PROGRESS.md](SLY1_PROGRESS.md)) took the sound driver, the movies, the saves and VU0 from sly1-nx at
+> `3e882f2`; each file is listed in [THIRD_PARTY_NOTICES.md](../../THIRD_PARTY_NOTICES.md). What follows is about the first port.
+>
 > Architecture and reuse decisions on this page include dated investigations.
 > Consult the [native implementation plan](NATIVE_PC_PLAN.md) for active
 > build status and acceptance criteria.

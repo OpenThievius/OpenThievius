@@ -9,12 +9,13 @@ OpenThievius/
 │       └── game.json       discs, checksums, roles, where the decompilation lives
 ├── launcher/               the desktop launcher (Rust, Tauri and Svelte)
 ├── port/                   the native PC port
+│   ├── sly1/               Sly 1: its program, host services, host edits of the decompiled code
 │   ├── sly2/               Sly 2: its program, host services, host edits of the decompiled code, input scripts
 │   ├── tools/              what stages, builds, runs and compares the port
 │   ├── sdk/                the mod SDK (MIT)
 │   ├── common/, platform/, renderer/, runtime/   what the ports share
 │   ├── packaging/          the Linux build image
-│   └── sly1/, game/        Sly 1, on hold
+│   └── game/               Sly 1's first port (Linux/i386), no longer worked on; also sly1/host32, sly1/native_host32
 ├── tools/                  repository-wide tools: openthievius.py, disc.py, the launcher's releases
 ├── tests/                  the tools' tests and the repository check
 ├── docs/                   knowledge and rules that span the project
@@ -45,7 +46,7 @@ relative to this repository); `OPENTHIEVIUS_SOURCE_SLY1` (or `_SLY2`) points els
 the policies, and the cross-game knowledge.
 
 **Facts are kept once and checked.** A game's versions and checksums are in
-its project's `config/versions.json` (sly2-decomp has none yet) and in `game.json`;
+its project's versions file (`project.versions_file`; sly2-decomp has none yet) and in `game.json`;
 `python3 tools/openthievius.py check` fails when they differ. A file copied
 into a project is listed in `shared/files.json`, and the same check fails
 when the copy drifts.

@@ -8,9 +8,9 @@ repository follows the structure of OpenRAC: keep it that way.
 
 The umbrella of the OpenThievius project: the game registry (`games/*/game.json`), the tools
 that set up every game from your discs, the policies, the launcher (`launcher/`) and the native PC port (`port/`).
-The port of Sly 2 is the one being worked on; the port of Sly 1 is on hold.
+Both games have a native 64-bit port (docs/port/SLY1_PROGRESS.md, docs/port/SLY2_PROGRESS.md).
 The decompilations are sister repositories checked out beside this one: sly1-decomp
-(`../sly1-decomp`, or `OPENTHIEVIUS_SOURCE_SLY1`) and sly2-decomp (`../sly2-decomp`, or
+(`../sly1-decomp`, or `OPENTHIEVIUS_SOURCE_SLY1`; CC0-1.0) and sly2-decomp (`../sly2-decomp`, or
 `OPENTHIEVIUS_SOURCE_SLY2`; GPL-3.0-or-later, not AGPL). Decompilation work happens there, under its
 own AGENTS.md.
 
@@ -31,6 +31,11 @@ own AGENTS.md.
 | `python3 port/tools/compare_calls.py FIRST_LOG FIRST_NAMES SECOND_LOG SECOND_NAMES` | where the calls of two traced runs of the Sly 2 port part, on one computer or two (docs/port/SLY2_LINUX.md) |
 | `python3 port/tools/sound_levels.py RECORDING.wav LOG [--bank SECTOR]` | finds the speech and bank sounds that a sound log of the port or of a capture names in its recording: when, how loud and how high each is heard |
 | `python3 port/tools/prepare_sly2.py --out DIR` | the playable Sly 2 program in one command (source at the pinned revision, build, install): what the launcher runs |
+| `python3 port/tools/prepare_sly1.py --out DIR` | the playable Sly 1 program in one command, as for Sly 2: what the launcher runs (docs/port/SLY1_PROGRESS.md) |
+| `python3 port/tools/build_sly1.py --source DIR --out DIR [--sanitize address]` | builds Sly 1 from a checkout of sly1-decomp, only what changed |
+| `python3 port/tools/stage_sly1.py --source DIR --out DIR [--check]` | the host copy of sly1-decomp's code alone, and what does not compile in it or cuts a pointer |
+| `python3 port/tools/level_sweep_sly1.py --program FILE --disc IMAGE --out DIR [LEVEL ...]` | enters the levels of Sly 1, several at once, plays them at random and names those that stop |
+| `python3 port/tools/sly1_start_check.py PROGRAM` | starts a built Sly 1 without a disc and checks that it loads and asks for one (CI) |
 | `python3 port/tools/sly2_gaps.py check\|accept GAPS` | what a build of Sly 2 left out (its `gaps.txt`) against `port/sly2/known_gaps.txt` (CI) |
 | `python3 port/tools/sly2_start_check.py PROGRAM` | starts a built Sly 2 without a disc or a window and checks that the game's code runs (CI) |
 | `python3 tests/run_game_code.py` | the tests that need the source of sly2-decomp, against `tests/game_code_known_failures.txt` (CI) |
