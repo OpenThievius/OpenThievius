@@ -20,9 +20,9 @@ pub struct Launch<'a> {
     pub resolution: Option<u8>,
 }
 
-/// Whether a native port plays this version of the game. Sly 2 is the only one that does, built from the NTSC-U code.
+/// Whether a native port plays this version of the game. Those of Sly 1 and Sly 2 do, built from the NTSC-U code.
 pub fn runs_version(game_id: &str, version_id: &str) -> bool {
-    (game_id, version_id) == ("sly2", "us")
+    matches!((game_id, version_id), ("sly1" | "sly2", "us"))
 }
 
 impl Launch<'_> {
@@ -31,7 +31,7 @@ impl Launch<'_> {
     }
 
     pub fn arguments(&self) -> Vec<OsString> {
-        if self.game_id != "sly2" {
+        if !matches!(self.game_id, "sly1" | "sly2") {
             return vec![self.boot_executable.into(), self.image.into()];
         }
         let mut arguments: Vec<OsString> = vec![
@@ -82,6 +82,14 @@ mod tests {
     }
 
     #[test]
+    fn sly1_is_started_as_sly2_is() {
+        assert_eq!(
+            launch("sly1", DisplayMode::Windowed).arguments(),
+            launch("sly2", DisplayMode::Windowed).arguments()
+        );
+    }
+
+    #[test]
     fn sly2_fills_the_screen_unless_a_window_is_asked_for() {
         let arguments = launch("sly2", DisplayMode::BorderlessFullscreen).arguments();
         assert!(!arguments.contains(&"--windowed".into()));
@@ -108,13 +116,13 @@ mod tests {
     #[test]
     fn other_ports_take_the_boot_executable_and_the_image() {
         assert_eq!(
-            launch("sly1", DisplayMode::Windowed).arguments(),
+            launch("sly3", DisplayMode::Windowed).arguments(),
             ["/data/boot.elf", "/discs/my game.iso"]
         );
     }
 
     #[test]
-    fn only_the_american_sly2_is_playable() {
+    fn only_the_american_sly1_and_sly2_are_playable() {
         let versions = [
             ("sly1", "us"),
             ("sly1", "eu"),
@@ -123,6 +131,6 @@ mod tests {
             ("sly3", "us"),
         ];
         let playable = versions.map(|(game, version)| runs_version(game, version));
-        assert_eq!(playable, [false, false, true, false, false]);
+        assert_eq!(playable, [true, false, true, false, false]);
     }
 }

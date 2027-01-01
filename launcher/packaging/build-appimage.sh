@@ -1,16 +1,21 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# build-appimage.sh [PROGRAM]: builds the launcher's AppImage. With PROGRAM, the Sly 2 program for Linux x86-64, the player needs no compiler.
-# The program (prepare_sly2.py) holds nothing read from a disc: the player's own is read while the game runs.
+# build-appimage.sh [PROGRAM ...]: builds the launcher's AppImage. With the games' programs for Linux x86-64, each named as its game
+# (sly1, sly2), the player needs no compiler. They (prepare_sly1.py, prepare_sly2.py) hold nothing read from a disc: the player's own is
+# read while the game runs.
 set -euo pipefail
 
-program="${1:+$(realpath "$1")}"
+programs=()
+for program in "$@"; do
+    programs+=("$(realpath "$program")")
+done
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$repo_root/launcher"
 options=()
 rm -rf target/programs
-if [[ -n "$program" ]]; then
-    install -D --mode=755 "$program" target/programs/sly2
+if [[ ${#programs[@]} -gt 0 ]]; then
+    mkdir -p target/programs
+    install --mode=755 "${programs[@]}" target/programs/
     options=(--config packaging/included-program.json)
 fi
 npm ci
