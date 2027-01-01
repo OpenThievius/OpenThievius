@@ -1,6 +1,8 @@
 SPDX-License-Identifier: GPL-3.0-or-later
 Host edits of steprun-stream/InitJumper.cpp (sly2-decomp, GPL-3.0-or-later).
 
+The jumper of a guard or of Murray is an object of its own: its table at the host's place, its state where JUMPER has it.
+
 <<<<<<< old
 #include "sly2.h"
 extern char g_vtableJumper[];

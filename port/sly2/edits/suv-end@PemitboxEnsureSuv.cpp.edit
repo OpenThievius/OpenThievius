@@ -1,0 +1,10 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of suv-end/PemitboxEnsureSuv.cpp (sly2-decomp, GPL-3.0-or-later).
+
+An option target that returns the address the emitter's block holds as an `int`, which cuts a host pointer to 32 bits.
+
+<<<<<<< old
+extern "C" int PemitboxEnsureSuv(EMITTER *emitter, int ensk)
+=======
+extern "C" sptr PemitboxEnsureSuv(EMITTER *emitter, int ensk)
+>>>>>>> new

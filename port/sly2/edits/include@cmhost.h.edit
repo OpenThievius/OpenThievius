@@ -1,6 +1,8 @@
 SPDX-License-Identifier: GPL-3.0-or-later
 Host edits of include/cmhost.h (sly2-decomp, GPL-3.0-or-later).
 
+cmhost.h binds each retail function to an alias with an asm label: macOS puts an underscore in front of every C symbol, a label does not.
+
 <<<<<<< old
    Not wired, because retail's function takes something the virtual does not pass: CPTN::Update (UpdateCptn also reads a time step in $f12), which keeps
    the trapping default. A host links these functions only once the port supplies them, as for the menus (menuhost.h). */

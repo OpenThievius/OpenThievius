@@ -1,6 +1,8 @@
 SPDX-License-Identifier: GPL-3.0-or-later
 Host edits of include/murray.h (sly2-decomp, GPL-3.0-or-later).
 
+Murray's jumper is the last thing in a part the class keeps as bytes: a host's is 0xA0 bytes, not 0x70.
+
 <<<<<<< old
     void *PvCarry() { return (char *)this + 0x1910; } /* Murray's carry part, CarryThrow_Init's second one (JT::PvCarry is the first, at 0x11B0): InitMurray, PostMurrayLoad, GetMurrayCpdefi, HandleMurrayMessage, UpdateMurrayActive and NMurrayIgnoreIntersection pass its address */
     u8 runBlendA[0xB0]; /* reader: InitMurray (7) starts a run blend part here (InitRunBlend); SetMurrayCarryState passes it to ResetRunBlendFootsteps */

@@ -1,6 +1,9 @@
 SPDX-License-Identifier: GPL-3.0-or-later
 Host edits of include/script.h (sly2-decomp, GPL-3.0-or-later).
 
+The toggle's state list is a CRef pointer in its second argument (the binding passes `&states`).
+A script's command list follows the LO it derives from: 152 bytes on a host (retail's 0x50), the size of lo.h's LO there.
+
 <<<<<<< old
 struct SCRIPT {
     u8 unknown_0x0[0x50];

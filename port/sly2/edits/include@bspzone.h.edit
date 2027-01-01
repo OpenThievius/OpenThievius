@@ -1,0 +1,8 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of include/bspzone.h (sly2-decomp, GPL-3.0-or-later).
+
+<<<<<<< old
+    /* 0xF8 */ u8 geom[0x18];      /* LoadBspzoneFromBrx reads it (ReadGeom); the size is the gap up to state */
+=======
+    /* 0xF8 */ u8 geom[0x30];      /* LoadBspzoneFromBrx reads it (ReadGeom); the size is the gap up to state */
+>>>>>>> new

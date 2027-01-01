@@ -1,6 +1,11 @@
 SPDX-License-Identifier: GPL-3.0-or-later
 Host edits of slotheap/PvAllocSlotheapClearImpl_file.cpp (sly2-decomp, GPL-3.0-or-later).
 
+PvAllocCopyImpl takes the bytes to copy as an `int`, and DMAS_DetachCopy hands it a buffer: a pointer truncated to 32 bits on a host.
+StaticInitMemory stores retail's vtable table in the global allocator g_2dd590, whose PvAlloc the game's C++ then calls as a virtual
+(PvAllocCopyImpl): a host reads its own vtable format there (vtable_services.h).
+InitArena stores retail's vtable table in the arena's first word, which a host reads as its own vtable pointer (PvAlloc is a virtual)
+
 <<<<<<< old
 // SPDX-License-Identifier: GPL-3.0-or-later
 =======

@@ -44,7 +44,7 @@ void InvertMatrix4Affine(float *inverse, const float *matrix);
    the matrix's size and `stride` its row length in floats; `source` is left alone and the inverse is written to `inverse` with the same
    stride. Gauss-Jordan elimination with the largest pivot of the column; it gives up when the pivot is smaller than 0.0001 in magnitude
    (the draft's threshold), leaving `inverse` partly written. Returns 1 for an inverse, 0 for none. The wider declarations some callers
-   write (four ints) are retyped by the staging (port/tools/stage_sly2.py TYPED_EDITS). */
+   write (four ints) are retyped by the staging (port/sly2/edits). */
 int FInvertMatrix__FiPfT1(int stride, int count, float *source, float *inverse);
 
 /* The four side planes of a camera's view frustum (0x14DA08). `matrix` holds three rows of four floats (the camera's axes), `planes` receives

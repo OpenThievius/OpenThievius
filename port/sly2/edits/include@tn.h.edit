@@ -1,0 +1,8 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of include/tn.h (sly2-decomp, GPL-3.0-or-later).
+
+<<<<<<< old
+    /* 0xE4 */ u8 geom[0x18];       /* the collision geometry LoadCameraZone reads (ReadMeshFromStream); LoadCameraZone is the class's LoadFromBrx (slot 14) */
+=======
+    /* 0xE4 */ u8 geom[0x30];       /* the collision geometry LoadCameraZone reads (ReadMeshFromStream); LoadCameraZone is the class's LoadFromBrx (slot 14) */
+>>>>>>> new

@@ -1,6 +1,10 @@
 SPDX-License-Identifier: GPL-3.0-or-later
 Host edits of sm-so/CSo_LoadFromBrx.cpp (sly2-decomp, GPL-3.0-or-later).
 
+CSo_LoadFromBrx writes retail's record (0xB0 bytes, a local view of GEOM); a host's GEOM is wider, so it writes the shared type.
+A geom array holds one record more than retail's count says: a class adds a hull or a rider record after the load (CloneStepHullGeom, Swarm_PostLoad)
+and the retail extra-count slot says 0 for the classes whose tables the host dispatches to the default.
+
 <<<<<<< old
     req.cb = (cgeom + cgeomExtra) * sizeof(GEOM);
 =======

@@ -1,0 +1,35 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of include/soview.h (sly2-decomp, GPL-3.0-or-later).
+
+soview.h is the C view of SO at retail's offsets (4-byte pointers, the vtable word at 0xC): on a host the members are where so.h puts them (the vptr first,
+8-byte pointers). Staging then lays the view out as so.h's class (c_views.py), so a field upstream adds to SO moves these too.
+
+<<<<<<< old
+
+struct SOVIEW {
+=======
+
+#ifdef __mips__
+struct SOVIEW {
+>>>>>>> new
+<<<<<<< old
+};
+#endif
+=======
+};
+#else
+struct SOVIEW {
+    const struct SOVT *vt;
+    u8 unknown_0x8[0x40];
+    struct SO *field_0x48;
+    u8 unknown_0x50[0x50];
+    struct XF *pxfLinear;
+    struct XF *pxfAngular;
+    struct XF *pxfRoot;
+    u8 unknown_0xB8[0xC8];
+    struct PHYSVIEW *pphys;
+    struct OXA *poxa;
+};
+#endif
+#endif
+>>>>>>> new

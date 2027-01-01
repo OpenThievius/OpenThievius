@@ -1,6 +1,9 @@
 SPDX-License-Identifier: GPL-3.0-or-later
 Host edits of include/link.h (sly2-decomp, GPL-3.0-or-later).
 
+The region link of an object (LINK, link.h): two pointers before the sweep query (retail 0x20) and the entry in the path zone's list (retail 0x60),
+which is 0x18, 0x2C and 0x70 bytes in on a host. Several sources declare the part they read.
+
 <<<<<<< old
     /* 0x20 */ u8 region[0x50];       /* GoalFollowCrv_Update hands its address to func_001BD718 with the zone */
 };

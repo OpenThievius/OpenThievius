@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 /* The game's heap for a 64-bit host. Retail's allocator (src/memcard-memory) is a bump allocator over the main memory from the end of the
    program's image to the console's 32 MiB, written in 32-bit integers: the software heap grows up from the start of that range and
-   the stack heap down from its end. Staging types the allocator (stage_sly2.py, TYPED_EDITS) so it hands out pointers, and its start-up
+   the stack heap down from its end. Staging types the allocator (port/sly2/edits) so it hands out pointers, and its start-up
    (InitHeap) takes the range from here: one block of host memory, registered with the DMA (dma_address.h) so everything the game
    allocates can be named in a tag. The allocator's own state (its cursors and the stack of saved tops) is not in the decompilation's data
    yet, so it is defined here, as pointer-wide integers. C and C++. */

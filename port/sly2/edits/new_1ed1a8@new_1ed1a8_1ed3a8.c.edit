@@ -1,6 +1,9 @@
 SPDX-License-Identifier: GPL-3.0-or-later
 Host edits of new_1ed1a8/new_1ed1a8_1ed3a8.c (sly2-decomp, GPL-3.0-or-later).
 
+The drafts of the two id table adders store an entry's address in an `int` slot; the host's tables (InitIdHashTables) hold pointers.
+the unit's host form declares the second id table as entry pointers, and AddToIdTableB still stores an int in it
+
 <<<<<<< old
         g_apidTableB[index] = (int)entry;
 =======

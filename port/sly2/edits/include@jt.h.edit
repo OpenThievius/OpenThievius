@@ -1,6 +1,9 @@
 SPDX-License-Identifier: GPL-3.0-or-later
 Host edits of include/jt.h (sly2-decomp, GPL-3.0-or-later).
 
+Words of the player that hold an address: what holds the player (0x108C), the animation a gadget starts and the handle of the one it plays, which the
+animation functions write through; the four sources of the gadget's animation in the players' own classes.
+
 <<<<<<< old
     void *PvZap() { return (char *)this + 0xDF0; }       /* InitJtZap's part */
 =======

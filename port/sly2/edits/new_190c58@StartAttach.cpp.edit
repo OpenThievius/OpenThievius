@@ -1,0 +1,8 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of new_190c58/StartAttach.cpp (sly2-decomp, GPL-3.0-or-later).
+
+<<<<<<< old
+extern "C" void StartAttach(ATTACH *pattach, unsigned kind, LO *ptarget, s32 imember)
+=======
+extern "C" void StartAttach(ATTACH *pattach, unsigned kind, LO *ptarget, sptr imember)
+>>>>>>> new

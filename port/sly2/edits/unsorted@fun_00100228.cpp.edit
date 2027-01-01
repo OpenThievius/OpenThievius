@@ -1,0 +1,42 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of unsorted/fun_00100228.cpp (sly2-decomp, GPL-3.0-or-later).
+
+RefSetArgsFromSplice and SetSaveValueByName (save values) take a variable number of arguments, which a host passes in another place than named ones: their
+callers in the by-address form call them as they are defined.
+
+<<<<<<< old
+#include "sly2.h"
+extern "C" {
+int CopyScriptValue(int, char *);
+int CRef_Destruct(char *);
+int SetScriptValueBool(char *, int);
+struct BASIC;
+int FIsBasicDerivedFrom(BASIC *pbasic, int cidBase);
+void *RefSetArgsFromSplice__FiP4CRefP4OTYPe(void *pret, int carg, void *aref, void *aotyp, ...);
+int RefCallFIsBasicDerivedFrom(int result, int object, int unused, void *args)
+=======
+#include "sly2.h"
+#include "cref.h"
+#include "refsplice.h"
+extern "C" {
+int FIsBasicDerivedFrom(void *, int);
+void SetScriptValueBool(CRef *, int);
+CRef RefCallFIsBasicDerivedFrom(void *object, int count, CRef *arguments)
+>>>>>>> new
+<<<<<<< old
+    char resultRef[0x10] __attribute__((aligned(16)));
+=======
+    int kind = 7;
+>>>>>>> new
+<<<<<<< old
+    int aotyp = 7;
+    RefSetArgsFromSplice__FiP4CRefP4OTYPe(resultRef, 1, args, &aotyp, &classId);
+    SetScriptValueBool(resultRef, FIsBasicDerivedFrom((BASIC *)object, classId) != 0);
+    CopyScriptValue(result, resultRef);
+    CRef_Destruct(resultRef);
+=======
+    RefSetArgsFromSplice(1, arguments, &kind, &classId);
+    CRef result;
+    result.m_tagk = TAGK_Nil;
+    SetScriptValueBool(&result, FIsBasicDerivedFrom(object, classId) != 0);
+>>>>>>> new

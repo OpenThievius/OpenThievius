@@ -1,0 +1,19 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of po-screen/PrepareBlotMovie.cpp (sly2-decomp, GPL-3.0-or-later).
+
+<<<<<<< old
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+=======
+extern "C" void *sly2_host_scratchpad(void);
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+>>>>>>> new
+<<<<<<< old
+void EnableBufferedStreamUnpacking(STREAM *, int, int);
+=======
+void EnableBufferedStreamUnpacking(STREAM *, int, sptr);
+>>>>>>> new
+<<<<<<< old
+    EnableBufferedStreamUnpacking(&stream, 0x4000, 0x70000000);
+=======
+    EnableBufferedStreamUnpacking(&stream, 0x4000, (sptr)sly2_host_scratchpad());
+>>>>>>> new

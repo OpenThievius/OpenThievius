@@ -1,0 +1,18 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of hide-splice-gc/AttachPt_Init.c (sly2-decomp, GPL-3.0-or-later).
+
+<<<<<<< old
+
+void AttachPt_Init(struct ATTACHPT *attach) {
+    InitXfm((struct XFM *)attach);
+    bevy_player_p6_182c70(&attach->member);
+    attach->member.field_0x10 = 1;
+    attach->field_0x110 = 200.0f;
+    attach->member.field_0x1C = 0;
+=======
+
+void sly2_host_attach_point_init(struct ATTACHPT *);
+
+void AttachPt_Init(struct ATTACHPT *attach) {
+    sly2_host_attach_point_init(attach);
+>>>>>>> new

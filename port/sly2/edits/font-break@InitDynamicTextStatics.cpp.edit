@@ -1,6 +1,8 @@
 SPDX-License-Identifier: GPL-3.0-or-later
 Host edits of font-break/InitDynamicTextStatics.cpp (sly2-decomp, GPL-3.0-or-later).
 
+The dynamic text allocator is an object with its vptr first on a host (as the memory globals' allocator beside it): retail stores its table at 0.
+
 <<<<<<< old
 struct VTOBJ { void *pvtbl; int index; };
 

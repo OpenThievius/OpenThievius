@@ -1,0 +1,17 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of new_1fbf20/InitStreamAmb.cpp (sly2-decomp, GPL-3.0-or-later).
+
+The emitters store their vtable at retail's offset 0xC (`((AMBVPTR *)pamb)->vptr = g_vtableAmb;`): on a host that lands in the middle of the object's
+own fields, and the vptr, first in the host object, stays whatever the allocator held. The host vtable is built from retail's table (vtable_services.h).
+
+<<<<<<< old
+// SPDX-License-Identifier: GPL-3.0-or-later
+=======
+extern "C" void sly2_host_set_vptr_sized(void *, void *const *, int);
+// SPDX-License-Identifier: GPL-3.0-or-later
+>>>>>>> new
+<<<<<<< old
+    ((AMBVPTR *)amb)->vptr = g_vtableStreamAmb;
+=======
+    sly2_host_set_vptr_sized(amb, (void *const *)g_vtableStreamAmb, 36);
+>>>>>>> new

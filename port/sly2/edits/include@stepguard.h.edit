@@ -1,6 +1,8 @@
 SPDX-License-Identifier: GPL-3.0-or-later
 Host edits of include/stepguard.h (sly2-decomp, GPL-3.0-or-later).
 
+A direction animation: a BASIC at a host's sizes (port/sly2/host/include/sly2_host_diranim.h).
+
 <<<<<<< old
     /* 0xE20 */ u8 diranim[0x40]; /* StartAnimref: the pinst of a kind-3 ANIMREF (StartDirAnim clears 0x40 bytes of it: its DIRANIM) */
 =======

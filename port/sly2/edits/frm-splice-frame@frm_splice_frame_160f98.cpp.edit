@@ -1,0 +1,8 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of frm-splice-frame/frm_splice_frame_160f98.cpp (sly2-decomp, GPL-3.0-or-later).
+
+<<<<<<< old
+    int vTop = (g_2dedb8 & 1) ? 0 : 0x10;
+=======
+    int vTop = 8;
+>>>>>>> new

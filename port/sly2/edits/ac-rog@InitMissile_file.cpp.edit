@@ -1,6 +1,8 @@
 SPDX-License-Identifier: GPL-3.0-or-later
 Host edits of ac-rog/InitMissile_file.cpp (sly2-decomp, GPL-3.0-or-later).
 
+The missile family's loader passes the object and the stream on (retail's registers carried them), the property list by address.
+
 <<<<<<< old
 void InitMissile();
 

@@ -1,6 +1,10 @@
 SPDX-License-Identifier: GPL-3.0-or-later
 Host edits of crv-lo/PhitfxSpawn_156548.cpp (sly2-decomp, GPL-3.0-or-later).
 
+The player's parts (jt_parts.py lays them out): the pointers their headers do not name, the retail offsets their comments and views lack, and the
+places that kept an address in 32 bits or counted a part in retail's bytes.
+An object's frame pointer follows the vptr on a host: assigning through the object's own address, as retail's offset 0 allows, would replace the vptr.
+
 <<<<<<< old
 extern "C" char g_vtableHitFx;
 =======

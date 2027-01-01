@@ -1,6 +1,8 @@
 SPDX-License-Identifier: GPL-3.0-or-later
 Host edits of memcard-memory/memcard_memory_1ae150.cpp (sly2-decomp, GPL-3.0-or-later).
 
+retail's own malloc and free are stubs (0 and nothing): on a host they would replace the C library's for the whole program
+
 <<<<<<< old
 #include "alloc.h"
 

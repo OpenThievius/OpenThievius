@@ -6,8 +6,8 @@ short: what is true now, not a diary. History is in `git log`. What has been see
 
 ## Now (2026-12-31, sly2-decomp pin 9d97bda0: the final code, and the source of the five VU1 programs)
 
-Every gap is the port's to close. Host edits of a unit are files in `port/sly2/edits/` (format: `port/tools/sly2_edit_blocks.py`); an edit
-file replaces the unit's `TYPED_EDITS` entry in `stage_sly2.py`, and deleting it brings that entry back.
+Every gap is the port's to close. Host edits of a unit are files in `port/sly2/edits/` (format: `port/tools/sly2_edit_blocks.py`); they
+are the only place for them, and the reason for an edit is written above its blocks.
 
 `sly2_loop.py check --seconds 90` at this commit: milestone 9 of 9 in three runs, 5496 functions, picture 98.7 %, sound 73 to 81 % (the loudest
 sample; 82 to 86 % before the sound processor's interpolation, which softens the highs), 0 units fail, no edit skipped. Always pass `--seconds 90` and keep `SLY2_INPUT` (start_without_card.txt): the saved best was made so, and the default 30 s says WORSE.
@@ -296,10 +296,9 @@ tests, 6 at a time, 8 minutes).
 
 ## How the build works
 
-- Host changes go in `port/sly2/host`, rewrites of staged source in `TYPED_EDITS` (`port/tools/stage_sly2.py`), aliases in
+- Host changes go in `port/sly2/host`, edits of staged source in `port/sly2/edits`, aliases in
   `ALIASES` (`port/tools/build_sly2.py`). The staged copy of the last build is `port/sly2/scratch/loop/build/stage/staged`.
-- A `TYPED_EDITS` set applies whole or not at all. The dict literal holds keys far apart: search for a key before adding one,
-  a second entry silently replaces the first.
+- The edits of a unit apply whole or not at all.
 - A unit that does not compile is left out without an error.
 - Neither Mach-O nor ELF can alias a symbol of another object at an offset (`place_world_aliases`).
 - `sly2_host_build.without_host_replaced` renames host-defined names in units that also hold other functions.

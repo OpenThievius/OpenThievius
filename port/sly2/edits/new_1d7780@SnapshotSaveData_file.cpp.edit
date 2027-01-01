@@ -1,6 +1,8 @@
 SPDX-License-Identifier: GPL-3.0-or-later
 Host edits of new_1d7780/SnapshotSaveData_file.cpp (sly2-decomp, GPL-3.0-or-later).
 
+InitSymtab sizes the entry array as 16 bytes an entry (retail's SYMENTRY: a hash and three 4-byte words); a host's holds two pointers.
+
 <<<<<<< old
     preq->cb = 8;
 =======

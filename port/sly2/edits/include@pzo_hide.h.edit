@@ -1,6 +1,10 @@
 SPDX-License-Identifier: GPL-3.0-or-later
 Host edits of include/pzo_hide.h (sly2-decomp, GPL-3.0-or-later).
 
+The member block of the attachment classes (host/member_services.cpp): a second base with its own vtable. In C++ the classes derive from their real
+base (retail's offsets are retail's), the matched C that writes against retail's layout calls the host's constructors, and the member initialiser is the
+host's (it reads no vtable: the factory's vptr call attached the member's).
+
 <<<<<<< old
     /* 0x0 */ s32 field_0x0;   /* reader: SetJtPipeState (a PIPE's word at 0x190, passed to SetJtOverrideTn) */
 =======

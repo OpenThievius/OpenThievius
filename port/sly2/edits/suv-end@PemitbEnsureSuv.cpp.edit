@@ -1,0 +1,19 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of suv-end/PemitbEnsureSuv.cpp (sly2-decomp, GPL-3.0-or-later).
+
+Retail reads the reference count of a null block (address 0 is readable on the console, and holds a word below 2): the emitter has no block yet.
+The emitter's block is larger on a host than retail's 0x100 bytes: its allocations and its copy-on-write copies take its size.
+
+<<<<<<< old
+        emitter->ensured = ensk;
+        EMITB *pemitb = emitter->pemitb;
+=======
+        emitter->ensured = ensk;
+        if (emitter->pemitb == 0) return 0;
+        EMITB *pemitb = emitter->pemitb;
+>>>>>>> new
+<<<<<<< old
+            request.cb = 0x100;
+=======
+            request.cb = (int)sizeof(EMITB);
+>>>>>>> new

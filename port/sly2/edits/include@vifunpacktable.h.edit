@@ -1,0 +1,14 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of include/vifunpacktable.h (sly2-decomp, GPL-3.0-or-later).
+
+The streamed glob loader and the shader list it reads, by the host's layouts: SHD::cpart is at 32 and SHD::apart at 40 (pointers are 8 bytes),
+the glob entry keeps the detached copy's pointer and the entry array in two 8-byte slots (the entry's spare bytes: 24 and 32), the loader's VIFS is
+the host's 0x38 bytes.
+
+<<<<<<< old
+    u8 unknown_0x0[0x20];
+    /* 0x20 */ VIFUNPACKENTRY *aentry; /* both functions index it */
+=======
+    u8 unknown_0x0[0x28];
+    /* 0x28 on the host (SHD::apart) */ VIFUNPACKENTRY *aentry; /* both functions index it */
+>>>>>>> new

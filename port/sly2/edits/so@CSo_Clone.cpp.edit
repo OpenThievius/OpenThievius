@@ -1,6 +1,8 @@
 SPDX-License-Identifier: GPL-3.0-or-later
 Host edits of so/CSo_Clone.cpp (sly2-decomp, GPL-3.0-or-later).
 
+The record of a limb's transform (IKLIMB, binoc_joy_186610.cpp) starts with four pointers.
+
 <<<<<<< old
 #define XFCHAIN_BYTES 0xE0 // what is copied for one XFCHAIN
 =======

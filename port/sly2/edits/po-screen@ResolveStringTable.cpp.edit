@@ -1,0 +1,11 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of po-screen/ResolveStringTable.cpp (sly2-decomp, GPL-3.0-or-later).
+
+ResolveStringTable's local arena is the four 4-byte words of retail's Arena; a host's (slotheap/PvAllocSlotheapClearImpl_file.cpp) holds two pointers, and
+InitArena writes all of it: over the stack beside the arena, here the table pointer.
+
+<<<<<<< old
+struct ARENA { int a, b, c, d; };
+=======
+struct ARENA { void *a; int b; void *c; int d; };
+>>>>>>> new

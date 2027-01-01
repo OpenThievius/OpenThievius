@@ -1,6 +1,8 @@
 SPDX-License-Identifier: GPL-3.0-or-later
 Host edits of shd/LoadShadersFromBrx.cpp (sly2-decomp, GPL-3.0-or-later).
 
+SHD is wider on a host (pointers in it): its table is allocated by size, not by retail's 0x2C.
+
 <<<<<<< old
 int PqwVifsBitmapUpload__Fi(ZPR *zpr, int group);
 =======

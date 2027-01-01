@@ -1,6 +1,8 @@
 SPDX-License-Identifier: GPL-3.0-or-later
 Host edits of new_13d8b8/PloCloneLo.cpp (sly2-decomp, GPL-3.0-or-later).
 
+The clone's parent is an `int` here, which cuts a host pointer to 32 bits.
+
 <<<<<<< old
 extern "C" LO *PloNew(int, int, int, int);
 extern "C" LO *PloCloneLo(LO *plo, int paloParent) {

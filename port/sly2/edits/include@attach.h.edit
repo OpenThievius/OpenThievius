@@ -1,0 +1,88 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of include/attach.h (sly2-decomp, GPL-3.0-or-later).
+
+the blends and the runs as the structs their functions take them for, whose pointers are wide here
+
+<<<<<<< old
+#include "sw.h"
+
+=======
+#include "sw.h"
+#include "carrypart.h"
+#include "blendentry.h"
+#include "runblend.h"
+
+>>>>>>> new
+<<<<<<< old
+    /* 0x018 */ s32 imember;    /* StartAttach: the target's member index (AddAttachSafePoint passes it to AddSafePointOnMember) */
+=======
+    /* 0x018 */ sptr imember;    /* StartAttach: the target's member index (AddAttachSafePoint passes it to AddSafePointOnMember) */
+>>>>>>> new
+<<<<<<< old
+    /* 0x070 */ u8 blendA[0x100]; /* LoadAttach: BuildPlainBlend's second argument, with the quadword at 0x170 */
+=======
+    union {
+        u8 blendA[sizeof(BLENDENTRY) * 8];
+        /* 0x070 */ BLENDENTRY entriesA[8];
+    } __attribute__((aligned(16)));
+>>>>>>> new
+<<<<<<< old
+    /* 0x180 */ u8 runA[0x4];     /* InitAttach and LoadAttach take its address (InitRunBlend, PostStepLoadRun) */
+    /* 0x184 */ struct ASEG *pasegRunA; /* SetAttachSubstate (substate 4, kind 1) */
+    u8 unknown_0x188[0xA8];
+=======
+    union {
+        u8 runA[sizeof(RUNBLEND)];
+        /* 0x180 */ RUNBLEND runBlendA;
+        struct { u8 host_pad_pasegRunA[__builtin_offsetof(RUNBLEND, pasegbl)]; struct ASEG *pasegRunA; };
+    } __attribute__((aligned(16)));
+>>>>>>> new
+<<<<<<< old
+    /* 0x240 */ u8 runB[0x4];    /* InitAttach and LoadAttach take its address (InitRunBlend, PostStepLoadRun) */
+    /* 0x244 */ struct ASEG *pasegRunB; /* SetAttachSubstate (substate 4, kind 3) */
+    u8 unknown_0x248[0x18];
+    /* 0x260 */ f32 field_0x260; /* GetAttachRopeSlide passes this as the second SMP value to GSmooth */
+    u8 unknown_0x264[0x3C];
+    /* 0x2A0 */ f32 field_0x2A0; /* GetAttachRopeSlide passes this as the first SMP value to GSmooth */
+    u8 unknown_0x2A4[0x4C];
+=======
+    union {
+        u8 runB[sizeof(RUNBLEND)];
+        /* 0x240 */ RUNBLEND runBlendB;
+        struct { u8 host_pad_pasegRunB[__builtin_offsetof(RUNBLEND, pasegbl)]; struct ASEG *pasegRunB; };
+        struct { u8 host_pad_field_0x260[__builtin_offsetof(RUNBLEND, abl[0].velocity)]; f32 field_0x260; }; /* the slow run's speed */
+        struct { u8 host_pad_field_0x2A0[__builtin_offsetof(RUNBLEND, abl[1].velocity)]; f32 field_0x2A0; }; /* the fast run's */
+    } __attribute__((aligned(16)));
+>>>>>>> new
+<<<<<<< old
+    /* 0x330 */ u8 blendB[0x100]; /* LoadAttach: BuildPlainBlend's second argument, with the quadword at 0x430 */
+=======
+    union {
+        u8 blendB[sizeof(BLENDENTRY) * 8];
+        /* 0x330 */ BLENDENTRY entriesB[8];
+    } __attribute__((aligned(16)));
+>>>>>>> new
+<<<<<<< old
+    /* 0x440 */ u8 carry[0x30];   /* InitAttach: Carry_Init; StartAttach: Carry_SetState; LoadAttach: Carry_InitReach */
+    /* 0x470 */ struct ASEG *pasegCarry; /* SetAttachSubstate (kinds 5 and 9): in the carry */
+    u8 unknown_0x474[0x50];
+    /* 0x4C4 */ LO *carryTarget;  /* StartAttach: the target of a kind 5 or 9 attach, handed to the carry */
+    u8 unknown_0x4C8[0x28];
+=======
+    union { /* the carry part, with the two of its words the attachment names */
+        /* 0x440 */ u8 carry[sizeof(CARRYPART)];
+        struct { u8 host_pad_pasegCarry[__builtin_offsetof(CARRYPART, pasegbl)]; struct ASEG *pasegCarry; };
+        struct { u8 host_pad_carryTarget[__builtin_offsetof(CARRYPART, plo)]; LO *carryTarget; };
+    } __attribute__((aligned(16)));
+>>>>>>> new
+<<<<<<< old
+    u8 unknown_0x504[0x8];
+=======
+    /* 0x504 */ void *ptemplateTargetIndicator; /* JT's name for it */
+    /* 0x508 */ struct ASEG *pasegPeekDefault; /* func_001424E0 */
+>>>>>>> new
+<<<<<<< old
+extern "C" void StartAttach(ATTACH *pattach, unsigned kind, LO *ptarget, s32 imember);
+=======
+extern "C" void StartAttach(ATTACH *pattach, unsigned kind, LO *ptarget, sptr imember);
+>>>>>>> new

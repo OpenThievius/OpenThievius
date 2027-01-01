@@ -1,0 +1,8 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of blip/ApplySpawnRecordLook.cpp (sly2-decomp, GPL-3.0-or-later).
+
+<<<<<<< old
+    EMITCOLORS *colorTable = (EMITCOLORS *)record->params.table;
+=======
+    EMITCOLORS *colorTable = (EMITCOLORS *)record->table;
+>>>>>>> new

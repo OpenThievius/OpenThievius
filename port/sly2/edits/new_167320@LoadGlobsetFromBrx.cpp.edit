@@ -1,6 +1,11 @@
 SPDX-License-Identifier: GPL-3.0-or-later
 Host edits of new_167320/LoadGlobsetFromBrx.cpp (sly2-decomp, GPL-3.0-or-later).
 
+The stage switch's nodes (0x10 bytes) and actions (8) hold a pointer in a union and so are wider on a host: its tables are sized by the types.
+The glob table is indexed as GLOBENTRY everywhere (HideAloGlob and its kin, the clone copy): its allocation is sized by that type, not by the
+loader's own view of an entry (GLOBINFO, narrower on a host).
+the unpack helper writes a pointer (the destination in the stream's buffer) through its last argument: an 8-byte slot on the host
+
 <<<<<<< old
     pglobset->apsaa = (SAA **)PvAllocSwClear(pglobset->cpsaa * 4);
 =======

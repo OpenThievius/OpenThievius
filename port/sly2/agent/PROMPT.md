@@ -112,7 +112,7 @@ Rules:
   port/sly2/scratch, and do not build into build/sly2, which is the owner's copy and may be running.
 - Never edit the decompilation snapshot (port/sly2/scratch/sly2-snapshot). Its pin is final: the decompilation has stopped
   changing, so what is missing there is the port's to solve. Bad names go in docs/port/SLY2_NAMING.md, for a later pull request.
-- A unit with a file in port/sly2/edits takes all its edits from that file, not from port/tools/stage_sly2.py. Put new edits
+- A unit with a file in port/sly2/edits takes all its edits from that file. Put new edits
   there (format: port/tools/sly2_edit_blocks.py). After a build, read its log for `typed edits skipped` and `unit left out`.
 - Derive everything yourself. The snapshot's headers hold GPL host forms after `#else /* !__mips__ */`: never copy them.
   Never paste retail disassembly into files or commits. Commit no picture, sound, text or data of the game: the coverage list

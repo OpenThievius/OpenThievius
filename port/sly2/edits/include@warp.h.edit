@@ -1,0 +1,20 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of include/warp.h (sly2-decomp, GPL-3.0-or-later).
+
+<<<<<<< old
+#include "lo.h"
+=======
+#include "xfm.h"
+>>>>>>> new
+<<<<<<< old
+struct WARP : LO {
+    u8 unknown_0x50[0xEC - 0x50];
+=======
+struct WARP : XFM {
+    u8 unknown_0xE0[0x10];
+>>>>>>> new
+<<<<<<< old
+    u8 unknown_0xF0[0x130 - 0xF0];
+=======
+    u8 unknown_0xF0[0x58];
+>>>>>>> new

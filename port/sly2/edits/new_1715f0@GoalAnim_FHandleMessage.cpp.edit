@@ -1,6 +1,8 @@
 SPDX-License-Identifier: GPL-3.0-or-later
 Host edits of new_1715f0/GoalAnim_FHandleMessage.cpp (sly2-decomp, GPL-3.0-or-later).
 
+the vtable by hand is retail's; the virtual function is the same slot
+
 <<<<<<< old
                     /* Slot35 called by hand, the vtable and the heading rows read before the velocity is turned */
 =======

@@ -1,0 +1,11 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of new_1e7a28/LoadPaletteFromBrx.cpp (sly2-decomp, GPL-3.0-or-later).
+
+<<<<<<< old
+    ReadBufferedStreamBytes(pbis, 0x10, ppalette);
+    unsigned cb = ppalette->cword * sizeof(u32);
+=======
+    ReadBufferedStreamBytes(pbis, 0x10, ppalette);
+    ppalette->pdata = (unsigned *)(sptr) * (unsigned *)((char *)ppalette + 0xC);
+    unsigned cb = ppalette->cword * sizeof(u32);
+>>>>>>> new

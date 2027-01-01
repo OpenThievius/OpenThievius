@@ -1,0 +1,18 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of suv/CloneSuv.c (sly2-decomp, GPL-3.0-or-later).
+
+CloneSuv names the shared count through a padded view whose pointer sits at 0xE4: the emitter's block count, found by the host (emitter_members.cpp).
+
+<<<<<<< old
+void CloneXfm(struct SUV *suv, struct SUV *suvSource); /* extern */
+
+=======
+void CloneXfm(struct SUV *suv, struct SUV *suvSource); /* extern */
+s32 *sly2_host_suv_share_count(void *suv);
+
+>>>>>>> new
+<<<<<<< old
+    pcshare = suv->pcshare;
+=======
+    pcshare = sly2_host_suv_share_count(suv);
+>>>>>>> new

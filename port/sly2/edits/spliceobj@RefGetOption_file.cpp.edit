@@ -1,6 +1,10 @@
 SPDX-License-Identifier: GPL-3.0-or-later
 Host edits of spliceobj/RefGetOption_file.cpp (sly2-decomp, GPL-3.0-or-later).
 
+The argument collector takes the list's CRef and returns a CRef by value as its callers declare (retail passes the result and the
+list in registers, and reads the list as a tag and a pair pointer): the draft's node and list views were retail's 32-bit layout.
+An object's address is stored whole, into the pointer-wide variable object_arguments.py gives the binding.
+
 <<<<<<< old
             } else if (otyp & 0x2000) {
                 *(int *)pv = refArg.m_tag.m_n;

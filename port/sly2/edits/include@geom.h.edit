@@ -1,6 +1,8 @@
 SPDX-License-Identifier: GPL-3.0-or-later
 Host edits of include/geom.h (sly2-decomp, GPL-3.0-or-later).
 
+GEOM's three blocks (the BSP tree and the two meshes) hold pointers: wider on a host.
+
 <<<<<<< old
         /* 0x10 */ struct GEOMLVO *plvo; /* the low word: EnsureSogeomLvo allocates it, UpdateStepPhys and SetStepHullPart write through it */
 =======

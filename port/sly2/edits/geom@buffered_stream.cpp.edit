@@ -1,6 +1,10 @@
 SPDX-License-Identifier: GPL-3.0-or-later
 Host edits of geom/buffered_stream.cpp (sly2-decomp, GPL-3.0-or-later).
 
+The reader wrappers hand their arguments on in registers (a thunk with no parameters, a matrix reader with `s32` pointers): a host
+passes nothing on and truncates the pointers, so they name their parameters.
+the mesh's faces hold pointers: the array is allocated by the host's record size
+
 <<<<<<< old
 void ReadBufferedStreamBytes(BufferedStream *stream, int byteCount, void *destination) {
     ReadBufferedStreamData_117968(stream, byteCount, destination);

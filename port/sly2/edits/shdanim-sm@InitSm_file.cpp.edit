@@ -1,6 +1,8 @@
 SPDX-License-Identifier: GPL-3.0-or-later
 Host edits of shdanim-sm/InitSm_file.cpp (sly2-decomp, GPL-3.0-or-later).
 
+the state machines: sizes, the list's link and the running machine's vtable are the host's, and two calls pass on what retail left in registers
+
 <<<<<<< old
     InitDl__FP2DLi(&psm->dlsma, 0x14);
 =======

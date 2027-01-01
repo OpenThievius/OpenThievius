@@ -1,6 +1,13 @@
 SPDX-License-Identifier: GPL-3.0-or-later
 Host edits of so-sm/so_sm_1f77c0.cpp (sly2-decomp, GPL-3.0-or-later).
 
+func_001F7B98 finds or creates the world's prize object (oid 0x187, class 0x12) and returns it (LoadDprizeFromBrx uses it); the object and its owner are
+pointers, not ints.
+The matrix is the fourth argument of the caller (RefCallXfRefSetGoalEulerWorld), handed on in its register.
+The player's parts (jt_parts.py lays them out): the pointers their headers do not name, the retail offsets their comments and views lack, and the
+places that kept an address in 32 bits or counted a part in retail's bytes.
+An object's frame pointer follows the vptr on a host: assigning through the object's own address, as retail's offset 0 allows, would replace the vptr.
+
 <<<<<<< old
         palert = InitAlert((ALERT *)__builtin_new(0xAC), (LO *)palo);
 =======

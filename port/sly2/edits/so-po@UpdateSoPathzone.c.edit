@@ -1,0 +1,19 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of so-po/UpdateSoPathzone.c (sly2-decomp, GPL-3.0-or-later).
+
+<<<<<<< old
+QW PosLoWorld();                                    /* extern */
+s32 PpathzoneFindPos(QW, s32);                      /* extern */
+void SetSoPathzone(s32, s32);                       /* extern */
+=======
+QW PosLoWorld(void *);                                    /* extern */
+void *PpathzoneFindPos(QW, s32);                      /* extern */
+void SetSoPathzone(void *, void *);                       /* extern */
+>>>>>>> new
+<<<<<<< old
+void UpdateSoPathzone(s32 arg0) {
+    SetSoPathzone(arg0, PpathzoneFindPos(PosLoWorld(), 1));
+=======
+void UpdateSoPathzone(void *arg0) {
+    SetSoPathzone(arg0, PpathzoneFindPos(PosLoWorld(arg0), 1));
+>>>>>>> new

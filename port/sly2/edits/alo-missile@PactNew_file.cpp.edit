@@ -1,6 +1,9 @@
 SPDX-License-Identifier: GPL-3.0-or-later
 Host edits of alo-missile/PactNew_file.cpp (sly2-decomp, GPL-3.0-or-later).
 
+An act's clone: the act's own vtable table keeps retail's words as pointers (slot k: delta at 16k, function at 16k + 8: the clone's slot 6 is at 0x60),
+the act base is 56 bytes (the vptr at 48) and the kind's own fields follow it, the object and the transform are pointers.
+
 <<<<<<< old
             ACT *pactNew = (ACT *)PvAllocAct(0x20);
 =======

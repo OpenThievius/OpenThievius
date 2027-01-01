@@ -1,6 +1,14 @@
 SPDX-License-Identifier: GPL-3.0-or-later
 Host edits of light-stepguard/light_stepguard_1a53e0.cpp (sly2-decomp, GPL-3.0-or-later).
 
+CLo_Clone reads the object's two script handles through a view of its first words (retail's BASIC starts with them; a host's starts with the vptr) and calls
+the two cloners as functions returning a handle by value (arm64 passes that address in x8; the cloners take it as their first argument, as retail's ABI does).
+The class record keeps retail's size; a host's objects are allocated twice as large (host_factory). A derived class's first fields sit in the tail padding
+of LO (a class with virtuals does not pad its derived members out), so the copy starts where LO's last member ends, not at sizeof(LO).
+The root list is SW + 0x2C and the root slots SW + 0x398C at retail: the host's are other places (SW's members, not base +- retail offsets).
+A script event of an object: the arguments after the event reach PostScriptMessage in retail's registers, as the call and the frame reach RefEval through
+EvalScriptCall. The owner is the object itself, whose frame follows the vptr on a host (retail's is at 0).
+
 <<<<<<< old
     RemoveSwRoot((SW *)(pdlRootNext - 0x2C), (DLE *)lo->proot);
     FreeSlotheapPv((SLOTHEAP *)(pdlRootNext + 0x3960), (void *)lo->proot);

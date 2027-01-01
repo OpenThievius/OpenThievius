@@ -1,6 +1,11 @@
 SPDX-License-Identifier: GPL-3.0-or-later
 Host edits of alo-lo/bevy_physics_driven_22de88.cpp (sly2-decomp, GPL-3.0-or-later).
 
+Units with entries of the constructor list: every one has to compile, or the program stops before the game's main. Each edit below is a pointer
+retail holds in 32 bits, or a signature a whole-file unit declares two ways.
+the filter is a function, passed where the declaration says `void *`
+VU0 microprogram 0x60 (include/microprograms.h): the 4x4 product. The port's general product is vu0_services' (the matrix first, then the parent).
+
 <<<<<<< old
 
 /* the world matrix: the parent's times the local one, the generation brought up to the parent's while VU0 multiplies */
