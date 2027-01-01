@@ -422,6 +422,9 @@ def widen_xfm_padding(text):
     return LO_VIEW_OF_XFM.sub(widened, text)
 
 
+SKIPPED_EDITS = set()  # the files of the last stage() whose typed edits did not apply
+
+
 def apply_typed_edits(text, relative):
     """(text, edits applied): the file with its TYPED_EDITS, or unchanged and 0 when one of them does not match as often as it must."""
     edits = TYPED_EDITS.get(relative)
@@ -432,6 +435,7 @@ def apply_typed_edits(text, relative):
         edited, count = re.subn(pattern, replacement, edited)
         if count < minimum:
             print("typed edits skipped: %s: no match for %s" % (relative, pattern[:110]), file=sys.stderr)  # a team change made this one stale
+            SKIPPED_EDITS.add(relative)
             return text, 0
     return edited, len(edits)
 
@@ -1435,6 +1439,7 @@ def stage(source, out, classified):
     def read_source(file):
         return (source / "src" / file).read_text(errors="replace")
 
+    SKIPPED_EDITS.clear()
     PLACEHOLDER_CASTS.clear()
     for hit in (address_tables.scan(source) if (source / sly2.MANIFEST).is_file() else []):
         if hit.kind == "cast" and hit.target == "undefined":
@@ -1584,6 +1589,7 @@ def stage(source, out, classified):
     reasons = collections.Counter(left_out.values())
     return {
         "host_drafts": drafts,
+        "skipped_edits": sorted(SKIPPED_EDITS),
         "staged_files": len(staged_files),
         "staged_functions": sum(staged_files.values()),
         "staged_data_files": len(staged_data),

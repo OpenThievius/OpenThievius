@@ -1,0 +1,86 @@
+functions sdk/HandleTimerInterrupt.cpp 1
+functions sdk/__rethrow.c 1
+functions sdk/__throw.c 1
+functions sdk/_sceSifSendCmd.cpp 1
+functions sdk/fun_00238528.cpp 1
+functions sdk/fun_0023a6c8.c 1
+functions sdk/fun_0023a7f8.c 1
+trap AddDmacHandler_2
+trap AddIntcHandler2
+trap AddMpegBlock
+trap CopyMpegBlock
+trap DemuxPssStream
+trap DispatchMpegCallback
+trap GetGuardSensorVolume
+trap GetMpegFieldPicture
+trap GetMpegFramePicture
+trap HandleCdPoweroff
+trap HandleSifRpcEnd
+trap HandleTimerInterrupt
+trap ReferThreadStatus
+trap RunIopRebootCallbacks
+trap StoreWidenedWord
+trap StoreZeroQuadword
+trap WidenSavedWord
+trap _GetGsDxDyOffset
+trap _Z36FinishSpooling__18CBinaryAsyncStreamP18CBinaryAsyncStream
+trap _Z42StartSpooling__18CBinaryAsyncStream_132930Pi
+trap _Z43FinishSpooling__18CBinaryAsyncStream_132930Pi
+trap _ZN10SIDEBAGPTRD1Ev
+trap _ZN4CRef6DecrefEv
+trap _ZN4CRefaSERKS_
+trap _ZN8FRAMEPTRD1Ev
+trap __rethrow
+trap __throw
+trap _sceIDC
+trap _sceSifSendCmd
+trap _setjmp
+trap exit_thunk
+trap func_00100000
+trap func_0014C1E0
+trap func_00201D58
+trap func_00234760
+trap func_00234770
+trap func_00234780
+trap func_00234790
+trap func_00234A20
+trap func_00234A30
+trap func_00234A60
+trap func_00234E10
+trap func_00235100
+trap func_00238528
+trap func_00239518
+trap func_00239598
+trap func_0023A420
+trap func_0023A6C8
+trap func_0023A7F8
+trap func_0023ADA8
+trap func_0023B5C0
+trap func_0023E730
+trap func_00249C28
+trap func_00249C80
+trap func_0024B6E8
+trap func_0024CB48
+trap func_00252788
+trap func_00252800
+trap func_00252898
+trap func_00252950
+trap func_00252A20
+trap func_00252AD0
+trap func_00252B88
+trap func_00252C80
+trap func_00252D80
+trap func_00252E20
+trap func_00252ED0
+trap func_00252FB0
+trap func_00253098
+trap func_00253170
+trap func_00253240
+trap func_00253360
+trap kprintf
+trap longjmp
+trap sceMpegAddCallback
+trap sceMpegAddStrCallback
+trap sceSifCallRpc
+trap sceSifSetDChain
+trap snd_InitCommandBuffer

@@ -31,6 +31,11 @@ jobs:
           mkdir --parents build/linux
           docker run --rm --volume "$PWD:/project:ro" --volume "$PWD/build/linux:/out" --workdir /project \
             openthievius-linux python3 port/tools/prepare_sly2.py --out /out
+      - name: Nothing more is left out than is known, and it starts
+        run: |
+          python3 port/tools/sly2_gaps.py check build/linux/gaps.txt
+          docker run --rm --volume "$PWD:/project:ro" --workdir /project \
+            openthievius-linux python3 port/tools/sly2_start_check.py build/linux/sly2
       - uses: actions/upload-artifact@v4
         with:
           name: sly2
