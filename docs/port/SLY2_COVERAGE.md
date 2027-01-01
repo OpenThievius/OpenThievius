@@ -184,3 +184,13 @@ For each level: the places looked at, what is wrong in the picture, the sound co
 | 2 | the briefing on the roof | looked right, not compared (2026-12-31) | not compared |
 | 2 | job 1760 | matches the original (2026-12-31): brightness, arrows, camera after each scene | not compared |
 | 17 | the start of task 2810 | matches the original (2026-12-31) | not compared |
+
+## Known bugs of the original
+
+Faults the original game has too, seen on the US disc with `port/tools/console_capture.py`. They are not faults of the port: leave them as they
+are, or make a fix an option.
+
+- **A small hole in Sly on a rope** (2027-01-01): while he walks along a rope, a small dark hole shows on his left buttock, between the red
+  pouch and the tail, and comes and goes with the stride. Seen in the original on the rope of task 1680 (`restart 1680`, `place 11955 -1287 1150`,
+  cross, then circle 20 reads after cross, then `goto 13241 -3824`). In the port it was reported from play, not yet captured.
+  The cause is not traced.
