@@ -6,3 +6,29 @@ Host edits of cnvo-steppipe/bevy_player_p15_binoc_default_file.cpp (sly2-decomp,
 =======
         precon = &((SLY *)hud->pbinoc->pjt)->host_recon;
 >>>>>>> new
+<<<<<<< old
+extern "C" void SetBinocState(BINOC *, int);
+
+extern "C" void StartBinoc(BINOC *binoc, int mode, void *so, void *blot)
+=======
+extern "C" void SetBinocState(BINOC *, int);
+extern "C" void sly2_host_scene_binoculars(int); /* host: counts the binoculars a script raises (scene_skip.h) */
+
+extern "C" void StartBinoc(BINOC *binoc, int mode, void *so, void *blot)
+>>>>>>> new
+<<<<<<< old
+            IncrementSwBinocCount(&g_sw);
+            IncrementSwHandsOff__FP2SW(&g_sw);
+=======
+            IncrementSwBinocCount(&g_sw);
+            IncrementSwHandsOff__FP2SW(&g_sw);
+            sly2_host_scene_binoculars(1);
+>>>>>>> new
+<<<<<<< old
+            DecrementSwBinocCount(&g_sw);
+            DecrementSwHandsOff__FP2SW(&g_sw);
+=======
+            DecrementSwBinocCount(&g_sw);
+            DecrementSwHandsOff__FP2SW(&g_sw);
+            sly2_host_scene_binoculars(-1);
+>>>>>>> new

@@ -79,8 +79,12 @@ velocity (`scratch/tmp/dbg/watch_velocity.py`) names who wrote it, and `script_v
   that the autosave works and loads again (Mac, 2026-12-31).
 - *Options has "Invert Camera Left/Right"* (`options_menu.cpp`); seen: the same push of the right stick turns the camera the other way. It is kept in
   `settings.txt`.
-- *Movies play, with sound, and Start held for a second skips one* ([SLY2_MOVIES.md](SLY2_MOVIES.md) names all 46). Not done: the same for the scenes the
-  engine plays. The game has no skip for them: they have to be run fast.
+- *Movies play, with sound, and Start held for a second skips one* ([SLY2_MOVIES.md](SLY2_MOVIES.md) names all 46).
+- *Start held for a second also skips a scripted binocucom scene* (`host/scene_skip.cpp`): the sequence's waits for a voice, a button or a time end after one
+  tick and it starts no voice, so everything else still runs. While the scene plays Start does not open the pause menu. Seen: the first briefing in Paris
+  (`first_paris_level.txt` with Start held from read 2060) ends in about 3 s and play goes on with the job's marker. Other briefings are not tried; nor is the
+  sign without a graphics card doing the drawing. While skipping, waits of other sequences that run at the same time end too. Not done: the same for the
+  other scenes the engine plays.
 
 The build now prints `unit left out, it does not compile` for a whole unit (C++98: no `static_assert`); before, only `stubs.c` showed it.
 

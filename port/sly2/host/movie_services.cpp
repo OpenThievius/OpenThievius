@@ -31,6 +31,7 @@
 #include "movie_file.h"
 #include "movie_names.h"
 #include "movie_picture.h"
+#include "skip_sign.h"
 #include "sound_mixer.h"
 #include "stackframe.h"
 
@@ -64,7 +65,6 @@ constexpr int kDiscReady = 3;
 constexpr int kSkipButtons = 0x91F;  // what skips a movie of the start that has been seen
 constexpr int kSectorBytes = 2048, kSectorsAtOnce = 32, kFirstSector = 0xCA0;
 constexpr double kSecondsOfSoundAhead = 0.5;
-constexpr double kSecondsToSkip = 1.0, kSecondsOfSign = 2.5, kSecondsOfFade = 0.4;
 constexpr int kWaitMicroseconds = 1000;
 
 bool g_play = true;
@@ -115,36 +115,6 @@ private:
     sly2::host::Mpeg2Decoder m_decoder;
 };
 
-// Start held down, and the sign that tells of it, which any button brings up.
-class SkipSign {
-public:
-    // True when Start has been held long enough. A press from before the movie does not count.
-    bool update(unsigned buttons) {
-        const auto now = std::chrono::steady_clock::now();
-        const unsigned pressed = buttons & ~m_buttons;
-        m_buttons = buttons;
-        if (pressed != 0) m_shown = now;
-        if ((buttons & JOYBTN_Start) == 0) m_holding = false;
-        if ((pressed & JOYBTN_Start) != 0) {
-            m_holding = true;
-            m_since = now;
-        }
-        m_held = m_holding ? static_cast<float>(Seconds(now - m_since).count() / kSecondsToSkip) : 0.0f;
-        if (m_holding) m_shown = now;
-        return m_held >= 1.0f;
-    }
-    void draw(sly2::host::MoviePixels& pixels) const {
-        const double left = kSecondsOfSign - Seconds(std::chrono::steady_clock::now() - m_shown).count();
-        if (left > 0) sly2::host::draw_skip_sign(pixels, m_held, static_cast<float>(std::min(1.0, left / kSecondsOfFade)));
-    }
-
-private:
-    unsigned m_buttons = ~0u;
-    bool m_holding = false;
-    float m_held = 0.0f;
-    std::chrono::steady_clock::time_point m_since, m_shown;
-};
-
 // the words of a record hide each other
 std::uint32_t first_sector(const MOVIE& record) { return static_cast<std::uint32_t>(record.field_0x0 ^ record.field_0x34) + kFirstSector; }
 std::uint32_t byte_size(const MOVIE& record) { return static_cast<std::uint32_t>(record.field_0x4 ^ record.field_0x3C); }
@@ -167,7 +137,7 @@ struct Outcome {
 Outcome play(CMpeg& mpeg, const MOVIE& record, Movie& movie) {
     Outcome outcome;
     sly2::host::MoviePixels pixels;
-    SkipSign sign;
+    sly2::host::SkipSign sign;
     const auto started = std::chrono::steady_clock::now();
     for (int number = 0;; ++number) {
         const auto picture = movie.next_picture();
@@ -197,7 +167,7 @@ Outcome play(CMpeg& mpeg, const MOVIE& record, Movie& movie) {
         while (mpeg.pending == kDisplayUploading) wait_a_moment();
         sly2::host::convert_colours(*picture, pixels);
         if (pixels.width * pixels.height > kMostMacroblocks * 256) return outcome;
-        sign.draw(pixels);
+        if (sign.strength() > 0) sly2::host::draw_skip_sign(pixels, sign.held(), sign.strength());
         sly2::host::write_macroblocks(pixels, mpeg.pbBuffer + kPicturePlace);
         mpeg.uFrame = pixels.width;
         mpeg.vFrame = pixels.height;
