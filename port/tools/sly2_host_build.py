@@ -65,7 +65,7 @@ def available():
 COMPILE_HOST = ("clang++", "-std=c++20", "-w", *link_report.FLOATING_POINT, *link_report.UNALIGNED_MEMORY, *link_report.SANITIZE)
 TABLES = ("DMACHANNEL *g_apdmachanRegisters[",)  # the DMA channels' register blocks, as staging wrote it into the SDK's data file
 HOST_MODULES = (("mmio", HOST), ("dmas_virtual", HOST), ("kernel", HOST), ("dma_address", HOST), ("vif1", HOST), ("vu1", HOST), ("trap", HOST),
-                ("gs_bridge", HOST), ("display_window", HOST), ("software_gs", HOST), ("texture_check", HOST), ("gpu_gs", HOST), ("gs_thread", HOST), ("macos_app", HOST), ("gs_stream", RUNTIME))
+                ("gs_bridge", HOST), ("display_window", HOST), ("software_gs", HOST), ("texture_check", HOST), ("gpu_gs", HOST), ("gs_thread", HOST), ("movie_picture", HOST), ("scene_skip", HOST), ("macos_app", HOST), ("gs_stream", RUNTIME))
 
 
 # The game's draw environments are not separate objects: retail's data places them inside the double buffer's record (g_dbuff,

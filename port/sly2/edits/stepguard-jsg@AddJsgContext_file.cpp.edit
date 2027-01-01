@@ -49,3 +49,55 @@ extern "C" void sly2_host_set_vptr_sized(void *, void *const *, int);
 =======
     sly2_host_set_vptr_sized(pseqnode, g_vtableSeqnode, 16);
 >>>>>>> new
+<<<<<<< old
+extern "C" void ReleaseSeqnodeBinoc(SEQNODE *);
+
+extern "C" void ReleaseSeqnodeSma(SEQNODE *);
+=======
+extern "C" void ReleaseSeqnodeBinoc(SEQNODE *);
+extern "C" int sly2_host_scene_skipping(void);
+extern "C" void StopStream(SNDSYSTEM *);
+
+extern "C" void ReleaseSeqnodeSma(SEQNODE *);
+>>>>>>> new
+<<<<<<< old
+        StartStream((SNDSYSTEM *)g_sndsystem, prec->arg[0].n, prec->arg[1].n);
+        pseqnode->precStream = prec;
+=======
+        if (!sly2_host_scene_skipping()) /* host: a skipped scene starts no voice */
+            StartStream((SNDSYSTEM *)g_sndsystem, prec->arg[0].n, prec->arg[1].n);
+        pseqnode->precStream = prec;
+>>>>>>> new
+<<<<<<< old
+    int fDone;
+    MURRAY *pmurray;
+    switch (prec->jsgek) {
+    case JSGEK_Sync: {
+=======
+    int fDone;
+    MURRAY *pmurray;
+    /* host: while a scene is skipped its waits for a voice, a button or a time end. After one tick, not at once, so that a sequence which
+       loops over such a wait still gives up the frame. */
+    if (sly2_host_scene_skipping() && TSeqnode(pseqnode) > 0.0f) {
+        switch (prec->jsgek) {
+        case JSGEK_Voice:
+        case JSGEK_WaitForVoice: {
+            JSGE *precVoice = prec->jsgek == JSGEK_Voice ? prec : pseqnode->precStream;
+            if (precVoice != 0 && FStreamPlaying((SNDSYSTEM *)g_sndsystem, precVoice->arg[0].n) != 0)
+                StopStream((SNDSYSTEM *)g_sndsystem);
+            return 1;
+        }
+        case JSGEK_WaitForButton:
+            B_004435F8 = 0;
+            return 1;
+        case JSGEK_Pause:
+        case JSGEK_ShowBrief:
+        case JSGEK_WaitForMusic:
+            return 1;
+        default:
+            break;
+        }
+    }
+    switch (prec->jsgek) {
+    case JSGEK_Sync: {
+>>>>>>> new

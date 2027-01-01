@@ -1,0 +1,23 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of new_1d95b8/CGc_Update.cpp (sly2-decomp, GPL-3.0-or-later).
+
+<<<<<<< old
+extern "C" void CGc_Update(DL *dl)
+{
+    JOY *joy;
+=======
+#include "sw.h"
+extern "C" int sly2_host_scene_skip_update(int, unsigned);
+extern SW g_sw;
+
+extern "C" void CGc_Update(DL *dl)
+{
+    JOY *joy;
+>>>>>>> new
+<<<<<<< old
+    if (FJoyButtonPressed(joy, JOYBTN_Start)) {
+=======
+    /* host: Start held skips a scripted binocucom scene */
+    int fScene = sly2_host_scene_skip_update(g_sw.cbinoc, (unsigned)g_joy.grfbtnLatest);
+    if (!fScene && FJoyButtonPressed(joy, JOYBTN_Start)) {
+>>>>>>> new

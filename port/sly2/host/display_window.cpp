@@ -11,6 +11,7 @@
 #include <cstdlib>
 #include <span>
 #include <utility>
+#include <vector>
 
 #include "gpu_gs.h"
 #include "gs_bridge.h"
@@ -21,6 +22,8 @@
 #include "renderer/renderer.h"
 #include "renderer/texture_pool.h"
 #include "gs_thread.h"
+#include "movie_picture.h"
+#include "scene_skip.h"
 
 namespace sly2::host {
 
@@ -38,6 +41,7 @@ struct DisplayWindow::Impl {
     std::unique_ptr<GsThread> software;
     std::uint64_t primitives_shown = 0;
     unsigned picture = 0, picture_frame = 0;  // the software GS's picture, as a texture and a frame to copy it from
+    unsigned sign = 0, sign_frame = 0;        // the same for the sign for skipping a scene
     struct Captured {
         std::vector<std::uint8_t> pixels;
         int columns = 0, lines = 0;
@@ -132,6 +136,50 @@ struct DisplayWindow::Impl {
         glBindFramebuffer(GL_DRAW_FRAMEBUFFER, frame);
         // the picture's first row is the top
         glBlitFramebuffer(0, lines, columns, 0, place.left, place.bottom, place.right, place.top, GL_COLOR_BUFFER_BIT, GL_LINEAR);
+    }
+
+    // The sign for skipping a scene, over the bottom right of the picture. It is composed on the processor, as the one of the movies is
+    // (movie_picture.h): over black and over white, which together give what shows of the frame under each of its dots.
+    void draw_scene_sign(const PicturePlace& place) {
+        using namespace openrac::gl;
+        float held = 0.0f, strength = 0.0f;
+        scene_skip_sign(held, strength);
+        if (strength <= 0.0f) return;
+        constexpr int kColumns = 368, kLines = 96;  // of the movies' 640 by 480, its bottom right corner
+        MoviePixels black{kColumns, kLines, std::vector<std::uint32_t>(kColumns * kLines, 0u)};
+        MoviePixels white{kColumns, kLines, std::vector<std::uint32_t>(kColumns * kLines, 0xFFFFFFu)};
+        draw_skip_sign(black, held, strength);
+        draw_skip_sign(white, held, strength);
+        const int width = (place.right - place.left) * kColumns / 640, height = (place.top - place.bottom) * kLines / 480;
+        if (width <= 0 || height <= 0) return;
+        const int left = place.right - width, bottom = place.bottom;
+        std::vector<std::uint8_t> under(static_cast<std::size_t>(width) * height * 4);
+        glBindFramebuffer(GL_READ_FRAMEBUFFER, frame);
+        glReadPixels(left, bottom, width, height, GL_RGBA, GL_UNSIGNED_BYTE, under.data());
+        for (int row = 0; row < height; ++row) {
+            const int line = (height - 1 - row) * kLines / height;  // GL's rows go up
+            for (int column = 0; column < width; ++column) {
+                const std::size_t dot = static_cast<std::size_t>(line) * kColumns + column * kColumns / width;
+                std::uint8_t* pixel = &under[(static_cast<std::size_t>(row) * width + column) * 4];
+                for (int channel = 0; channel < 3; ++channel) {
+                    const int on_black = black.pixels[dot] >> (8 * channel) & 0xFF, on_white = white.pixels[dot] >> (8 * channel) & 0xFF;
+                    pixel[channel] = static_cast<std::uint8_t>(std::min(255, on_black + pixel[channel] * std::max(0, on_white - on_black) / 255));
+                }
+            }
+        }
+        if (sign == 0) {
+            glGenTextures(1, &sign);
+            glGenFramebuffers(1, &sign_frame);
+        }
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D, sign);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, under.data());
+        glBindTexture(GL_TEXTURE_2D, 0);
+        glBindFramebuffer(GL_READ_FRAMEBUFFER, sign_frame);
+        glFramebufferTexture2D(GL_READ_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, sign, 0);
+        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, frame);
+        glBlitFramebuffer(0, 0, width, height, left, bottom, left + width, bottom + height, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+        glBindFramebuffer(GL_FRAMEBUFFER, frame);
     }
 
     void ensure_frame(int width, int height) {
@@ -333,6 +381,7 @@ std::size_t DisplayWindow::present(const std::function<void()>& after_draw) {
         m_impl->direct->set_frame_input(nullptr);
     }
 
+    m_impl->draw_scene_sign(place_picture(width, height));
     if (after_draw) after_draw();
     glBindFramebuffer(GL_READ_FRAMEBUFFER, m_impl->frame);
     glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
