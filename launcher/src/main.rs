@@ -318,15 +318,15 @@ async fn check_update(
     Ok(offer)
 }
 
-/// What must end before the launcher is replaced and started again.
-fn refuse_while_busy(state: &LauncherState) -> Result<(), String> {
+/// What must end before the launcher is replaced or its data is moved. `action` completes "before …".
+fn refuse_while_busy(state: &LauncherState, action: &str) -> Result<(), String> {
     if state.game_running.load(Ordering::Acquire) {
-        return Err("Close the game before updating.".to_owned());
+        return Err(format!("Close the game before {action}."));
     }
     if state.build.lock().map_err(lock_error)?.is_some()
         || state.setup_running.load(Ordering::Acquire)
     {
-        return Err("Wait for the game to be ready before updating.".to_owned());
+        return Err(format!("Wait for the game to be ready before {action}."));
     }
     Ok(())
 }
@@ -334,7 +334,7 @@ fn refuse_while_busy(state: &LauncherState) -> Result<(), String> {
 /// Downloads the release that was found, puts it in this launcher's place and starts it.
 #[tauri::command]
 async fn install_update(app: AppHandle, state: State<'_, LauncherState>) -> Result<(), String> {
-    refuse_while_busy(&state)?;
+    refuse_while_busy(&state, "updating")?;
     let update = state
         .update
         .lock()
@@ -357,10 +357,10 @@ async fn install_update(app: AppHandle, state: State<'_, LauncherState>) -> Resu
                 update::with_causes(&error)
             )
         })?;
-    // A game can have been started during the download.
-    refuse_while_busy(&state)?;
     // Data that is being moved holds this lock: the new launcher starts once that is done.
     let _core = state.core.lock().map_err(lock_error)?;
+    // A game can have been started during the download.
+    refuse_while_busy(&state, "updating")?;
     update
         .install(package)
         .map_err(|error| format!("Could not install the update: {error}"))?;
@@ -488,7 +488,6 @@ fn build_game(
     })?;
     let core = state.core.lock().map_err(lock_error)?;
     let folder = builder::build_folder(&core.data_root, &game_id);
-    drop(core);
 
     let mut build = state.build.lock().map_err(lock_error)?;
     if build.is_some() {
@@ -501,6 +500,7 @@ fn build_game(
         stopped: false,
     });
     drop(build);
+    drop(core);
 
     let state = state.inner().clone();
     thread::spawn(move || {
@@ -633,13 +633,12 @@ async fn move_data_directory(
     path: String,
     state: State<'_, LauncherState>,
 ) -> Result<String, String> {
-    if state.build.lock().map_err(lock_error)?.is_some() {
-        return Err("Wait for the build to finish before moving the data.".to_owned());
-    }
     let requested = PathBuf::from(path);
-    let core = state.core.clone();
+    let state = state.inner().clone();
     tauri::async_runtime::spawn_blocking(move || {
-        let mut core = core.lock().map_err(lock_error)?;
+        let mut core = state.core.lock().map_err(lock_error)?;
+        // Asked with the lock held: what starts a game, a build or a setup takes it first, so none can begin during the move.
+        refuse_while_busy(&state, "moving the data")?;
         let moved = config::move_data_root(&core.data_root, &requested)
             .map_err(|error| format!("Could not move the data directory: {error}"))?;
         core.data_root = moved.path.clone();
@@ -709,6 +708,7 @@ fn setup_version(
     state: State<'_, LauncherState>,
 ) -> Result<(), String> {
     validate_game_id(&game_id)?;
+    let core = state.core.lock().map_err(lock_error)?;
     if state
         .setup_running
         .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
@@ -716,6 +716,7 @@ fn setup_version(
     {
         return Err("Another version is being set up.".to_owned());
     }
+    drop(core);
 
     let setup_running = state.setup_running.clone();
     let core = state.core.clone();
@@ -842,6 +843,9 @@ fn launch_game(
 ) -> Result<(), String> {
     validate_game_id(&game_id)?;
     let mut core = state.core.lock().map_err(lock_error)?;
+    if state.game_running.load(Ordering::Acquire) {
+        return Err("A game is running already.".to_owned());
+    }
     if !port::runs_version(&game_id, &version_id) {
         return Err("The native port does not run this version of the game yet.".to_owned());
     }
@@ -933,9 +937,9 @@ fn launch_game(
         .env("OPENTHIEVIUS_WINDOW_HEIGHT", "720")
         .spawn()
         .map_err(|error| format!("Could not launch the native port: {error}"))?;
-    drop(core);
     let game_running = state.game_running.clone();
     game_running.store(true, Ordering::Release);
+    drop(core);
     thread::spawn(move || {
         let result = child.wait();
         game_running.store(false, Ordering::Release);
@@ -1059,4 +1063,58 @@ fn main() {
                 stop_running_build(&running);
             }
         });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn idle() -> LauncherState {
+        LauncherState {
+            core: Arc::new(Mutex::new(Core {
+                data_root: PathBuf::new(),
+                config: LauncherConfig::default(),
+                definitions: Vec::new(),
+                startup_status: None,
+                resources: PathBuf::new(),
+            })),
+            scan_running: Arc::default(),
+            setup_running: Arc::default(),
+            build: Arc::default(),
+            game_running: Arc::default(),
+            update: Arc::default(),
+        }
+    }
+
+    #[test]
+    fn an_idle_launcher_is_not_busy() {
+        assert!(refuse_while_busy(&idle(), "moving the data").is_ok());
+    }
+
+    #[test]
+    fn a_running_game_keeps_its_data_in_place() {
+        let state = idle();
+        state.game_running.store(true, Ordering::Release);
+        assert_eq!(
+            refuse_while_busy(&state, "moving the data"),
+            Err("Close the game before moving the data.".to_owned())
+        );
+    }
+
+    #[test]
+    fn a_setup_keeps_the_data_in_place() {
+        let state = idle();
+        state.setup_running.store(true, Ordering::Release);
+        assert!(refuse_while_busy(&state, "moving the data").is_err());
+    }
+
+    #[test]
+    fn a_build_keeps_the_data_in_place() {
+        let state = idle();
+        *state.build.lock().unwrap() = Some(Build {
+            process: 0,
+            stopped: false,
+        });
+        assert!(refuse_while_busy(&state, "moving the data").is_err());
+    }
 }
