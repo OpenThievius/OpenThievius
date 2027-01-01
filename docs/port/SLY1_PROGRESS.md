@@ -11,11 +11,11 @@ follows was seen in runs that a script played, and the game's first minutes by s
 | Part | What was seen |
 |---|---|
 | Start | logos, movies, title screen, save prompt, the Paris opening: walking, jumping, the Binocucom, the pause menu |
-| Levels | all 45 of the game's level table can be entered (`--level`), draw their world, sky, characters and display, and run under 15 seconds of random play |
+| Levels | all 45 of the game's level table can be entered (`--level`), draw their world, sky, characters and display, and run under 45 seconds of random play: on foot, driving, in minigames and against bosses (1.4, 3.0, 3.4 and 4.8 for 110 seconds, as their play stayed at the save prompt before) |
 | Sound | the music, the banks' sounds, speech and the movies' sound |
 | Saves | in a folder that stands for the memory card, with copies of what the game writes over (`saves-backups` beside it) |
 | Controller, keyboard | those of the Sly 2 port |
-| Memory checks | the same sweep with Clang's address sanitizer finds only what the original reads too (`HARMLESS` in `level_sweep_sly1.py`) |
+| Memory checks | a sweep of 15 seconds a level with Clang's address sanitizer, which for some levels ends at the save prompt, finds only what the original reads too (`HARMLESS` in `level_sweep_sly1.py`) |
 | Linux | ten levels, from all five episodes, in the container, drawn by the processor |
 
 ## What is missing or unknown
@@ -68,10 +68,11 @@ port/sly2/host     the devices it shares with Sly 2: kernel, DMA, VIF1, VU1, GS,
 ## Checking a change
 
 ```sh
-python3 port/tools/level_sweep_sly1.py --program build/sly1-port/sly1 --disc IMAGE --out /a/folder --seconds 15 --together 10
+python3 port/tools/level_sweep_sly1.py --program build/sly1-port/sly1 --disc IMAGE --out /a/folder --seconds 45 --together 10
 ```
 
-enters every level, plays it at random and names those that stop; look at the pictures it leaves too, since a world that is not drawn stops nothing.
+enters every level, plays it at random and names those that stop; look at the pictures it leaves too, since a world that is not drawn stops nothing, and
+a short run may end at the save prompt.
 Build with `build_sly1.py --sanitize address` into another folder and sweep that program as well. CI builds the program and starts it without a disc.
 
 ## What went wrong on 64 bits
