@@ -1,8 +1,8 @@
 name: Launcher release
 
-# Builds the AppImage with the Sly 2 program in it, signs it and puts it on a channel (docs/launcher/RELEASING.md):
+# Builds the AppImage with the programs of Sly 1 and Sly 2 in it, signs it and puts it on a channel (docs/launcher/RELEASING.md):
 # run by hand on any branch, on the development channel; by a tag launcher-vX.Y.Z, on the stable one.
-# No disc is ever here: the program holds nothing of the game's data.
+# No disc is ever here: the programs hold nothing of the games' data.
 
 on:
   workflow_dispatch:
@@ -17,7 +17,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  program:
+  programs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -31,20 +31,29 @@ jobs:
           mkdir --parents build/linux
           docker run --rm --volume "$PWD:/project:ro" --volume "$PWD/build/linux:/out" --workdir /project \
             openthievius-linux python3 port/tools/prepare_sly2.py --out /out
-      - name: Nothing more is left out than is known, and it starts
+      - name: Build the Sly 1 program
+        run: |
+          docker run --rm --volume "$PWD:/project:ro" --volume "$PWD/build/linux:/out" --workdir /project \
+            openthievius-linux python3 port/tools/prepare_sly1.py --out /out/sly1-port
+          cp build/linux/sly1-port/sly1 build/linux/sly1
+      - name: Nothing more is left out than is known, and they start
         run: |
           python3 port/tools/sly2_gaps.py check build/linux/gaps.txt
           docker run --rm --volume "$PWD:/project:ro" --workdir /project \
             openthievius-linux python3 port/tools/sly2_start_check.py build/linux/sly2
+          docker run --rm --volume "$PWD:/project:ro" --workdir /project \
+            openthievius-linux python3 port/tools/sly1_start_check.py build/linux/sly1
       - uses: actions/upload-artifact@v4
         with:
-          name: sly2
-          path: build/linux/sly2
+          name: programs
+          path: |
+            build/linux/sly1
+            build/linux/sly2
           if-no-files-found: error
           retention-days: 3
 
   release:
-    needs: program
+    needs: programs
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     permissions:
@@ -68,7 +77,7 @@ jobs:
             libwebkit2gtk-4.1-dev libxdo-dev patchelf wget xdg-utils
       - uses: actions/download-artifact@v4
         with:
-          name: sly2
+          name: programs
           path: build/linux
       - name: Name the version
         run: |
@@ -76,7 +85,7 @@ jobs:
           echo "VERSION=$version" >> "$GITHUB_ENV"
       - name: Build the AppImage
         run: |
-          launcher/packaging/build-appimage.sh build/linux/sly2
+          launcher/packaging/build-appimage.sh build/linux/sly1 build/linux/sly2
           mkdir release
           mv launcher/target/release/bundle/appimage/*.AppImage "release/OpenThievius_${VERSION}_x86_64.AppImage"
       - name: Sign it
