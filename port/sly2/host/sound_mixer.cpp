@@ -237,7 +237,7 @@ float SoundMixer::group_volume(int group) const {
 int SoundMixer::command(int command, const void* payload, int size) {
     std::int32_t words[16] = {};
     const int count = payload != nullptr ? std::min<int>(size / 4, 16) : 0;
-    std::memcpy(words, payload, static_cast<std::size_t>(count) * 4);
+    if (count > 0) std::memcpy(words, payload, static_cast<std::size_t>(count) * 4);
     std::lock_guard<std::mutex> lock(m_mutex);
     switch (command) {
         case kInit:

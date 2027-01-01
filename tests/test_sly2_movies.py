@@ -218,6 +218,14 @@ def program_stream():
             + packet(0xBD, b"\xFF\xA2\0\0another track") + pack + packet(0xBD, name + track[20:]) + packet(0xE0, b"second") + b"\0\0\x01\xB9" + b"after")
 
 
+def sanitizer_options(directory):
+    """The options of the sanitizers, or none where Clang comes without their libraries."""
+    options = ["-fsanitize=address,undefined", "-fno-sanitize-recover=all"]
+    (directory / "empty.cpp").write_text("int main() { return 0; }\n")
+    linked = subprocess.run(["clang++", *options, str(directory / "empty.cpp"), "-o", str(directory / "empty")], capture_output=True)
+    return options if linked.returncode == 0 else []
+
+
 @unittest.skipUnless(shutil.which("clang++"), "clang++ is not installed")
 class MovieTest(unittest.TestCase):
     @classmethod
@@ -227,7 +235,7 @@ class MovieTest(unittest.TestCase):
         directory = Path(cls.folder.name)
         (directory / "test.cpp").write_text(PROGRAM)
         cls.program = directory / "test"
-        subprocess.run(["clang++", "-std=c++20", "-O1", "-Wall", "-Wextra", "-Werror", "-fsanitize=address,undefined", "-fno-sanitize-recover=all",
+        subprocess.run(["clang++", "-std=c++20", "-O1", "-Wall", "-Wextra", "-Werror", *sanitizer_options(directory),
                         "-I", str(HOST), str(directory / "test.cpp"), *(str(HOST / f"{module}.cpp") for module in MODULES),
                         "-o", str(cls.program), "-pthread"], check=True)
 
