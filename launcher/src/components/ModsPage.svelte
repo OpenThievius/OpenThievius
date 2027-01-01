@@ -39,11 +39,12 @@
       <h2>Add a mod</h2>
       <div class="setting">
         <div>
-          <h3>Texture pack</h3>
+          <h3>Mod or texture pack</h3>
           <p>
-            A folder of PNG pictures named after the textures they replace. It is copied, so your
-            folder stays as it is.
+            A built mod, or a folder of PNG pictures named after the textures they replace. It is
+            copied, so your folder stays as it is.
           </p>
+          <p>A mod is a program with the game's rights: add only one from people you trust.</p>
         </div>
         <button onclick={() => launcher.addMod(game.id)}>
           <Icon name="folder" size={16} />Folder…
@@ -69,17 +70,24 @@
         <div class="setting">
           <Switch
             on={entry.enabled}
-            label={entry.name}
+            label={entry.title ?? entry.name}
             onchange={(on) => launcher.switchMod(game.id, on, entry.name)}
           />
           <div class={['about', { off: !entry.enabled || !withMods }]}>
-            <h3>{entry.name}</h3>
-            <p>
-              {entry.textures}
-              {entry.textures === 1 ? 'texture' : 'textures'}{entry.textures
-                ? `, ${sizeText(entry.bytes)}`
-                : ': nothing the game can use'}
-            </p>
+            <h3>{entry.title ?? entry.name}</h3>
+            {#if entry.kind === 'native'}
+              <p>{entry.description ?? 'Mod'}</p>
+              {#if entry.problem}<p class="problem">
+                  The game left it out: {entry.problem}.
+                </p>{/if}
+            {:else}
+              <p>
+                {entry.textures}
+                {entry.textures === 1 ? 'texture' : 'textures'}{entry.textures
+                  ? `, ${sizeText(entry.bytes)}`
+                  : ': nothing the game can use'}
+              </p>
+            {/if}
           </div>
           <button
             class={{ sure: removing === entry.name }}
@@ -92,7 +100,7 @@
       {:else}
         <p class="muted">No mods yet.</p>
       {/each}
-      {#if mods.length > 1}<p class="note">
+      {#if mods.filter((entry) => entry.kind === 'textures').length > 1}<p class="note">
           When two packs replace the same texture, the first in this list is used.
         </p>{/if}
     </section>
@@ -135,6 +143,9 @@
   }
   .setting > :global([role='switch']) {
     flex: none;
+  }
+  .problem {
+    color: var(--error);
   }
   .about.off {
     opacity: 0.6;

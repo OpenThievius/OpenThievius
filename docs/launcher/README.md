@@ -131,11 +131,15 @@ be attached to a report.
 
 ## Mods
 
-A mod is a texture pack for now ([format](../port/SLY2_TEXTURE_PACKS.md)). Adding
-one copies its pictures into `sly2/mods/<name>/` in the data folder. When the game
-starts, the pictures of every mod that is on are linked into `sly2/active-mods/`,
-which the game gets as `SLY2_TEXTURE_PACK`. If two mods replace the same texture,
-the first by name is used.
+A mod is a texture pack ([format](../port/SLY2_TEXTURE_PACKS.md)) or a built native mod
+([format](../port/MODS.md)). Adding one copies it into a folder of its own under `sly2/mods/` in the data folder,
+named by the mod's id for a native mod; a native mod added again is written over and keeps what it stored.
+
+When the game starts, the pictures of every texture pack that is on are linked into `sly2/active-mods/`, which the game
+gets as `SLY2_TEXTURE_PACK`. If two packs replace the same texture, the first by name is used. With a native mod
+installed, the launcher writes `sly2/mods/plugins.json` and passes it as `--mods`, or passes `--no-mods` while mods are
+off. The Mods page shows why the game left a mod out, from the `status.json` the game writes there. A mod's settings
+are its defaults: the launcher does not change them yet.
 
 ## Data and setup
 

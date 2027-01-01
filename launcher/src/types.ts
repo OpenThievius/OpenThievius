@@ -32,6 +32,11 @@ export interface ModSettings {
 
 export interface Mod {
   name: string;
+  kind: 'textures' | 'native';
+  title: string | null;
+  description: string | null;
+  /** Why the game left a native mod out, the last time it ran. */
+  problem: string | null;
   textures: number;
   bytes: number;
   enabled: boolean;

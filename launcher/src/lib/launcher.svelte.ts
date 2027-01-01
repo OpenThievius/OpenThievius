@@ -501,7 +501,7 @@ class Launcher {
 
   addMod(game: GameId) {
     return this.attempt(async () => {
-      const path = await this.pick({ title: 'Texture pack', directory: true });
+      const path = await this.pick({ title: 'Folder of the mod', directory: true });
 
       if (typeof path !== 'string') return;
       const name = await invoke<string>('add_mod', { gameId: game, path });

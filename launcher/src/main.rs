@@ -419,7 +419,7 @@ async fn add_mod(
         &game_id,
     );
     tauri::async_runtime::spawn_blocking(move || {
-        mods::add(&folder, Path::new(&path))
+        mods::add(&folder, &game_id, Path::new(&path))
             .map_err(|error| format!("Could not add the mod: {error}."))
     })
     .await
@@ -937,6 +937,12 @@ fn launch_game(
     let with_mods = mods::supported(&game_id)
         && mods::gather(&mods::folder(&data_root, &game_id), &settings, &active_mods)
             .map_err(|error| format!("Could not prepare the mods: {error}"))?;
+    let mod_arguments = if mods::supported(&game_id) {
+        mods::arguments(&mods::folder(&data_root, &game_id), &settings)
+            .map_err(|error| format!("Could not prepare the mods: {error}"))?
+    } else {
+        Vec::new()
+    };
     let mut command = bundle::system_command(&port);
     if with_mods {
         command.env("SLY2_TEXTURE_PACK", &active_mods);
@@ -950,6 +956,7 @@ fn launch_game(
         });
     let mut child = command
         .args(launch.arguments())
+        .args(mod_arguments)
         .env("OPENTHIEVIUS_DISPLAY_MODE", display_mode)
         .env("OPENTHIEVIUS_GAME_ID", &game_id)
         .env("OPENTHIEVIUS_GAME_DATA_DIR", &launch.game_data)
