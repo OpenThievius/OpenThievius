@@ -232,6 +232,25 @@ class RecordViews(unittest.TestCase):
                 printf("%d %d %d", water->fSound, water->damage, water->grftak);
             }"""), ["1", "-10", "8192"])
 
+    def test_a_draw_environment_is_sent_from_any_address_the_program_has(self):
+        """Linux loads the program where it likes: bits 28 to 30 of a pointer are all set in one start of eight."""
+        self.assertEqual(self.run_unit("sdk/sceGsPutDrawEnv.cpp", """
+            #include <initializer_list>
+            #include <sys/mman.h>
+            extern "C" {
+            alignas(4096) char sly2_host_mmio[SLY2_HOST_MMIO_SIZE];
+            unsigned sly2_host_dma_address(const void *pointer) { return 0x20010000u + (unsigned)((unsigned long)pointer & 0xFFFF); }
+            }
+            int main() {
+                for (unsigned long base : {0x555510000000ul, 0x555570000000ul}) {
+                    void *memory = mmap((void *)base, 0x10000, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON | MAP_FIXED, -1, 0);
+                    if (memory == MAP_FAILED) return 1;
+                    EE_REGISTER(volatile unsigned, 0x1000A000) = 0;
+                    sceGsPutDrawEnv((u64 *)((char *)memory + 0x1000));
+                    printf("%x ", EE_REGISTER(volatile unsigned, 0x1000A010));
+                }
+            }"""), ["20011000", "20011000"])
+
     def test_water_finds_the_height_of_a_character_in_the_air(self):
         self.assertEqual(self.run_unit("break-mat/InitBrk_file.cpp", """
             static STEP *character;

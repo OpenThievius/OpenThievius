@@ -1,0 +1,18 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of sdk/sceGsPutDrawEnv.cpp (sly2-decomp, GPL-3.0-or-later).
+
+Retail looks at bits 28 to 30 of the address to know the scratchpad. In a host pointer they can have any value: when all three were set the
+DMA was told to read the scratchpad, and the draw environment (the buffer, the offset, the scissor) was lost. The DMA address of the
+pointer is what has those bits, so it is made first; it is not masked again, as it can be above 256 MB.
+
+<<<<<<< old
+    uptr address = (uptr)draw;
+=======
+    uptr address = (uptr)DMA_ADDRESS(draw);
+>>>>>>> new
+
+<<<<<<< old
+        EE_REGISTER(volatile unsigned int, 0x1000A010) = EE_PHYSICAL(address);
+=======
+        EE_REGISTER(volatile unsigned int, 0x1000A010) = address;
+>>>>>>> new
