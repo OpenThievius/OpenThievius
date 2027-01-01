@@ -24,7 +24,7 @@ OpenThievius brings the PlayStation 2 *Sly Cooper* games (Sucker Punch Productio
   <img src="docs/assets/launcher.png" alt="The OpenThievius launcher with Sly 2 ready to play" width="800">
 </p>
 
-The [launcher](docs/launcher/README.md) takes your disc image, compiles the game from it, manages texture packs and starts it. *Sly 2* is the game it plays so far, still in development; *Sly 1* and *Sly 3* are not playable from it yet. There is no download yet: [install it](#install) from this repository.
+The [launcher](docs/launcher/README.md) takes your disc image, compiles the game from it, manages mods and texture packs and starts it. *Sly 2* is the game it plays so far, still in development; *Sly 1* and *Sly 3* are not playable from it yet. There is no download yet: [install it](#install) from this repository.
 
 ## Install
 

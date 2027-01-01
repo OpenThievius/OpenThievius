@@ -47,7 +47,8 @@ plugins/
 ```
 
 The port reads `--mods FILE` (or `SLY2_MODS`); started with a window and without it, `plugins/plugins.json` in the player's data
-folder. `--no-mods` loads nothing. The order of the list is the load order. The launcher does not manage native mods yet.
+folder. `--no-mods` loads nothing. The order of the list is the load order. The launcher writes this list for the mods added on its Mods page
+([the launcher](../launcher/README.md#mods)).
 
 ## The manifest: `openthievius-mod.json`
 
@@ -87,7 +88,7 @@ A change or removal in the interface raises its major version; an addition goes 
 
 ## Not done yet
 
-- the launcher's side: installing, ordering and settings;
+- in the launcher: ordering native mods and changing their settings;
 - replacements other than textures ([SLY2_TEXTURE_PACKS.md](SLY2_TEXTURE_PACKS.md)) as data mods;
 - Windows, Sly 1, script mods, a packaging tool, a version of the SDK to pin;
 - the mods of OpenThievius-mods have run in the game on macOS; no mod that takes a hook point has.
