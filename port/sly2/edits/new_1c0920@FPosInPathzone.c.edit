@@ -1,0 +1,14 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of new_1c0920/FPosInPathzone.c (sly2-decomp, GPL-3.0-or-later).
+
+<<<<<<< old
+    return PcgtPointInCgQuick((char *)ppathzone + 0xE0, pos, fAnyLeaf) != 0;
+=======
+    return PcgtPointInCgQuick(&((struct PATHZONE *)ppathzone)->cg, pos, fAnyLeaf) != 0; /* host: the graph is not at retail's 0xE0 */
+>>>>>>> new
+<<<<<<< old
+#include "m2c_macros.h"
+=======
+#include "m2c_macros.h"
+#include "pathzone.h"
+>>>>>>> new

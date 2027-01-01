@@ -47,7 +47,8 @@ briefing holds the player until about read 2440. After it, job 1771 in row 3: `r
 returns at about read 1837. The two scripts named above play it to 1788. There the guard with a lamp (11539, two of them) must be beaten, each to put out a
 wall of lasers: `place 1628 3050 120`, then `chase 11539 within 100 tap square`, beats the first; the second stands behind the yellow wall near
 (6845 -900 -189) and three scripts died there (`scratch/tmp/rs/m1.txt` to `m3.txt`). Something else than walking opens 1789: object 120985. In one random play the player left the street near (-4765 -6883), fell from
-z -175 to about -4000 and walked on there in the dark: look for the water or fall volume that should send them back to the safe point.
+z -175 to about -4000 and walked on there in the dark: the water fault below. Played again there since:
+the water sends the player back to the street.
 
 **Division as on the console** (`port/tools/console_float.py`): the console has no infinity and no "not a number", so x/0 gives its largest number and the
 game's limits then work. The build compiles each unit to LLVM IR and guards its divisions; the cost was not measurable (58.8 frames a second, 59 before). The
@@ -140,6 +141,15 @@ Sequence kinds are `JSGEK_` in `stepguard-jsg/AddJsgContext_file.cpp`; script co
 
 **Two structs for one object** made three of the last stops: LOOKATGOAL and ACT1, CARRY and LIFTPT, a private read of ASEGMSG. When a field reads
 nonsense, find the other struct of the same object and compare host offsets. SPAWN and BRK were such a pair: two setters named for one class, readers of the other.
+Five more, found from "no guards patrol in Paris" and "Sly falls through the map", each with a test in `tests/test_sly2_record_views.py`:
+- *No guard came back in a hub*: `FPosInPathzone` read the zone's graph at the console's 0xE0, so no point was in any zone, every stretch of a guard's path
+  was excluded and `PpointChooseSpawn` found no place (a guard is made only when there is one).
+- *The game froze when a guard walked round an obstacle*: `GoalFollowCrv_Update` read `OBSTACLE::group` at the console's distance, a number that is never 0
+  on a host, and went from state 0 to 1 and back without end.
+- *Water did no harm and Sly sank to about z -4600*: `InitBrk` set the damage of a WATER through BRK, and the level's options for water went by BRK too.
+- *Water did not notice Sly in some runs*: `UGetWaterSubmerged` read the height of a STEP at the console's distance, halves of pointers on a host, so it
+  depended on where the system put the program. A fault that comes in one run of four: run it under lldb with address randomisation left on.
+- *Guards saw Sly on a hiding place*: `func_00154770` read the second word of the place's MEMBER at the console's distance.
 
 **A host constructor by placement new can skip the init functions retail calls** (CM_Construct lost those of its look and zoom policies): compare with retail's calls.
 **Prints for debugging:** `__builtin_printf` and `dprintf` in game code trap as functions without host code. Declare a print function in

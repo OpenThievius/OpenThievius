@@ -1,3 +1,19 @@
 SPDX-License-Identifier: GPL-3.0-or-later
 Host edits of new_1715f0/GoalFollowCrv_Update.cpp (sly2-decomp, GPL-3.0-or-later).
 
+<<<<<<< old
+/* the kind of curve the goal can turn off to (a CRV subclass) */
+struct CRVBUSY : CRV {
+    u8 unknown_0x180[0x58];
+    /* 0x1D8 */ s32 busy;      /* while set the goal does not follow it */
+};
+=======
+#include "pathzone.h" /* host: the curve the goal turns off to is the OBSTACLE in the way, `busy` its group */
+>>>>>>> new
+<<<<<<< old
+            CRVBUSY *crv = (CRVBUSY *)goal->pcrvLast;
+            if (((int)(crv->grfo >> 60) & 1) == 0 || crv->busy != 0) {
+=======
+            OBSTACLE *crv = (OBSTACLE *)goal->pcrvLast;
+            if (((int)(crv->grfo >> 60) & 1) == 0 || crv->group != 0) {
+>>>>>>> new
