@@ -27,6 +27,7 @@ import link_report  # noqa: E402
 import console_float  # noqa: E402
 import object_cache  # noqa: E402
 import sly2  # noqa: E402
+import sly2_gaps  # noqa: E402
 import sly2_hooks  # noqa: E402
 import stage_sly2  # noqa: E402
 
@@ -477,7 +478,8 @@ def build_program(program_source, build, executable, units=UNITS, tables=TABLES,
     classified = sly2.classify_functions(sly2.read_tsv(source / sly2.MANIFEST),
                                          sly2.read_tsv(source / sly2.INLINE_FUNCTIONS),
                                          sly2.read_tsv(source / sly2.BLOCKERS))
-    staged = Path(stage_sly2.stage(source, build / "stage", classified)["staged_root"])
+    stage_report = stage_sly2.stage(source, build / "stage", classified)
+    staged = Path(stage_report["staged_root"])
     sly2_hooks.apply(staged, hooks)
     mini = build / "mini"
     (mini / "src" / "data").mkdir(parents=True)
@@ -592,6 +594,8 @@ def build_program(program_source, build, executable, units=UNITS, tables=TABLES,
         done = subprocess.run(["clang", "-c", "-w", "-fno-common", "-I", str(HOST), "-x", "c", str(build / "stubs.c"), "-o", str(build / "stubs.o")], capture_output=True, text=True)  # no common symbols: an alias cannot name one
         assert done.returncode == 0, done.stderr[:2000]
         names.append("stubs.o")
+    sly2_gaps.write(build / sly2_gaps.NAME, sly2_gaps.lines_of(stage_report["skipped_edits"], left_out, result["failed"],
+                                                               (build / "stubs.c").read_text() if stubs else ""))
     objects = sorted(str(path) for path in (build / "objects").rglob("*.o"))
     if whole_requested(units_requested):
         objects = without_host_replaced(objects, build, staged, host_defined)

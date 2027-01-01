@@ -5,7 +5,7 @@
     python3 port/tools/prepare_sly2.py --out DIRECTORY
 
 Gets the source of sly2-decomp at the revision the port is made for (games/sly2/game.json, project.port_revision) into DIRECTORY/source,
-builds it and leaves DIRECTORY/sly2. An earlier program stays in place until the new one is ready. OPENTHIEVIUS_SOURCE_SLY2 names another
+builds it and leaves DIRECTORY/sly2, and beside it what the build had to leave out (gaps.txt, sly2_gaps.py). An earlier program stays in place until the new one is ready. OPENTHIEVIUS_SOURCE_SLY2 names another
 checkout to build instead. Nothing of a disc goes into the program: it reads the player's own while it runs.
 
 Lines that start with `::` are for the launcher: `::step TEXT`, `::percent NUMBER` and at the end `::program PATH`.
@@ -22,6 +22,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT / "port" / "tools"))
+import sly2_gaps  # noqa: E402
 SOURCE_ENVIRONMENT = "OPENTHIEVIUS_SOURCE_SLY2"
 UNIT_SUFFIXES = (".c", ".cpp")
 OLDEST_CLANG = 20  # Clang 18 crashes when it is asked for the layouts of the game's structs; 20 is the oldest one tried that does not
@@ -108,6 +109,7 @@ def prepare(out):
         finished.set()
         progress.join()
     tell("step", "Finishing")
+    shutil.copy2(out / "build" / sly2_gaps.NAME, out / sly2_gaps.NAME)
     install(program, out / "sly2")
     shutil.rmtree(out / "build")
     tell("program", out / "sly2")

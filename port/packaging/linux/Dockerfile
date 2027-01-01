@@ -23,3 +23,6 @@ RUN curl --fail --silent --show-error --location --output /tmp/sdl.tar.gz \
     && cmake -S /tmp/sdl -B /tmp/sdl/build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr \
         -DSDL_SHARED=OFF -DSDL_STATIC=ON -DSDL_TESTS=OFF \
     && cmake --build /tmp/sdl/build && cmake --install /tmp/sdl/build && rm -rf /tmp/sdl /tmp/sdl.tar.gz
+
+# OpenGL without a graphics card, for the tests and the start without a disc (.github/workflows/checks.yml). The build does not use it.
+RUN apt-get update && apt-get install --yes --no-install-recommends libgl1-mesa-dri && rm -rf /var/lib/apt/lists/*
