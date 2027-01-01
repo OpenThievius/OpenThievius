@@ -24,6 +24,7 @@ constexpr uint32_t kControlStart = 0x100;  // CHCR.STR
 constexpr uint32_t kDmacStatus = 0x1000E010;
 constexpr uint32_t kGsStatus = 0x12001000;
 constexpr uint64_t kGsRevision = 0x1B;  // CSR bits 16-23: sceGsResetGraph only records it
+constexpr uint32_t kShownBuffers[2] = {0x12000070, 0x12000090};  // DISPFB1, DISPFB2
 constexpr auto kPoll = std::chrono::microseconds(50);  // a frame starts several transfers, one after the other
 
 struct Handler {
@@ -35,6 +36,8 @@ std::mutex g_mutex;
 Handler g_handlers[SLY2_HOST_DMA_CHANNELS];
 std::atomic<int> g_finished[SLY2_HOST_DMA_CHANNELS];
 std::thread g_thread;
+std::atomic<uint64_t> g_noted_buffers[2];
+std::atomic<bool> g_buffers_noted{false};
 std::atomic<bool> g_running{false};
 
 volatile uint32_t* Word(uint32_t address) {
@@ -78,6 +81,7 @@ void sly2_host_mmio_reset(void) {
     std::memset(sly2_host_mmio, 0, sizeof sly2_host_mmio);
     sly2_host_mmio_write64(kGsStatus, kGsRevision << 16);
     for (auto& count : g_finished) count = 0;
+    g_buffers_noted = false;
 }
 
 void sly2_host_mmio_start(void) {
@@ -101,5 +105,16 @@ uint64_t sly2_host_mmio_read64(uint32_t address) { return *reinterpret_cast<vola
 void sly2_host_mmio_write32(uint32_t address, uint32_t value) { *Word(address) = value; }
 void sly2_host_mmio_write64(uint32_t address, uint64_t value) { *reinterpret_cast<volatile uint64_t*>(Word(address)) = value; }
 int sly2_host_dma_transfers(int channel) { return channel >= 0 && channel < SLY2_HOST_DMA_CHANNELS ? g_finished[channel].load() : 0; }
+
+void sly2_host_note_shown_buffers(uint64_t first, uint64_t second) {
+    g_noted_buffers[0] = first;
+    g_noted_buffers[1] = second;
+    g_buffers_noted = true;
+}
+
+int sly2_host_flip_was_seen(void) {
+    return !g_buffers_noted.load() || (g_noted_buffers[0].load() == sly2_host_mmio_read64(kShownBuffers[0]) &&
+                                       g_noted_buffers[1].load() == sly2_host_mmio_read64(kShownBuffers[1]));
+}
 
 }  // extern "C"

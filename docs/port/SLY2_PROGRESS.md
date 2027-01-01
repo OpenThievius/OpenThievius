@@ -154,6 +154,10 @@ VU1 5.9, GS 4.4, window 5.6; the threads run beside one another, so the longest 
 nothing can read (1120 of 1299), and what is left of an operation is the host's own with denormals flushed. After a change to VU1 run with `SLY2_CHECK_VU1=1`: each program is run by the
 interpreter too and compared. The game's clock follows real time, between a frame of 1/60 s (less with `--fps` above 60) and one of 1/30 s.
 
+**Late frames:** the game waits for a 60 Hz tick after each frame. One that is late for its tick is shown when it is drawn and the next begins at once;
+before 2027-01-01 it waited for the tick after, so frames of 17 ms gave 30 a second. The driver holds a tick back while the window has not taken the frame
+before (`host/display_driver.cpp`). To see late frames on a fast computer, shorten the tick: `--fps 300` with `prologue_end.txt`.
+
 **Graphics card:** `host/gpu_gs` draws what the software GS's front end (packets, registers, memory, palettes) hands it. Each frame buffer is a texture;
 each 8 KiB page of the memory has an owner, which says whether a texture is read from the memory or from a buffer. Bits masked one by one, sums that
 wrap, the test of the frame's alpha and 16-bit pixels over 32-bit ones are done in the shader. On recorded packets, over 99% of the pixels are within 8 of
