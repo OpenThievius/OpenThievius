@@ -71,7 +71,7 @@ channels, the interleave, two words of the loop, `SSbd`, the size. The briefings
 The game's own code queues a movie, reads the controller, draws the picture and shows it. The port stands in for what a computer lacks: it takes the
 file apart (`movie_file.cpp`), decodes the pictures (`mpeg2_decoder.cpp`, written from the standard) and mixes the sound (`sound_mixer.cpp`).
 `movie_services.cpp` puts them together. The sound keeps the time; a picture that is late is left out. On a console the first movies can be skipped
-once they have been seen, and no other. In the port, Start held for a second skips any movie; a press of any button shows the sign for it.
+once they have been seen, and no other. With the mod `skip-movies` (OpenThievius-mods), Start held for a second skips any movie; a press of any button shows the sign for it.
 
 `SLY2_MOVIES=0` passes all movies over. A run with an input script does so too, because the times in the scripts are those of a game without movies;
 `SLY2_MOVIES=1` plays them there. The word `warp OBJECT` of an input script takes a warp of the level with its movies: `900 1 warp 1798` in the

@@ -27,6 +27,7 @@ extern "C" void SpendJtGadgetPower(JT *jt, int gadget)
 void spend(int gadget) { SpendJtGadgetPower(0, gadget); }
 """
 PROGRAM = """#include <cstdio>
+#include "cutscene.h"
 #include "mods.h"
 void spend(int gadget);
 int main(int, char **arguments) {
@@ -39,7 +40,32 @@ int main(int, char **arguments) {
     pad.set(openrac::platform::Button::Cross, true);
     mods.change_pad(pad);
     std::printf("cross %d circle %d\\n", pad.held(openrac::platform::Button::Cross), pad.held(openrac::platform::Button::Circle));
+    if (!sly2::host::mod_option_count()) return 0;
+    sly2::host::choose_mod_option(0, true);
+    const auto answer = sly2::host::judge_cutscene(1, 1, 0x800);  // the game's Start
+    std::printf("%s camera %g skip %d\\n", sly2::host::mod_option_text(0, sly2::host::mod_option_chosen(0)), sly2::host::mod_camera_pan_sign(),
+                answer.skip);
 }
+"""
+# a mod that takes a row, turns the camera when it is chosen, and skips on Start
+PROBE = """#include <openthievius/mod.h>
+static const openthievius_api *port;
+static void chosen(int on, void *user) { port->set_camera_reversed((ot_mod *)user, on); }
+static int judge(ot_cutscene *cutscene, void *) { return (cutscene->buttons & OT_START) != 0; }
+void openthievius_mod_query(ot_mod_info *info) {
+    info->api_major = OPENTHIEVIUS_MOD_API_MAJOR;
+    info->api_minor = OPENTHIEVIUS_MOD_API_MINOR;
+    info->id = OT_MOD_ID;
+}
+int openthievius_mod_load(const openthievius_api *api, ot_mod *mod) {
+    port = api;
+    return api->add_option(mod, "Probe", 0, chosen, mod) || api->on_cutscene(mod, judge, 0);
+}
+"""
+PROBE_PROJECT = """cmake_minimum_required(VERSION 3.20)
+project(probe C)
+find_package(OpenThieviusMod REQUIRED CONFIG PATHS "%s/cmake" NO_DEFAULT_PATH)
+openthievius_add_mod(probe MANIFEST openthievius-mod.json SOURCES mod.c)
 """
 
 
@@ -76,13 +102,23 @@ class ModsTest(unittest.TestCase):
         for name in ("infinite-gadget-power", "swap-buttons"):
             run(["cmake", "-S", SDK / "examples" / name, "-B", build / name])
             run(["cmake", "--build", build / name])
+        source = build / "probe-source"
+        source.mkdir()
+        (source / "mod.c").write_text(PROBE)
+        (source / "CMakeLists.txt").write_text(PROBE_PROJECT % SDK.as_posix())
+        manifest = json.loads((SDK / "examples" / "swap-buttons" / "openthievius-mod.json").read_text())
+        manifest.update(id="probe", api="1.1", settings=[],
+                        plugin={name: path.replace("swap_buttons", "probe") for name, path in manifest["plugin"].items()})
+        (source / "openthievius-mod.json").write_text(json.dumps(manifest))
+        run(["cmake", "-S", source, "-B", build / "probe"])
+        run(["cmake", "--build", build / "probe"])
         (build / "src").mkdir()
         (build / "src" / "unit.cpp").write_text(UNIT)
         sly2_hooks.apply(build, [HOOK])
         (build / "hook_table.cpp").write_text(sly2_hooks.table_module([HOOK]))
         (build / "program.cpp").write_text(PROGRAM)
         run(["clang++", "-std=c++20", "-I", HOST, "-I", SDK / "include", "-I", ROOT / "port", "-I", ROOT / "port" / "common",
-             build / "program.cpp", build / "hook_table.cpp", build / "src" / "unit.cpp", HOST / "mods.cpp", ROOT / "port" / "common" / "json.cpp",
+             build / "program.cpp", build / "hook_table.cpp", build / "src" / "unit.cpp", HOST / "mods.cpp", HOST / "cutscene.cpp", ROOT / "port" / "common" / "json.cpp",
              ROOT / "port" / "platform" / "pad.cpp", "-o", build / "program", *([] if sys.platform == "darwin" else ["-rdynamic", "-ldl"])])
 
     @classmethod
@@ -92,7 +128,7 @@ class ModsTest(unittest.TestCase):
     def play(self, *entries, change=None):
         """The program's lines and what status.json says, with these entries of plugins.json."""
         folder = Path(tempfile.mkdtemp(dir=self.build))
-        for name in ("infinite-gadget-power", "swap-buttons"):
+        for name in ("infinite-gadget-power", "swap-buttons", "probe"):
             shutil.copytree(self.build / name / "package" / name, folder / name)
         if change:
             manifest = folder / change[0] / "openthievius-mod.json"
@@ -116,6 +152,10 @@ class ModsTest(unittest.TestCase):
     def test_the_players_setting_is_read(self):
         output, _ = self.play({"id": "swap-buttons", "enabled": True, "settings": {"swap": False}})
         self.assertEqual(output[-1], "cross 1 circle 0")
+
+    def test_a_mods_row_turns_the_camera_and_the_mod_may_skip_a_cutscene(self):
+        output, _ = self.play({"id": "probe", "enabled": True})
+        self.assertEqual(output[-1], "Probe: On camera -1 skip 1")
 
     def test_a_mod_that_is_off_is_not_loaded(self):
         output, states = self.play({"id": "infinite-gadget-power", "enabled": False})

@@ -21,7 +21,15 @@ cmake --build /tmp/swap-buttons          # the mod's folder: /tmp/swap-buttons/p
 | `swap-buttons` | a callback on the controller, and a setting |
 
 A mod exports `openthievius_mod_query` and `openthievius_mod_load` and uses only the table of functions load gets
-(`openthievius/mod.h`): a log, its folder, its settings, `on_pad`, `hook`, and `symbol` (experimental).
+(`openthievius/mod.h`): a log, its folder, its settings, `on_pad`, `hook`, and `symbol` (experimental); since 1.1:
+
+| Entry | What it does |
+| --- | --- |
+| `add_option` | an On/Off row on the game's Options page; the mod keeps the choice |
+| `set_camera_reversed` | turns the camera's left and right the other way round |
+| `on_cutscene` | asked once a tick while a movie or binocucom scene runs: may skip it, and sets the port's "hold start to skip" sign |
+
+Mods the project keeps are in [OpenThievius-mods](https://github.com/OpenThievius/OpenThievius-mods).
 
 ## Install one
 
@@ -82,4 +90,4 @@ A change or removal in the interface raises its major version; an addition goes 
 - the launcher's side: installing, ordering and settings;
 - replacements other than textures ([SLY2_TEXTURE_PACKS.md](SLY2_TEXTURE_PACKS.md)) as data mods;
 - Windows, Sly 1, script mods, a packaging tool, a version of the SDK to pin;
-- the hooks have been built into the game, but no mod has yet been run in it.
+- the mods of OpenThievius-mods have run in the game on macOS; no mod that takes a hook point has.
