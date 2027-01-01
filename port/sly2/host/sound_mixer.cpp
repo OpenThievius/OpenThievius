@@ -27,6 +27,8 @@ enum Command {
     kStopAll = 0x18,
     kIsStillPlaying = 0x19,
     kDoesSoundLoop = 0x1A,
+    kCloseMovie = 0x3C,
+    kResetMovie = 0x3D,
     kSetSoundParameters = 0x21,
     kFadeSound = 0x22,
     kExtension = 0x4C,
@@ -63,6 +65,8 @@ constexpr int kChunkFrames = 480;           // 10 ms, what the thread renders at
 constexpr int kMaximumChannels = 32;
 // The amplitude of a stream at full volume, measured in recordings of the console (docs/port/SLY2_PROGRESS.md).
 constexpr float kStreamGain = 0.5f;
+constexpr float kMovieGain = 0.5f;          // measured the same way, with the publisher's movie
+constexpr int kMovieGroup = 2;              // the volume group that the movie player sets for its movies
 
 std::uint32_t read_big_endian(const std::uint8_t* bytes) {
     return static_cast<std::uint32_t>(bytes[0]) << 24 | static_cast<std::uint32_t>(bytes[1]) << 16 | static_cast<std::uint32_t>(bytes[2]) << 8 | bytes[3];
@@ -233,7 +237,7 @@ float SoundMixer::group_volume(int group) const {
 int SoundMixer::command(int command, const void* payload, int size) {
     std::int32_t words[16] = {};
     const int count = payload != nullptr ? std::min<int>(size / 4, 16) : 0;
-    std::memcpy(words, payload, static_cast<std::size_t>(count) * 4);
+    if (count > 0) std::memcpy(words, payload, static_cast<std::size_t>(count) * 4);
     std::lock_guard<std::mutex> lock(m_mutex);
     switch (command) {
         case kInit:
@@ -241,7 +245,10 @@ int SoundMixer::command(int command, const void* payload, int size) {
             m_blocks.clear();
             m_banks.clear();
             m_group_volumes.clear();
+            m_movie = {};
             return 0;
+        case kCloseMovie:
+        case kResetMovie: m_movie = {}; return 0;
         case kBankLoad: {
             auto bank = std::make_shared<SoundBank>();
             if (!bank->load(m_read_sectors, static_cast<std::uint32_t>(words[0]))) {
@@ -367,10 +374,63 @@ void SoundMixer::render(std::int16_t* samples, int frames) {
     for (auto& entry : m_streams) {
         entry.second->mix(m_read_sectors, m_sum.data(), frames, group_volume(entry.second->group));
     }
+    mix_movie(frames);
     m_blocks.render(m_sum.data(), frames, [this](int group) { return amplitude(group_volume(group)); });
     for (std::size_t index = 0; index < m_sum.size(); ++index) {
         samples[index] = static_cast<std::int16_t>(std::clamp(m_sum[index], -32768.0f, 32767.0f));
     }
+}
+
+void SoundMixer::mix_movie(int frames) {
+    MovieSound& movie = m_movie;
+    if (!movie.started || movie.rate == 0) {
+        return;
+    }
+    const float level = kMovieGain * amplitude(group_volume(kMovieGroup));
+    const double step = register_pitch(movie.rate);
+    for (int frame = 0; frame < frames; ++frame) {
+        for (; movie.phase >= 1.0; movie.phase -= 1.0) {
+            const bool missing = movie.place + 2 > movie.samples.size();
+            if (missing && !movie.finished) {
+                return;
+            }
+            movie.left.push(missing ? 0.0f : movie.samples[movie.place]);
+            movie.right.push(missing ? 0.0f : movie.samples[movie.place + 1]);
+            movie.place += missing ? 0 : 2;
+            ++movie.played;
+        }
+        m_sum[static_cast<std::size_t>(frame) * 2] += level * movie.left.at(movie.phase);
+        m_sum[static_cast<std::size_t>(frame) * 2 + 1] += level * movie.right.at(movie.phase);
+        movie.phase += step;
+    }
+}
+
+void SoundMixer::add_movie_sound(int rate, const std::vector<std::int16_t>& samples) {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    m_movie.rate = rate;
+    m_movie.samples.erase(m_movie.samples.begin(), m_movie.samples.begin() + static_cast<std::ptrdiff_t>(m_movie.place));
+    m_movie.place = 0;
+    m_movie.samples.insert(m_movie.samples.end(), samples.begin(), samples.end());
+}
+
+void SoundMixer::start_movie_sound() {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    m_movie.started = true;
+}
+
+void SoundMixer::finish_movie_sound() {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    m_movie.finished = true;
+}
+
+double SoundMixer::movie_seconds_waiting() {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    return m_movie.rate != 0 ? static_cast<double>((m_movie.samples.size() - m_movie.place) / 2) / m_movie.rate : 0.0;
+}
+
+double SoundMixer::movie_seconds_played() {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    return m_movie.rate != 0 ? static_cast<double>(m_movie.played) / m_movie.rate : 0.0;
 }
 
 bool SoundMixer::start(const char* wave_path, Sink sink) {

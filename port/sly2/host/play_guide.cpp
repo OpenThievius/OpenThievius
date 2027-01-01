@@ -22,7 +22,10 @@
 #include "swfind.h"
 #include "stgswitch.h"
 #include "targetlist.h"
+#include "warp.h"
 #include "xfm.h"
+#include "cmpeg.h"
+#include "movie_services.h"
 
 #include <chrono>
 #include <cstdio>
@@ -48,6 +51,8 @@ int FIsBasicDerivedFrom(BASIC *, int);
 int FVolumeContainsPoint(VOLUME *, QW);
 LEVELID *PdescFromLevelRow(int);
 void RestartAtTaskOid(void *unused, void *level, int oid);
+s32 IrowFromLevelDesc(LEVELID *level);
+void Warp_Start(WARP *warp);
 void RequestTransition(SW *sw, void *level, int spawnId, int spawnParentId, unsigned flags, int blotId);
 }
 
@@ -107,6 +112,24 @@ void print_requests(int count, const u8 *requests) {
         TaskRequest wanted;
         __builtin_memcpy(&wanted, requests + request * sizeof wanted, sizeof wanted);
         std::fprintf(stderr, ", task %d %s", wanted.task, name_of_state(wanted.state));
+    }
+}
+
+constexpr int kWarpClass = 0x1A;
+constexpr int kWarpReady = 3;
+
+// The ways to another level, with the movies that play before it.
+void trace_warps() {
+    static LO *warps[kTaskLimit];
+    const int count = CploFindSwObjectsByClass(&g_sw, 5, kWarpClass, nullptr, kTaskLimit, warps);
+    for (int index = 0; index < count && index < kTaskLimit; ++index) {
+        const WARP *warp = static_cast<WARP *>(warps[index]);
+        std::fprintf(stderr, "play:   warp %d to level %d", warp->oid, warp->desc != 0 ? IrowFromLevelDesc(reinterpret_cast<LEVELID *>(warp->desc)) : -1);
+        for (int movie = 0; movie < warp->cdesc; ++movie) {
+            std::fprintf(stderr, ", %s", sly2::host::describe_movie(*reinterpret_cast<const MOVIE *>(warp->adesc[movie])).c_str());
+        }
+        print_requests(warp->ctask, warp->atask);
+        std::fprintf(stderr, "\n");
     }
 }
 
@@ -555,6 +578,11 @@ void play_change(const std::string &name, const std::array<float, 3> &numbers) {
         enter_volume(static_cast<int>(numbers[0]));
     } else if (name == "restart") {
         RestartAtTaskOid(nullptr, PdescFromLevelRow(IdCurrentLevel()), static_cast<int>(numbers[0]));
+    } else if (name == "warp") {
+        WARP *warp = static_cast<WARP *>(PloFindSwObject_thunk(&g_sw, 0x405, static_cast<int>(numbers[0]), nullptr));
+        if (warp == nullptr) return;
+        warp->state = kWarpReady;
+        Warp_Start(warp);
     } else if (name == "level") {
         const int row = static_cast<int>(numbers[0]);
         if (row >= 0 && row < g_clevel) RequestTransition(&g_sw, PdescFromLevelRow(row), OID_SPAWN_DEFAULT, -1, 4, -1);
@@ -596,6 +624,7 @@ void play_trace(unsigned long long read) {
         if (states.empty()) {
             trace_volume_buttons();
             trace_attach_points();
+            trace_warps();
         }
         states[task->oid] = task->state;
         std::fprintf(stderr, "play: read %llu task %d %s, job %d", read, task->oid, name_of_state(task->state), task->job ? task->job->oid : -1);

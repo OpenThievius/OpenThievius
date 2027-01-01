@@ -29,7 +29,7 @@ bool InputScript::parse(const std::string& text, std::string& error) {
         {"select", Button::Select}, {"l3", Button::L3}, {"r3", Button::R3}, {"start", Button::Start}, {"up", Button::Up}, {"right", Button::Right},
         {"down", Button::Down}, {"left", Button::Left}, {"l2", Button::L2}, {"r2", Button::R2}, {"l1", Button::L1}, {"r1", Button::R1},
         {"triangle", Button::Triangle}, {"circle", Button::Circle}, {"cross", Button::Cross}, {"square", Button::Square}};
-    static const std::map<std::string, int> changes = {{"place", 3}, {"enter", 1}, {"restart", 1}, {"level", 1}, {"advance", 0}};  // with how many numbers follow
+    static const std::map<std::string, int> changes = {{"place", 3}, {"enter", 1}, {"restart", 1}, {"level", 1}, {"warp", 1}, {"advance", 0}};  // with how many numbers follow
     std::vector<Step> steps;
     std::istringstream lines(text);
     std::string line;

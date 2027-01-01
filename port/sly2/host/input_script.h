@@ -26,9 +26,10 @@
 //
 //     then 1200 chase guard within 120 tap square
 //
-// Five more words change the game instead of the controller, once, when their line starts. They are for looking at a place without playing
+// Six more words change the game instead of the controller, once, when their line starts. They are for looking at a place without playing
 // up to it: `place X Y Z` moves the player, `enter VOLUME` moves the player into a volume that starts something, wherever it is by then (one rides
-// on a van), `restart TASK` starts again at a task, `level ROW` goes to a level. `advance` moves the player to what an open task waits for (a volume,
+// on a van), `restart TASK` starts again at a task, `level ROW` goes to a level, `warp OBJECT` takes one of
+// the level's own ways to another, with the movies on it. `advance` moves the player to what an open task waits for (a volume,
 // a point to take hold of, what an arrow stands over), and does so again every six seconds while its line lasts, each time to what it tried least.
 #pragma once
 

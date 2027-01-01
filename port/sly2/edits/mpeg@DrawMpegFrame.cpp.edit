@@ -1,0 +1,11 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of mpeg/DrawMpegFrame.cpp (sly2-decomp, GPL-3.0-or-later).
+
+The picture ends half a texel past its last one, so the last line and column are blended with whatever else is in the memory of the GS. The edge of
+a television hides them, a window shows them: here it ends in the middle of the last texel.
+
+<<<<<<< old
+    AddGifUvEntry(&gifs, (mpeg->uFrame << 4) | 8, (mpeg->vFrame << 4) | 8);
+=======
+    AddGifUvEntry(&gifs, (mpeg->uFrame << 4) - 8, (mpeg->vFrame << 4) - 8);
+>>>>>>> new
