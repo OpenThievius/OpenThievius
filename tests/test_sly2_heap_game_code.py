@@ -47,8 +47,8 @@ void PopBackMemoryMark(void);
 intptr_t CStackFrame_Construct(intptr_t);
 void CStackFrame_Destructor(intptr_t, int);
 extern intptr_t g_2f6380, g_2f6384, g_2f6388;
-}
 void *__builtin_new(unsigned size);
+}
 
 static bool Inside(intptr_t pointer) {
     return pointer >= (intptr_t)sly2_host_heap_begin() && pointer < (intptr_t)sly2_host_heap_end();

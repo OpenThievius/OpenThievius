@@ -74,7 +74,7 @@ int main(int, char **argv) {
         for (int channel = 0; channel < 10; channel++) {
             right += sceDmaGetChan(channel) == SLY2_MMIO(expected[channel]);
         }
-        printf("channels %d, beyond %p\n", right, sceDmaGetChan(10));
+        printf("channels %d, beyond 0x%lx\n", right, (unsigned long)sceDmaGetChan(10));
     } else if (!strcmp(scenario, "gif_transfer")) {
         sly2_host_mmio_start();
         sly2_host_dma_set_handler(2, Handler, nullptr);

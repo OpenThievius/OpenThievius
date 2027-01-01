@@ -46,13 +46,13 @@ int main() {
     stream->cbBuffer = 0x4000;
     stream->fd = -1;
     // what FOpenSector__14BufferedStreamUiUi leaves: sector 0, the file's length, the ring of two
-    stream->field_0x50 = 0;
-    stream->field_0x48 = kFileBytes;
+    stream->lsn = 0;
+    stream->cbLeft = kFileBytes;
     stream->next = g_buffer;
     stream->nextCount = 0;
-    stream->field_0x40 = stream->field_0x44 = stream->field_0x4C = stream->field_0x58 = stream->field_0x5C = 0;
-    stream->field_0x54 = 2;
-    stream->field_0x60 = 1;
+    stream->cbArrived = stream->cbRequested = stream->ibRetry = stream->cslotFilled = stream->islotRead = 0;
+    stream->cslot = 2;
+    stream->islotFill = 1;
     long total = 0;
     int pieces = 0, bad = 0, biggest = 0;
     while (total < kFileBytes && pieces < 100) {

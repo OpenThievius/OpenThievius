@@ -206,8 +206,7 @@ In task 1680 the original's log needs `--bank 531a0`; the port's recording is ab
 other order than Sly 1: the swap is in `host/pad_source.cpp`, keep it out of the shared pad code.
 
 **Suite:** CI builds the game, starts it without a disc and runs the tests of its code. What a build leaves out is in `port/sly2/known_gaps.txt`, and
-the tests that fail already in `tests/game_code_known_failures.txt` (most no longer compile or link since the decompilation named more): close them, and
-take them off the lists. `test_port_renderer_e2e` does not build on a Mac. `test_sly2_host_dma` is killed at its start by the
+`tests/game_code_known_failures.txt` is for tests that fail already: empty since 2027-01-01, keep it so. `test_port_renderer_e2e` does not build on a Mac. `test_sly2_host_dma` is killed at its start by the
 machine's security software on some days (2026-12-29 to 31): signal 9 and the program's file gone. That is not a failure of the code.
 On 2026-12-31 it also removed a small C++ measuring tool (`find_streams`, twice) and a copy of the game's program made for a comparison: measure in Python,
 and compare two versions by building each in the usual place.

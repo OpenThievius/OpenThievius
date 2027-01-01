@@ -27,7 +27,7 @@ def source_checkout():
 class RecordViews(unittest.TestCase):
     # a unit's other functions are dropped, and with them the game's data they name
     LINK_ONLY_WHAT_IS_USED = (("-Wl,-undefined,dynamic_lookup", "-Wl,-dead_strip") if sys.platform == "darwin" else
-                              ("-Wl,--unresolved-symbols=ignore-all", "-ffunction-sections", "-Wl,--gc-sections"))
+                              ("-no-pie", "-Wl,--unresolved-symbols=ignore-all", "-ffunction-sections", "-Wl,--gc-sections"))
 
     @classmethod
     def setUpClass(cls):

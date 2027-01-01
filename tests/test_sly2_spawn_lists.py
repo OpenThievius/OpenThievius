@@ -17,7 +17,7 @@ sys.path.insert(0, str(ROOT / "port" / "tools"))
 import sly2  # noqa: E402
 import stage_sly2  # noqa: E402
 
-UNRESOLVED = ["-Wl,-undefined,dynamic_lookup"] if sys.platform == "darwin" else ["-Wl,--unresolved-symbols=ignore-all"]
+UNRESOLVED = ["-Wl,-undefined,dynamic_lookup"] if sys.platform == "darwin" else ["-no-pie", "-Wl,--unresolved-symbols=ignore-all"]
 
 PROGRAM = r"""
 #include "new_2271f8/PloFindSpawn_file.cpp"

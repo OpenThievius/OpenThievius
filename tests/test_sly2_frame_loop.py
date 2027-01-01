@@ -51,7 +51,6 @@ void InitHeap(void);          // the game's heap start-up
 void InitDmaChannels(void);
 void PushBackMemoryMark(void);
 void PopBackMemoryMark(void);
-void AllocateTempPacketBuffer(void *, int);
 void *sceDmaGetChan(unsigned index);
 void AddDmaCnt__4DMAS(void *);
 void AppendPacketQuadwords(void *, int, void *);
@@ -90,7 +89,7 @@ static void Guest() {
                         {Xyz(left, origin + 800), 0x05}});
         PushBackMemoryMark();           // the frame's stack of the game's heap
         new (g_dmas) DMAS;  // the compiler-made constructor (retail's __4DMAS)
-        AllocateTempPacketBuffer(g_dmas, 64);   // the chain's buffer comes from the game's own stack allocator
+        AllocateTempPacketBuffer((DMAS *)g_dmas, 64);   // the chain's buffer comes from the game's own stack allocator
         AddDmaCnt__4DMAS(g_dmas);
         AppendPacketQuadwords(g_dmas, int(packet.size() / 2), packet.data());
         AddDmaEndTag(g_dmas);
