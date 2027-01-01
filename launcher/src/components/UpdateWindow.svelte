@@ -52,8 +52,9 @@
   dialog {
     --control: var(--control-panel);
     --control-high: var(--control-panel-high);
-    width: min(520px, calc(100vw - 40px));
-    padding: 24px;
+    width: min(440px, calc(100vw - 40px));
+    height: fit-content;
+    padding: 18px;
     border: 0;
     border-radius: var(--radius);
     background: var(--panel);
@@ -61,14 +62,15 @@
   }
   dialog[open] {
     display: grid;
-    gap: 14px;
+    align-content: start;
+    gap: 10px;
   }
   dialog::backdrop {
     background: rgb(0 0 0 / 0.6);
   }
   .notes {
-    max-height: 240px;
-    padding: 12px 14px;
+    max-height: 160px;
+    padding: 8px 10px;
     overflow: auto;
     border-radius: var(--radius-small);
     background: var(--ink-deep);

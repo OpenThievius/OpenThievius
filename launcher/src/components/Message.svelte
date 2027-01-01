@@ -29,7 +29,7 @@
   .place {
     position: fixed;
     right: 20px;
-    bottom: 20px;
+    top: calc(var(--header) + 8px);
     z-index: 1;
     max-width: min(520px, calc(100vw - 40px));
   }
