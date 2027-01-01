@@ -19,7 +19,7 @@ extern "C" {
 #endif
 
 #define OPENTHIEVIUS_MOD_API_MAJOR 1
-#define OPENTHIEVIUS_MOD_API_MINOR 0
+#define OPENTHIEVIUS_MOD_API_MINOR 1
 
 #define OPENTHIEVIUS_EXPORT __attribute__((visibility("default")))
 
@@ -30,7 +30,10 @@ extern "C" {
 #define OT_OK 0
 #define OT_E_UNKNOWN (-1)   /* no hook point of that name */
 #define OT_E_SIGNATURE (-2) /* the hook point has another signature */
-#define OT_E_TOO_LATE (-3)  /* hooks and callbacks are taken in openthievius_mod_load only */
+#define OT_E_TOO_LATE (-3)  /* hooks, callbacks and rows are taken in openthievius_mod_load only */
+#define OT_E_FULL (-4)      /* no room for another row */
+
+#define OT_OPTIONS_MOST 4
 
 /* The bits of ot_pad.buttons: set while the button is held. */
 #define OT_SELECT 0x0001u
@@ -68,6 +71,24 @@ typedef struct ot_mod_info {
 typedef void (*ot_function)(void);
 typedef void (*ot_pad_callback)(ot_pad *pad, void *user);
 
+/* What ot_cutscene.kind says. */
+#define OT_CUTSCENE_MOVIE 1u /* a movie of the disc */
+#define OT_CUTSCENE_SCENE 2u /* a scene a script plays through the binoculars */
+
+/* A movie or scene that is running. */
+typedef struct ot_cutscene {
+    uint32_t size; /* sizeof(ot_cutscene) in the port */
+    uint32_t kind;
+    uint32_t number;    /* another for each movie or scene, so that a mod can start afresh */
+    uint32_t buttons;   /* the first controller's, as in ot_pad */
+    float sign_held;    /* set by the mod: how far the ring of the port's "hold start to skip" sign is filled, 0 to 1 */
+    float sign_strength; /* set by the mod: how strongly that sign shows, 0 (not at all) to 1 */
+} ot_cutscene;
+
+/* Returns non-zero to skip the rest. */
+typedef int (*ot_cutscene_callback)(ot_cutscene *cutscene, void *user);
+typedef void (*ot_option_callback)(int on, void *user);
+
 typedef struct openthievius_api {
     uint32_t size;
     uint32_t api_major, api_minor;
@@ -93,6 +114,17 @@ typedef struct openthievius_api {
     /* Experimental: the address of a global or function of the program by its decompilation name, or NULL. Names and layouts follow
      * the decompilation and the host, and may change in any release. */
     void *(*symbol)(ot_mod *mod, const char *name);
+
+    /* Since 1.1. */
+
+    /* A row "label: Off" or "label: On" on the game's Options page, starting at `on`. `changed` is called on the game's thread when the
+     * player changes it; the mod keeps the choice, if it is to last. The page has room for OT_OPTIONS_MOST rows of mods. */
+    int (*add_option)(ot_mod *mod, const char *label, int on, ot_option_callback changed, void *user);
+    /* Turns the camera's left and right the other way round. Any time. */
+    void (*set_camera_reversed)(ot_mod *mod, int reversed);
+    /* Called on the game's thread once a tick while a movie or a scripted scene runs. While a mod has one, Start does not open the pause
+     * menu during a scene. */
+    int (*on_cutscene)(ot_mod *mod, ot_cutscene_callback callback, void *user);
 } openthievius_api;
 
 /* The two functions a mod exports. load returns 0 when the mod is loaded; anything else undoes its hooks and callbacks. */

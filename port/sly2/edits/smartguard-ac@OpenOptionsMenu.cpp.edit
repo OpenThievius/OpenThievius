@@ -2,11 +2,19 @@ SPDX-License-Identifier: GPL-3.0-or-later
 Host edits of smartguard-ac/OpenOptionsMenu.cpp (sly2-decomp, GPL-3.0-or-later).
 
 <<<<<<< old
-            dest++;
-        }
+    if (caller) {
+        PauseMenu_PushPage(&g_pausemenu, (int)(dest - g_apauseitemOptions), g_apauseitemOptions);
+        caller->grf |= PAUSEITEMF_KeepOpen;
+    } else {
+        PauseMenu_Push(&g_pausemenu, (int)(dest - g_apauseitemOptions), g_apauseitemOptions, g_pausemenu.pblot, &g_pauselabelsMenu);
+    }
 =======
-            dest++;
-            if (source->kind == PAUSEKIND_AimNormal)
-                *dest++ = sly2_host_camera_item(); /* host: a row of the port's own after the game's two */
-        }
+    int count = (int)(dest - g_apauseitemOptions);
+    PAUSEITEM *page = sly2_host_options_page(g_apauseitemOptions, &count); /* host: rows of mods after the game's */
+    if (caller) {
+        PauseMenu_PushPage(&g_pausemenu, count, page);
+        caller->grf |= PAUSEITEMF_KeepOpen;
+    } else {
+        PauseMenu_Push(&g_pausemenu, count, page, g_pausemenu.pblot, &g_pauselabelsMenu);
+    }
 >>>>>>> new

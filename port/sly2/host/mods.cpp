@@ -3,6 +3,7 @@
 
 #include <dlfcn.h>
 
+#include <algorithm>
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
@@ -10,6 +11,7 @@
 #include <set>
 
 #include "common/json.h"
+#include "cutscene.h"
 
 struct ot_mod {
     std::string id, folder;
@@ -72,6 +74,18 @@ bool stays_inside(const std::string &path) {
     return true;
 }
 
+struct CutsceneCallback {
+    ot_cutscene_callback call;
+    void *user;
+};
+
+struct Option {
+    std::string off, on;  // the row's two texts
+    bool chosen;
+    ot_option_callback changed;
+    void *user;
+};
+
 }  // namespace
 
 struct Mods::Implementation {
@@ -79,6 +93,9 @@ struct Mods::Implementation {
     std::map<std::string, HookPoint> hook_points;
     std::vector<std::unique_ptr<ot_mod>> mods;  // the loaded ones: their libraries stay open until the program ends
     std::vector<PadCallback> pad_callbacks;
+    std::vector<CutsceneCallback> cutscene_callbacks;
+    std::vector<Option> options;
+    bool camera_reversed = false;
     std::vector<ModState> states;
     openthievius_api api{};
     bool loading = false;
@@ -134,6 +151,35 @@ int api_hook(ot_mod *, const char *name, const char *signature, ot_function repl
 }
 
 void *api_symbol(ot_mod *, const char *name) { return name ? dlsym(RTLD_DEFAULT, name) : nullptr; }
+
+int api_add_option(ot_mod *, const char *label, int on, ot_option_callback changed, void *user) {
+    if (!g_loader->loading) return OT_E_TOO_LATE;
+    if (g_loader->options.size() >= OT_OPTIONS_MOST) return OT_E_FULL;
+    const std::string text = label ? label : "";
+    g_loader->options.push_back({text + ": Off", text + ": On", on != 0, changed, user});
+    return OT_OK;
+}
+
+void api_set_camera_reversed(ot_mod *, int reversed) { g_loader->camera_reversed = reversed != 0; }
+
+int api_on_cutscene(ot_mod *, ot_cutscene_callback callback, void *user) {
+    if (!g_loader->loading) return OT_E_TOO_LATE;
+    if (callback) g_loader->cutscene_callbacks.push_back({callback, user});
+    return OT_OK;
+}
+
+// Every mod is asked: one that skips wins, and the sign is the fullest and strongest asked for.
+CutsceneAnswer ask_mods(unsigned kind, unsigned number, unsigned buttons) {
+    CutsceneAnswer answer;
+    if (!g_loader) return answer;
+    for (const CutsceneCallback &callback : g_loader->cutscene_callbacks) {
+        ot_cutscene cutscene{sizeof(ot_cutscene), kind, number, buttons, 0.0f, 0.0f};
+        answer.skip |= callback.call(&cutscene, callback.user) != 0;
+        answer.held = std::max(answer.held, cutscene.sign_held);
+        answer.strength = std::max(answer.strength, cutscene.sign_strength);
+    }
+    return answer;
+}
 
 struct Entry {
     std::string id;
@@ -230,13 +276,17 @@ std::string open_mod(Mods::Implementation &loader, const fs::path &library, std:
     if (reason.empty()) {
         std::map<std::string, void *> slots;
         for (const auto &[name, point] : loader.hook_points) slots[name] = *point.slot;
-        const std::size_t callbacks = loader.pad_callbacks.size();
+        const std::size_t callbacks = loader.pad_callbacks.size(), cutscenes = loader.cutscene_callbacks.size(), options = loader.options.size();
+        const bool camera = loader.camera_reversed;
         loader.loading = true;
         const int result = load(&loader.api, mod.get());
         loader.loading = false;
         if (result == 0) return "";
         for (const auto &[name, point] : loader.hook_points) *point.slot = slots[name];
         loader.pad_callbacks.resize(callbacks);
+        loader.cutscene_callbacks.resize(cutscenes);
+        loader.options.resize(options);
+        loader.camera_reversed = camera;
         reason = "its load returned " + std::to_string(result);
     }
     dlclose(handle);
@@ -250,12 +300,15 @@ Mods::Mods(std::string game, std::string version) : m_implementation(std::make_u
     loader.game = std::move(game);
     loader.version = std::move(version);
     loader.api = {sizeof(openthievius_api), OPENTHIEVIUS_MOD_API_MAJOR, OPENTHIEVIUS_MOD_API_MINOR, loader.game.c_str(), loader.version.c_str(),
-                  api_log, api_mod_folder, api_setting_bool, api_setting_number, api_setting_string, api_on_pad, api_hook, api_symbol};
+                  api_log, api_mod_folder, api_setting_bool, api_setting_number, api_setting_string, api_on_pad, api_hook, api_symbol,
+                  api_add_option, api_set_camera_reversed, api_on_cutscene};
     g_loader = &loader;
 }
 
 Mods::~Mods() {
-    if (g_loader == m_implementation.get()) g_loader = nullptr;
+    if (g_loader != m_implementation.get()) return;
+    g_loader = nullptr;
+    set_cutscene_judge(nullptr);
 }
 
 void Mods::add_hook_point(const std::string &name, const std::string &signature, void **slot, void *original) {
@@ -294,12 +347,31 @@ bool Mods::load(const std::string &list, std::string &error) {
         loader.states.push_back(std::move(state));
     }
     write_status(loader, beside / "status.json");
+    if (!loader.cutscene_callbacks.empty()) set_cutscene_judge(ask_mods);
     return true;
 }
 
 const std::vector<ModState> &Mods::states() const { return m_implementation->states; }
 
 bool Mods::reads_pad() const { return !m_implementation->pad_callbacks.empty(); }
+
+float mod_camera_pan_sign() { return g_loader && g_loader->camera_reversed ? -1.0f : 1.0f; }
+
+int mod_option_count() { return g_loader ? static_cast<int>(g_loader->options.size()) : 0; }
+
+bool mod_option_chosen(int row) { return row >= 0 && row < mod_option_count() && g_loader->options[row].chosen; }
+
+const char *mod_option_text(int row, bool on) {
+    if (row < 0 || row >= mod_option_count()) return nullptr;
+    return (on ? g_loader->options[row].on : g_loader->options[row].off).c_str();
+}
+
+void choose_mod_option(int row, bool on) {
+    if (row < 0 || row >= mod_option_count() || g_loader->options[row].chosen == on) return;
+    Option &option = g_loader->options[row];
+    option.chosen = on;
+    if (option.changed) option.changed(on, option.user);
+}
 
 void Mods::change_pad(openrac::platform::Pad &pad) {
     ot_pad seen{sizeof(ot_pad), static_cast<uint32_t>(static_cast<uint16_t>(~pad.buttons)), pad.left_x, pad.left_y, pad.right_x, pad.right_y};

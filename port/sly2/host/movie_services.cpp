@@ -9,7 +9,7 @@
 // The thread shows each picture for two vertical blanks. That is a little faster than the movie (60 instead of 59.94 a second) and wrong at another
 // rate, so the sound keeps the time: a picture that is early waits, one that is late is left out.
 //
-// On the console only the first movies can be skipped, and only once they have been seen. That stays, and Start held for a second skips every movie.
+// On the console only the first movies can be skipped, and only once they have been seen. That stays; a mod may skip the others (cutscene.h).
 
 #include "movie_services.h"
 
@@ -24,6 +24,7 @@
 #include "cd_services.h"
 #include "clock.h"
 #include "cmpeg.h"
+#include "cutscene.h"
 #include "joy.h"
 #include "kernel.h"
 #include "memcard.h"
@@ -31,7 +32,7 @@
 #include "movie_file.h"
 #include "movie_names.h"
 #include "movie_picture.h"
-#include "skip_sign.h"
+#include "openthievius/mod.h"
 #include "sound_mixer.h"
 #include "stackframe.h"
 
@@ -137,7 +138,8 @@ struct Outcome {
 Outcome play(CMpeg& mpeg, const MOVIE& record, Movie& movie) {
     Outcome outcome;
     sly2::host::MoviePixels pixels;
-    sly2::host::SkipSign sign;
+    static unsigned movies = 0;  // for the mods, to tell one from the next
+    ++movies;
     const auto started = std::chrono::steady_clock::now();
     for (int number = 0;; ++number) {
         const auto picture = movie.next_picture();
@@ -146,7 +148,9 @@ Outcome play(CMpeg& mpeg, const MOVIE& record, Movie& movie) {
         MarkClockTick__FP5CLOCK(&g_2dded0, 1);
         UpdateJoy__FP3JOY(&g_joy);
         if (g_save.pslotCur == 0) UpdateSave(&g_save);
-        if (sign.update(static_cast<unsigned>(g_joy.grfbtnLatest)) || (may_skip_at_once(record) && FJoyButtonPressed(&g_joy, kSkipButtons) != 0)) {
+        const sly2::host::CutsceneAnswer answer =
+            sly2::host::judge_cutscene(OT_CUTSCENE_MOVIE, movies, static_cast<unsigned>(g_joy.grfbtnLatest));
+        if (answer.skip || (may_skip_at_once(record) && FJoyButtonPressed(&g_joy, kSkipButtons) != 0)) {
             outcome.skipped = true;
             return outcome;
         }
@@ -167,7 +171,7 @@ Outcome play(CMpeg& mpeg, const MOVIE& record, Movie& movie) {
         while (mpeg.pending == kDisplayUploading) wait_a_moment();
         sly2::host::convert_colours(*picture, pixels);
         if (pixels.width * pixels.height > kMostMacroblocks * 256) return outcome;
-        if (sign.strength() > 0) sly2::host::draw_skip_sign(pixels, sign.held(), sign.strength());
+        if (answer.strength > 0) sly2::host::draw_skip_sign(pixels, answer.held, answer.strength);
         sly2::host::write_macroblocks(pixels, mpeg.pbBuffer + kPicturePlace);
         mpeg.uFrame = pixels.width;
         mpeg.vFrame = pixels.height;
