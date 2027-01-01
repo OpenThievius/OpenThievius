@@ -45,9 +45,7 @@ void CopyQuadwords_157660(void *destination, void *source, int quadwords) { memc
 int sceDmaReset(int) { return 0; }
 int sceGsResetPath() { return 0; }
 void *sceDmaGetChan(unsigned index);
-}
-void *AllocateBackMemory(void *, int) { return nullptr; }
-extern "C" {
+void *AllocateBackMemory(void *) { return nullptr; }
 void AllocStatic__4DMASiP2QW(void *, int, void *);
 void AddDmaCnt__4DMAS(void *);
 void AppendPacketQuadwords(void *, int, void *);

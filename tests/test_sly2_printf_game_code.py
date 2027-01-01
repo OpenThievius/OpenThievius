@@ -1,9 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""The game's own printf core (sdk/_vformat.c), built from the staged decompilation, fed by the host argument slots.
+"""The game's own printf core (sdk/_vformat.c), built from the staged decompilation, fed by the host's own variable arguments.
 
-Needs a sly2-decomp checkout (OPENTHIEVIUS_SOURCE_SLY2 or ../sly2-decomp) and clang. A variadic wrapper takes its
-arguments the way staging rewrites the game's own (SLY2_FORMAT_ARGUMENTS, port/sly2/host/varargs.cpp), hands the slots to the
-game's formatter, and each result is compared with the host's snprintf.
+Needs a sly2-decomp checkout (OPENTHIEVIUS_SOURCE_SLY2 or ../sly2-decomp) and clang. A variadic wrapper hands its va_list to
+the game's formatter, as the game's own callers do on a host, and each result is compared with the host's snprintf.
 """
 
 import os
@@ -25,21 +24,24 @@ import stage_sly2  # noqa: E402
 UNITS = ["sdk/_vformat.c", "unsorted/_PutcStringBuffer.c"]
 
 PROGRAM = r"""
+#include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
-#include "sly2_host_varargs.h"
 
 typedef int (*PutCharacter)(void *, unsigned *, int);
-extern "C" int _vformat(PutCharacter, void *, unsigned, const char *, char *);
+extern "C" int _vformat(PutCharacter, void *, unsigned, const char *, va_list);
 extern "C" int _PutcStringBuffer(char **, int *, int);
 // the float formatter is not matched yet; the cases below use no floating point
 extern "C" int func_00235930(PutCharacter, void *, unsigned *, double) { return 0; }
 
 // the shape of the game's func_00236918: a sized, formatted write into a buffer
 static int Format(char *target, int size, const char *format, ...) {
-    char *arguments = SLY2_FORMAT_ARGUMENTS(format);
+    va_list arguments;
+    va_start(arguments, format);
     char *cursor = target;
-    return _vformat((PutCharacter)_PutcStringBuffer, &cursor, size, format, arguments);
+    int count = _vformat((PutCharacter)_PutcStringBuffer, &cursor, size, format, arguments);
+    va_end(arguments);
+    return count;
 }
 
 #define CASE(...) do { \
@@ -96,13 +98,11 @@ class PrintfGameCodeTest(unittest.TestCase):
         assert not result["failed"], result["failed"]
         (cls.build / "program.cpp").write_text(PROGRAM)
         include = ["-I", str(staged / "include"), "-I", str(HOST / "include")]
-        for step in (["clang++", "-std=c++20", "-w", "-c", *include, str(cls.build / "program.cpp"), "-o", str(cls.build / "program.o")],
-                     ["clang++", "-std=c++20", "-w", "-c", *include, str(HOST / "varargs.cpp"), "-o", str(cls.build / "varargs.o")]):
-            done = subprocess.run(step, capture_output=True, text=True)
-            assert done.returncode == 0, done.stderr[:2000]
+        done = subprocess.run(["clang++", "-std=c++20", "-w", "-c", *include, str(cls.build / "program.cpp"), "-o", str(cls.build / "program.o")],
+                              capture_output=True, text=True)
+        assert done.returncode == 0, done.stderr[:2000]
         objects = sorted(str(path) for path in (cls.build / "objects").rglob("*.o"))
-        done = subprocess.run(["clang++", *objects, str(cls.build / "program.o"), str(cls.build / "varargs.o"),
-                               "-o", str(cls.build / "printf_core")], capture_output=True, text=True)
+        done = subprocess.run(["clang++", *objects, str(cls.build / "program.o"), "-o", str(cls.build / "printf_core")], capture_output=True, text=True)
         assert done.returncode == 0, done.stderr[:2000]
 
     @classmethod

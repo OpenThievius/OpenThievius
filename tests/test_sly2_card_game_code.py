@@ -43,12 +43,12 @@ CLOCK g_2dded0;  /* the clock: its tReal is the old g_2ddf0c (sly2-decomp #108) 
 int CreateMemoryCardDirectory(SAVE *, const char *);
 int DeleteMemcardFile(SAVE *, const char *);
 int CheckMemoryCardFileExists(SAVE *, const char *, MCFILEINFO *);
-}
 int PollMemoryCard(SAVE *);
 int GetMemoryCardFreeBytes(SAVE *, int *);
 int CreateMemoryCardFile(SAVE *, const char *, void *, int);
-int ReadMemcardFile(SAVE *, const char *, void *, int);
 int ListMemoryCardDirectory(SAVE *, const char *, int, MCFILEINFO *, int *);
+}
+int ReadMemcardFile(SAVE *, const char *, void *, int);
 
 #define DIRECTORY "/BASCUS-97316YAOTWTD!"
 #define FILE_PATH DIRECTORY "/save0"
