@@ -82,6 +82,9 @@ jobs:
       - name: Check the Svelte interface
         working-directory: launcher
         run: npm run check
+      - name: Test the interface
+        working-directory: launcher
+        run: npm test
       - name: Lint the interface
         working-directory: launcher
         run: npm run lint

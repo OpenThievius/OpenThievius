@@ -64,6 +64,8 @@ export interface AppSnapshot {
   startup_status: string | null;
   /** Null when this launcher cannot replace itself. */
   update_channel: UpdateChannel | null;
+  /** Whether a controller is at hand from the start, as on a Steam Deck. */
+  handheld: boolean;
 }
 
 export interface UpdateOffer {
@@ -117,4 +119,17 @@ export interface LaunchFinished {
   game_id: GameId;
   success: boolean;
   message: string;
+}
+
+/** A folder or a file in the launcher's own file picker. */
+export interface FolderEntry {
+  name: string;
+  path: string;
+}
+
+export interface FolderListing {
+  path: string;
+  parent: string | null;
+  folders: FolderEntry[];
+  files: FolderEntry[];
 }

@@ -28,7 +28,7 @@
       You have {__LAUNCHER_VERSION__}. The launcher starts again by itself. Your saves and settings
       stay as they are.
     </p>
-    {#if offer.notes}<p class="notes">{offer.notes}</p>{/if}
+    {#if offer.notes}<p class="notes" data-controller-scroll>{offer.notes}</p>{/if}
     {#if progress}
       <progress max="100" value={percent}></progress>
       <p class="muted" role="status">
