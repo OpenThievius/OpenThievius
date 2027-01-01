@@ -1,0 +1,30 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+Host edits of include/scalar_math.h (sly1-decomp, CC0-1.0).
+
+The minimum and maximum operators of g++ 2.95, written out.
+
+<<<<<<< old
+inline s32 MaxInt(s32 a, s32 b) { return a >? b; }
+=======
+inline s32 MaxInt(s32 a, s32 b) { return a > b ? a : b; }
+>>>>>>> new
+<<<<<<< old
+inline f32 MinF(f32 a, f32 b) { return a <? b; }
+=======
+inline f32 MinF(f32 a, f32 b) { return a < b ? a : b; }
+>>>>>>> new
+<<<<<<< old
+inline f32 MaxF(f32 a, f32 b) { return a >? b; }
+=======
+inline f32 MaxF(f32 a, f32 b) { return a > b ? a : b; }
+>>>>>>> new
+<<<<<<< old
+inline f32 Lesser(f32 a, f32 b) { return b <? a; }
+=======
+inline f32 Lesser(f32 a, f32 b) { return b < a ? b : a; }
+>>>>>>> new
+<<<<<<< old
+inline f32 Greater(f32 a, f32 b) { return b >? a; }
+=======
+inline f32 Greater(f32 a, f32 b) { return b > a ? b : a; }
+>>>>>>> new

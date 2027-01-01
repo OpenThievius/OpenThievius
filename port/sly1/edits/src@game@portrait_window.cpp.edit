@@ -1,0 +1,14 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+Host edits of src/game/portrait_window.cpp (sly1-decomp, CC0-1.0).
+
+The minimum and maximum operators of g++ 2.95, written out.
+
+<<<<<<< old
+    f32 left = bottomX <? (edgeX < topX ? edgeX : topX);
+    f32 right = bottomX >? (topX < edgeX ? edgeX : topX);
+=======
+    f32 nearer = edgeX < topX ? edgeX : topX;
+    f32 farther = topX < edgeX ? edgeX : topX;
+    f32 left = bottomX < nearer ? bottomX : nearer;
+    f32 right = bottomX > farther ? bottomX : farther;
+>>>>>>> new

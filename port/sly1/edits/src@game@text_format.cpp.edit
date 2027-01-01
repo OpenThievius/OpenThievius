@@ -1,0 +1,49 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+Host edits of src/game/text_format.cpp (sly1-decomp, CC0-1.0).
+
+The arguments are laid out in the console's eight-byte slots, as the format takes them (port/sly1/host/format_arguments.cpp).
+
+<<<<<<< old
+    *va = slot + VA_SLOT_SIZE;
+=======
+    *va = slot + 8;
+>>>>>>> new
+<<<<<<< old
+    void* ap = VA_START(fmt);
+    return PrintFormattedVa(fmt, ap);
+=======
+    va_list arguments;
+    va_start(arguments, fmt);
+    u64 slots[SLY1_HOST_FORMAT_SLOTS];
+    sly1_host_format_slots(slots, fmt, arguments);
+    va_end(arguments);
+    return PrintFormattedVa(fmt, slots);
+>>>>>>> new
+<<<<<<< old
+    void* ap = VA_START(fmt);
+    return FormatToStringVa(dst, fmt, ap);
+=======
+    va_list arguments;
+    va_start(arguments, fmt);
+    u64 slots[SLY1_HOST_FORMAT_SLOTS];
+    sly1_host_format_slots(slots, fmt, arguments);
+    va_end(arguments);
+    return FormatToStringVa(dst, fmt, slots);
+>>>>>>> new
+<<<<<<< old
+    void* ap = VA_START(fmt);
+    return FormatToStringBoundedVa(dst, cap, fmt, ap);
+=======
+    va_list arguments;
+    va_start(arguments, fmt);
+    u64 slots[SLY1_HOST_FORMAT_SLOTS];
+    sly1_host_format_slots(slots, fmt, arguments);
+    va_end(arguments);
+    return FormatToStringBoundedVa(dst, cap, fmt, slots);
+>>>>>>> new
+<<<<<<< old
+#include "common.h"
+=======
+#include "common.h"
+#include "sly1_host.h"
+>>>>>>> new

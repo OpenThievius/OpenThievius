@@ -1,0 +1,28 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+Host edits of include/ee_registers.h (sly1-decomp, CC0-1.0).
+
+A register is a word of the host's model of them, and a tag's 32-bit address field takes the host's short form of a pointer
+(port/sly2/host/dma_address.h). The host has one segment and no cache to go past. DMA_MADR_SPR and the scratchpad's address are used by
+the scratchpad transfers alone, which spr_transfer.cpp's edit replaces.
+
+<<<<<<< old
+#define EE_REGISTER(address) (*(volatile u32*)(address))
+=======
+#include "sly1_host.h"
+#define EE_REGISTER(address) (*sly1_host_register(address))
+>>>>>>> new
+<<<<<<< old
+#define DMA_PHYSICAL_ADDRESS(p) ((void*)((uptr)(p) & EE_PHYSICAL_MASK))  // memory at p, as the DMA controller takes it
+=======
+#define DMA_PHYSICAL_ADDRESS(p) ((void*)(p))  // memory at p, as the DMA controller takes it
+>>>>>>> new
+<<<<<<< old
+#define UNCACHED(p) ((void*)((uptr)(p) | EE_UNCACHED))  // memory at p, read and written past the data cache
+=======
+#define UNCACHED(p) ((void*)(p))  // memory at p, read and written past the data cache
+>>>>>>> new
+<<<<<<< old
+#define DMA_TAG(id, qwc, address) ((u64)(qwc) | (u64)(id) | (u64)(sptr)(address) << 32)
+=======
+#define DMA_TAG(id, qwc, address) ((u64)(qwc) | (u64)(id) | (u64)sly2_host_dma_address((const void*)(address)) << 32)
+>>>>>>> new

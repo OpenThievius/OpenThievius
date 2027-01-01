@@ -1,0 +1,12 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+Host edits of src/game/object_finder.cpp (sly1-decomp, CC0-1.0).
+
+The search among an object's ancestors starts at the object: the original reads a register it never set.
+
+<<<<<<< old
+    PlacedObject* obj;
+    if (scope == OBJECT_SEARCH_ANCESTORS) {
+=======
+    PlacedObject* obj = root;
+    if (scope == OBJECT_SEARCH_ANCESTORS && root) {
+>>>>>>> new

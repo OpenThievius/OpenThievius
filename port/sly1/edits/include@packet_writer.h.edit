@@ -1,0 +1,14 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+Host edits of include/packet_writer.h (sly1-decomp, CC0-1.0).
+
+The address word of a tag is 32 bits, and takes the host's short form of the address it is given.
+
+<<<<<<< old
+typedef void* DmaRefAddress;
+=======
+#include "sly1_host.h"
+struct DmaRefAddress {
+    u32 word;
+    void operator=(const void* data) { word = sly2_host_dma_address(data); }
+};
+>>>>>>> new

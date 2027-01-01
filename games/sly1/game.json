@@ -8,9 +8,10 @@
     "repository": "https://github.com/OpenThievius/sly1-decomp",
     "dir": "../sly1-decomp",
     "env": "OPENTHIEVIUS_SOURCE_SLY1",
-    "versions_file": "config/versions.json",
-    "setup_next": "python3 tools/setup_asm.py",
-    "license": "AGPL-3.0-or-later"
+    "port_revision": "31f8a1b343c206b7327d10ccb1ad5b6e038a73b6",
+    "versions_file": "matching/config/versions.json",
+    "setup_next": "python3 matching/tools/setup_asm.py",
+    "license": "CC0-1.0"
   },
   "primary": "us",
   "versions": {
@@ -36,8 +37,8 @@
         "sha1": "347b54b4a0d8b2c2e6c18cdbde5f1cabcc45b5da",
         "sha256": "b7d46b478efd1455f2142c00a0c81c3cf900bf46a72d0808e6d8bc477d25f49a"
       },
-      "baserom": "baserom/us/SCUS_971.98",
-      "decompiles": "The boot executable SCUS_971.98; all 4,807 functions matched (4,498 exact C, 311 original assembly), 100.00% of code and 99.97% of data at sly1-decomp 91de6fc6 (2026-11-25)."
+      "baserom": "matching/baserom/us/SCUS_971.98",
+      "decompiles": "The boot executable SCUS_971.98; all 4,807 functions matched (4,547 exact C, 260 original assembly), 100.00% of code and data at sly1-decomp 31f8a1b3 (2026-12-28)."
     },
     "eu": {
       "label": "PAL v1.00 (Sly Raccoon)",
@@ -61,8 +62,8 @@
         "sha1": "dbd975260a70e87f518fa72a3741d22216559814",
         "sha256": "4b9d9298ad61f374c09a01328b581c43152f2a880c0273c7a696c0230238a2f9"
       },
-      "baserom": "baserom/eu/SCES_509.17",
-      "decompiles": "The boot executable SCES_509.17; all 4,831 functions matched (4,520 exact C, 311 original assembly), 100.00% of code; PAL data is partly still built from disassembly at sly1-decomp 91de6fc6 (2026-11-25)."
+      "baserom": "matching/baserom/eu/SCES_509.17",
+      "decompiles": "The boot executable SCES_509.17; every function matched, 100.00% of code and data at sly1-decomp 31f8a1b3 (2026-12-28)."
     },
     "may19": {
       "label": "E3 build 5-19D, 2002-05-19 (prototype)",
@@ -88,7 +89,7 @@
         "sha1": "4e7994653612f16f03017b4c77804f4b5483a43e",
         "sha256": "7a8509601610549722b9c552459ee9d3436382d5ec05d0e34d14f4324f4bafb7"
       },
-      "baserom": "baserom/may19/SCUS_971.98",
+      "baserom": "matching/baserom/may19/SCUS_971.98",
       "decompiles": "Nothing: recognised so it is never mistaken for retail; nothing is taken from it."
     }
   }

@@ -1,0 +1,10 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+Host edits of src/game/screen_flash.cpp (sly1-decomp, CC0-1.0).
+
+The packet is built in quadwords: its buffer is aligned to one, as the console's stack made it.
+
+<<<<<<< old
+    u8 packet[SCREEN_CLEAR_PACKET_QWORDS * 16];
+=======
+    u8 packet[SCREEN_CLEAR_PACKET_QWORDS * 16] __attribute__((aligned(16)));
+>>>>>>> new

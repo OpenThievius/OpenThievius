@@ -1,0 +1,11 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+Host edits of src/game/state_walker.cpp (sly1-decomp, CC0-1.0).
+
+Whether an edge has an animation is read into the first half of its pointer, which is tested whole later: the other half is cleared first.
+
+<<<<<<< old
+        edge->hasAnimation = ReadStreamS8(stream);
+=======
+        edge->anim = NULL;
+        edge->hasAnimation = ReadStreamS8(stream);
+>>>>>>> new

@@ -1,0 +1,25 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+Host edits of src/game/script_builtins.cpp (sly1-decomp, CC0-1.0).
+
+Values that hold pointers are compared as pointers, and a playing sound, which scripts hold as an int, is kept whole beside that tag.
+
+<<<<<<< old
+            identical = first->i == second->i;
+=======
+            identical = first->tag >= SCRIPT_TAG_LIST && first->tag <= SCRIPT_TAG_METHOD ? first->p == second->p : first->i == second->i;
+>>>>>>> new
+<<<<<<< old
+            equal = a->i == b->i;
+            break;
+        case SCRIPT_TAG_METHOD: {
+=======
+            equal = a->tag == SCRIPT_TAG_OBJECT ? a->p == b->p : a->i == b->i;
+            break;
+        case SCRIPT_TAG_METHOD: {
+>>>>>>> new
+<<<<<<< old
+    SetScriptValueInt(&result, (s32)sound);
+=======
+    SetScriptValueInt(&result, 0);
+    result.sound = sound;
+>>>>>>> new

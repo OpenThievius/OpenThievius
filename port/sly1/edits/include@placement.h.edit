@@ -1,0 +1,13 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+Host edits of include/placement.h (sly1-decomp, CC0-1.0).
+
+The host's own placement new.
+
+<<<<<<< old
+typedef unsigned int size_t;
+
+inline void* operator new(size_t, void* place) throw() { return place; }
+=======
+#include <new>
+#include <stddef.h>
+>>>>>>> new

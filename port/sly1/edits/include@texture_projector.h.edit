@@ -1,0 +1,12 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+Host edits of include/texture_projector.h (sly1-decomp, CC0-1.0).
+
+The list's link to the projector before is a whole pointer, which the console's four reserved bytes do not hold here.
+
+<<<<<<< old
+    TextureProjector* next; // in World::projectors
+    u8 reserved[4];
+=======
+    TextureProjector* next; // in World::projectors
+    TextureProjector* previous;
+>>>>>>> new

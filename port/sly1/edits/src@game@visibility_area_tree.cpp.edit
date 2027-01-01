@@ -1,0 +1,11 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+Host edits of src/game/visibility_area_tree.cpp (sly1-decomp, CC0-1.0).
+
+A leaf's mask is read as a signed word (ReadPlaneLink), so it is negative as a pointer-sized value too; a pointer of the host's never is, but
+its bit 31 may be set.
+
+<<<<<<< old
+    return (u32)node & VISIBILITY_LEAF;
+=======
+    return node < 0;
+>>>>>>> new

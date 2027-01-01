@@ -1,0 +1,10 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+Host edits of src/game/placed_object_model.cpp (sly1-decomp, CC0-1.0).
+
+VU1's data memory is the host's model of it.
+
+<<<<<<< old
+    return (void*)(VU1_DATA_MEMORY + (g_vu1BufferBase + qword) * 16);
+=======
+    return sly2_host_vu1_memory() + (g_vu1BufferBase + qword) * 16;
+>>>>>>> new

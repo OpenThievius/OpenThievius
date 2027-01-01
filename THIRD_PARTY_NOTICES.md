@@ -63,6 +63,14 @@ is imported; retain its original SPDX notice.
 
 | File here | From | Changes |
 | --- | --- | --- |
+| `port/sly1/host/sound_driver.cpp`, `port/sly1/host/sound_driver.h` | `port/audio/audio.cpp`, `port/include/port/audio.h` at `3e882f249ab5e4684f98a7e5284eb64674210f03` | the output to the Switch is left out; the sound goes to SDL, and the disc is read through the host's services |
+| `port/sly1/host/mpeg2_pictures.cpp`, `port/sly1/host/mpeg2_pictures.h` | `port/video/mpeg2.cpp`, `port/include/port/mpeg2.h` at `3e882f249ab5e4684f98a7e5284eb64674210f03` | names only |
+| `port/sly1/host/movie_decoder.cpp` | `port/video/movie.cpp` at `3e882f249ab5e4684f98a7e5284eb64674210f03` | the video comes from the game's own DMA; names of the current sly1-decomp |
+| `port/sly1/host/memory_card_files.cpp`, `port/sly1/host/memory_card_files.h` | `port/platform/memory_card.cpp`, `port/include/port/memory_card.h` at `3e882f249ab5e4684f98a7e5284eb64674210f03` | the folder is given by the program; names of the current sly1-decomp |
+| `port/sly1/host/save_backup.cpp`, `port/sly1/host/save_backup.h` | `port/platform/save_backup.cpp`, `port/include/port/save_backup.h` at `3e882f249ab5e4684f98a7e5284eb64674210f03` | names only |
+| `port/sly1/host/include/vu0_math.h` | `port/include/port/vu0_impl.h` at `3e882f249ab5e4684f98a7e5284eb64674210f03` | bodies kept, called from the header that `stage_sly1.py` makes of sly1-decomp's `vu0.h` |
+| `port/sly1/host/vu0_microprograms.cpp`, `port/sly1/host/include/vu0_microprograms.h` | `port/platform/vu0_micro.cpp`, `port/include/port/vu0_micro.h` at `3e882f249ab5e4684f98a7e5284eb64674210f03` | names of the current sly1-decomp |
+| `port/sly1/host/library_services.cpp` | `port/platform/lib_*.cpp`, `iop.cpp`, `varargs.cpp` at `3e882f249ab5e4684f98a7e5284eb64674210f03` | rewritten over the devices of the Sly 2 host |
 | `port/sly2/host/sound_mixer.cpp` | `port/audio/audio.cpp` at `3e882f249ab5e4684f98a7e5284eb64674210f03` | the volume envelope, the ADPCM decoder, a tone's rate, the pan, the levels of the mix and the steps of a bank's sound; rewritten for Sly 2's bank layout, streams and commands |
 
 ## From snd989

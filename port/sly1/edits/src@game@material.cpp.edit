@@ -1,0 +1,16 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+Host edits of src/game/material.cpp (sly1-decomp, CC0-1.0).
+
+The game's operator new takes zeroed front memory; the host's own is left to the host.
+
+<<<<<<< old
+    g_fontRecords = new Font[g_fontCount];
+=======
+    g_fontRecords = new (AllocateObjectMemory(g_fontCount * sizeof(Font))) Font[g_fontCount];
+>>>>>>> new
+<<<<<<< old
+#include "functions/heap.h"
+=======
+#include "functions/heap.h"
+#include "placement.h"
+>>>>>>> new

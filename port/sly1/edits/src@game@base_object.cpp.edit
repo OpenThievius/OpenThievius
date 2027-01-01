@@ -1,0 +1,10 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+Host edits of src/game/base_object.cpp (sly1-decomp, CC0-1.0).
+
+See include/queued_call.h.
+
+<<<<<<< old
+        AppendQueuedCall(self->world, (QueuedCallFn)RunScriptEventHandler, self, event, (s32)argList);
+=======
+        AppendQueuedCall(self->world, (QueuedCallFn)RunScriptEventHandler, self, event, (sptr)argList);
+>>>>>>> new

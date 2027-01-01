@@ -1,0 +1,10 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+Host edits of include/spr_block.h (sly1-decomp, CC0-1.0).
+
+A block's place is a host address.
+
+<<<<<<< old
+inline u32 CurrentSprTransferAddress(s32 block)
+=======
+inline uptr CurrentSprTransferAddress(s32 block)
+>>>>>>> new

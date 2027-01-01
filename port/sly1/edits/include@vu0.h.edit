@@ -1,0 +1,11 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+Host edits of include/vu0.h (sly1-decomp, CC0-1.0).
+
+The address of a converted value is taken through a copy, as standard C++ wants.
+
+<<<<<<< old
+        u128 r = FromFloat(f);
+        return *(u128*)&(s128)r;
+=======
+        return FromFloat(f);
+>>>>>>> new

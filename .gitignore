@@ -36,3 +36,6 @@ Thumbs.db
 /launcher/target/
 /launcher/.svelte-kit/
 /launcher/gen/schemas/macOS-schema.json
+
+# Local scratch for the Sly 1 port: the pinned sly1-decomp clone, build trees, probes
+/port/sly1/scratch/

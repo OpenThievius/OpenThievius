@@ -1,0 +1,11 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+Host edits of src/game/buffered_stream.cpp (sly1-decomp, CC0-1.0).
+
+The window packed data is unpacked into is a buffer of the host's, of the scratchpad's whole size: the last copy may run past the window.
+
+<<<<<<< old
+#define UNPACK_WINDOW ((u8*)EE_SCRATCHPAD)
+=======
+static u8 g_hostUnpackWindow[0x4000] __attribute__((aligned(64)));
+#define UNPACK_WINDOW g_hostUnpackWindow
+>>>>>>> new

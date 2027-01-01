@@ -21,7 +21,7 @@ class GamesTest(unittest.TestCase):
             self.assertIn(game["primary"], game["versions"])
             for field in ("name", "repository", "dir", "env", "versions_file", "setup_next", "license"):
                 self.assertIn(field, game["project"])
-            self.assertIn(game["project"]["license"], {"AGPL-3.0-or-later", "GPL-3.0-or-later"})
+            self.assertIn(game["project"]["license"], {"AGPL-3.0-or-later", "GPL-3.0-or-later", "CC0-1.0"})
             for key, v in game["versions"].items():
                 for field in ("label", "title", "serial", "role", "boot", "disc", "baserom"):
                     self.assertIn(field, v, "%s/%s" % (gid, key))

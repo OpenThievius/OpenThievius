@@ -1,0 +1,24 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+Host edits of src/game/curve_segment.cpp (sly1-decomp, CC0-1.0).
+
+The host compiler's variable arguments.
+
+<<<<<<< old
+    char* args = VA_START(segmentCount);
+=======
+    va_list args;
+    va_start(args, segmentCount);
+>>>>>>> new
+<<<<<<< old
+        f32* segment = VA_ARG_WORD(args, f32*);
+        f32 limit = (f32)VA_ARG_WORD(args, double);
+=======
+        f32* segment = va_arg(args, f32*);
+        f32 limit = (f32)va_arg(args, double);
+>>>>>>> new
+<<<<<<< old
+    *VA_ARG_WORD(args, f32*) = shortest;
+=======
+    *va_arg(args, f32*) = shortest;
+    va_end(args);
+>>>>>>> new

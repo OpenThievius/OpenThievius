@@ -1,0 +1,15 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+Host edits of include/functions/world.h (sly1-decomp, CC0-1.0).
+
+See include/queued_call.h.
+
+<<<<<<< old
+void AppendQueuedCallOnce(World* self, QueuedCallFn fn, void* arg, s32 secondArg, s32 thirdArg);
+=======
+void AppendQueuedCallOnce(World* self, QueuedCallFn fn, void* arg, s32 secondArg, sptr thirdArg);
+>>>>>>> new
+<<<<<<< old
+void AppendQueuedCall(World* self, QueuedCallFn fn, void* arg, s32 secondArg, s32 thirdArg);
+=======
+void AppendQueuedCall(World* self, QueuedCallFn fn, void* arg, s32 secondArg, sptr thirdArg);
+>>>>>>> new

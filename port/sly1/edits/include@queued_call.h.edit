@@ -1,0 +1,15 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+Host edits of include/queued_call.h (sly1-decomp, CC0-1.0).
+
+The third argument carries a pointer in one use (TriggerScriptEvent), so it is as wide as one.
+
+<<<<<<< old
+typedef void (*QueuedCallFn)(void* arg, s32 secondArg, s32 thirdArg);
+=======
+typedef void (*QueuedCallFn)(void* arg, s32 secondArg, sptr thirdArg);
+>>>>>>> new
+<<<<<<< old
+        s32 thirdArg;
+=======
+        sptr thirdArg;
+>>>>>>> new

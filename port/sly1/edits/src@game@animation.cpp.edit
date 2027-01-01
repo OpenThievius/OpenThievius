@@ -1,0 +1,10 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+Host edits of src/game/animation.cpp (sly1-decomp, CC0-1.0).
+
+The index is tested before the event it names is read.
+
+<<<<<<< old
+                if (earlier->time.f != event->time.f || j < 0) {
+=======
+                if (j < 0 || earlier->time.f != event->time.f) {
+>>>>>>> new

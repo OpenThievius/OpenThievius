@@ -32,8 +32,8 @@ def tell(kind, value):
     print("::%s %s" % (kind, value), flush=True)
 
 
-def project():
-    return json.loads((ROOT / "games" / "sly2" / "game.json").read_text())["project"]
+def project(game="sly2"):
+    return json.loads((ROOT / "games" / game / "game.json").read_text())["project"]
 
 
 def missing_tools(find=shutil.which, has_sdl=None):
@@ -115,8 +115,9 @@ def prepare(out):
     tell("program", out / "sly2")
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+def run(description, prepare_game):
+    """The command line of this tool and of prepare_sly1.py: what the build needs is checked before it starts."""
+    parser = argparse.ArgumentParser(description=description)
     parser.add_argument("--out", required=True, type=Path, help="absolute directory for the source, the cache and the program")
     arguments = parser.parse_args()
     if not arguments.out.is_absolute():
@@ -126,8 +127,8 @@ def main():
         sys.exit("Building the game needs: %s. Install it and try again." % ", ".join(missing))
     if clang_is_too_old(subprocess.run(["clang", "--version"], capture_output=True, text=True).stdout):
         sys.exit("Building the game needs Clang %d or later. Install it and try again." % OLDEST_CLANG)
-    prepare(arguments.out)
+    prepare_game(arguments.out)
 
 
 if __name__ == "__main__":
-    main()
+    run(__doc__.split("\n")[0], prepare)

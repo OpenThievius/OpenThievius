@@ -1,0 +1,102 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+Host edits of src/game/spr_transfer.cpp (sly1-decomp, CC0-1.0).
+
+The two halves are buffers of the host's, larger than the scratchpad's because the records that hold pointers are, and a transfer is a copy
+that has ended when the call returns.
+
+<<<<<<< old
+    transfer.base = EE_SCRATCHPAD + index * SPR_BUFFER_SIZE;
+=======
+    transfer.base = (uptr)g_hostSprBuffers[index];
+>>>>>>> new
+<<<<<<< old
+// Transfer `index`: its tags, written uncached, so that the DMA reads them from memory, and its half of the scratchpad.
+=======
+#define HOST_SPR_BUFFER_SIZE (4 * SPR_BUFFER_SIZE)
+static u8 g_hostSprBuffers[2][HOST_SPR_BUFFER_SIZE] __attribute__((aligned(64)));
+
+// Transfer `index`: its tags and its buffer.
+>>>>>>> new
+<<<<<<< old
+    char* ap = VA_START(size);
+    u32 sprAddress = transfer->base;
+    // Its last copy out of the scratchpad must be done
+    if (transfer->state == SPR_TRANSFER_SENDING_BACK) {
+        WaitDmaChannel(g_fromSprChannel, DMA_WAIT_BLOCK, 0);
+    }
+    transfer->state = SPR_TRANSFER_SENT_IN;
+    s32 source = VA_ARG_WORD(ap, s32);
+    while (size != 0) {
+        s32 nextSize = VA_ARG_WORD(ap, s32);
+        size = ALIGN_UP(size, 16);
+        sprAddress += sizeof(DmaTag);
+        transfer->sizes[block] = size;
+        transfer->addrs[block] = sprAddress;
+        sprAddress += size;
+        s32 nextSource = VA_ARG_WORD(ap, s32);
+        if (source != 0) {
+            transfer->tags[block].lo = DMA_TAG(nextSource != 0 ? DMA_TAG_REF : DMA_TAG_REFE, size >> 4, source);
+        }
+        source = nextSource;
+        size = nextSize;
+        block++;
+    }
+    transfer->count = block;
+    // The tags are sent too
+    g_toSprChannel->chcr.control.transferTags = 1;
+    g_toSprChannel->sadr = (transfer->base & EE_PHYSICAL_MASK) | DMA_MADR_SPR;
+    StartDmaChain(g_toSprChannel, DMA_PHYSICAL_ADDRESS(transfer->tags));
+=======
+    va_list ap;
+    va_start(ap, size);
+    uptr address = transfer->base;
+    void* source = va_arg(ap, void*);
+    while (size != 0) {
+        s32 nextSize = va_arg(ap, s32);
+        size = ALIGN_UP(size, 16);
+        address += sizeof(DmaTag);
+        if (block >= SPR_TRANSFER_BLOCK_CAPACITY || address + size > transfer->base + HOST_SPR_BUFFER_SIZE) {
+            sly1_host_fail("a scratchpad transfer is larger than its buffer");
+        }
+        transfer->sizes[block] = size;
+        transfer->addrs[block] = address;
+        if (source) {
+            __builtin_memcpy((void*)address, source, size);
+        }
+        address += size;
+        source = va_arg(ap, void*);
+        size = nextSize;
+        block++;
+    }
+    va_end(ap);
+    transfer->state = SPR_TRANSFER_SENT_IN;
+    transfer->count = block;
+>>>>>>> new
+<<<<<<< old
+    WaitDmaChannel(g_fromSprChannel, DMA_WAIT_BLOCK, 0);
+    char* ap = VA_START(firstDst);
+    for (void* dst = firstDst; dst; dst = VA_ARG_WORD(ap, void*)) {
+        dsts[block++] = dst;
+    }
+    // The last block's tag ends the chain.
+    s32 i = 0;
+    for (block = transfer->count - block; block < transfer->count - 1; block++, i++) {
+        ((DmaTag*)transfer->addrs[block])[-1].lo = DMA_TAG(DMA_TAG_CNT, transfer->sizes[block] >> 4, dsts[i]);
+    }
+    ((DmaTag*)transfer->addrs[block])[-1].lo = DMA_TAG(DMA_TAG_END, transfer->sizes[block] >> 4, dsts[i]);
+    // The tags stay in the scratchpad
+    g_fromSprChannel->chcr.control.transferTags = 0;
+    g_fromSprChannel->sadr = (transfer->base & EE_PHYSICAL_MASK) + DMA_MADR_SPR;
+    StartDmaChainToMemory(g_fromSprChannel);
+=======
+    va_list ap;
+    va_start(ap, firstDst);
+    for (void* dst = firstDst; dst; dst = va_arg(ap, void*)) {
+        dsts[block++] = dst;
+    }
+    va_end(ap);
+    s32 i = 0;
+    for (block = transfer->count - block; block < transfer->count; block++, i++) {
+        __builtin_memcpy(dsts[i], (const void*)transfer->addrs[block], transfer->sizes[block]);
+    }
+>>>>>>> new
