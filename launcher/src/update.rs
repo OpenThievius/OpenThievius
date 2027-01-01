@@ -62,13 +62,39 @@ pub fn check_error(error: &Error) -> String {
         Error::TargetNotFound(_) | Error::TargetsNotFound(_) => {
             "The newest release has no launcher for this computer.".to_owned()
         }
-        error => format!("Could not look for updates: {error}"),
+        error => format!("Could not look for updates: {}", with_causes(error)),
     }
+}
+
+/// `error` followed by what caused it: a failed request says only its address, the reason (name, certificate, time out) is underneath.
+pub fn with_causes(error: &dyn std::error::Error) -> String {
+    std::iter::successors(Some(error), |cause| cause.source())
+        .map(ToString::to_string)
+        .collect::<Vec<_>>()
+        .join(": ")
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_error_is_told_with_its_causes() {
+        #[derive(Debug)]
+        struct Request(std::io::Error);
+        impl std::fmt::Display for Request {
+            fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                formatter.write_str("request failed")
+            }
+        }
+        impl std::error::Error for Request {
+            fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+                Some(&self.0)
+            }
+        }
+        let error = Request(std::io::Error::other("unknown certificate"));
+        assert_eq!(with_causes(&error), "request failed: unknown certificate");
+    }
 
     fn offers(current: &str, latest: &str, chosen: Channel) -> bool {
         let [current, latest] = [current, latest].map(|text| Version::parse(text).unwrap());

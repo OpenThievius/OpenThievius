@@ -351,7 +351,12 @@ async fn install_update(app: AppHandle, state: State<'_, LauncherState>) -> Resu
             || (),
         )
         .await
-        .map_err(|error| format!("Could not download the update: {error}"))?;
+        .map_err(|error| {
+            format!(
+                "Could not download the update: {}",
+                update::with_causes(&error)
+            )
+        })?;
     // A game can have been started during the download.
     refuse_while_busy(&state)?;
     // Data that is being moved holds this lock: the new launcher starts once that is done.
