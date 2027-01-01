@@ -1,5 +1,6 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <script lang="ts">
+  import { controller } from '../lib/controller.svelte';
   import { launcher } from '../lib/launcher.svelte';
   import Icon from './Icon.svelte';
 
@@ -14,7 +15,7 @@
   });
 </script>
 
-<div class="place" role="status">
+<div class="place" class:raised={controller.family} role="status" data-controller-skip>
   {#if launcher.message}
     <div class={`message ${launcher.message.tone}`}>
       <span>{launcher.message.text}</span>
@@ -32,6 +33,10 @@
     top: calc(var(--header) + 8px);
     z-index: 1;
     max-width: min(520px, calc(100vw - 40px));
+  }
+  /* Above what the controller's buttons do (HintBar). */
+  .raised {
+    bottom: 60px;
   }
   .message {
     display: flex;

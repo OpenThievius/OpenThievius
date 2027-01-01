@@ -3,6 +3,7 @@ mod builder;
 mod bundle;
 mod config;
 mod disc;
+mod folders;
 mod logs;
 mod mods;
 mod port;
@@ -11,6 +12,7 @@ mod update;
 
 use config::{DisplayMode, InstalledVersion, LauncherConfig, PutOff};
 use disc::{FoundVersion, ScanEvent, VersionDefinition};
+use folders::{Entry, Listing};
 use mods::Mod;
 use port::Launch;
 use saves::SavesSummary;
@@ -73,6 +75,8 @@ struct AppSnapshot {
     startup_status: Option<String>,
     /// The channel that updates come from, or nothing when this launcher cannot replace itself.
     update_channel: Option<Channel>,
+    /// Whether the player has a controller at hand from the start, and no mouse.
+    handheld: bool,
 }
 
 #[derive(Serialize)]
@@ -243,6 +247,7 @@ fn get_state(app: AppHandle, state: State<'_, LauncherState>) -> Result<AppSnaps
             .into(),
         startup_status: core.startup_status.clone(),
         update_channel: update::supported().then(|| chosen_channel(&app, &core.config)),
+        handheld: folders::on_handheld(),
     })
 }
 
@@ -455,6 +460,22 @@ fn switch_mod(
         Some(name) => drop(settings.switched_off.insert(name)),
     }
     config::save(&core.data_root, &core.config).map_err(|error| error.to_string())
+}
+
+/// Not on the main thread: a drive can take seconds to wake up.
+#[tauri::command]
+async fn list_folder(path: PathBuf, extensions: Vec<String>) -> Result<Listing, String> {
+    tauri::async_runtime::spawn_blocking(move || folders::list(&path, &extensions))
+        .await
+        .map_err(|error| error.to_string())?
+        .map_err(|error| format!("This folder could not be opened: {error}."))
+}
+
+#[tauri::command]
+async fn list_places() -> Result<Vec<Entry>, String> {
+    tauri::async_runtime::spawn_blocking(folders::places)
+        .await
+        .map_err(|error| error.to_string())
 }
 
 #[tauri::command]
@@ -1044,6 +1065,8 @@ fn main() {
             add_mod,
             remove_mod,
             switch_mod,
+            list_folder,
+            list_places,
             identify_disc,
             build_game,
             stop_build,

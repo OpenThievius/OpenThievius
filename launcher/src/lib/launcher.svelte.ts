@@ -21,6 +21,7 @@ import type {
   UpdateProgress,
   VersionDefinition
 } from '../types';
+import { controller } from './controller.svelte';
 
 export type Tone = 'neutral' | 'success' | 'error';
 
@@ -44,6 +45,16 @@ export interface Build {
   lines: string[];
 }
 
+export interface PickRequest {
+  title: string;
+  /** Whether a folder is picked, and not a file. */
+  directory?: boolean;
+  /** The only files to show. */
+  extensions?: string[];
+  /** The folder to begin in. */
+  start?: string;
+}
+
 const KEPT_LINES = 200;
 
 class Launcher {
@@ -65,6 +76,9 @@ class Launcher {
   checkingUpdate = $state(false);
   updating = $state<UpdateProgress | null>(null);
   updateError = $state('');
+  /** What is asked for in the launcher's own file picker. */
+  picking = $state<PickRequest | null>(null);
+  private pickEnded?: (path: string | null) => void;
   private setupEnded?: (success: boolean) => void;
   private buildEnded?: (success: boolean) => void;
 
@@ -166,6 +180,38 @@ class Launcher {
     }
   }
 
+  /** The back button, when no menu or dialog is open. */
+  goBack() {
+    if (this.message) {
+      this.message = null;
+    } else if (this.page !== 'games') {
+      controller.startAfresh();
+      this.page = 'games';
+    }
+  }
+
+  /** Asks for a file or a folder: in the system's window, or in the launcher's own where there is no mouse. */
+  private pick(request: PickRequest): Promise<string | null> {
+    const { title, directory = false, extensions, start } = request;
+
+    if (!controller.family && !this.snapshot?.handheld)
+      return open({
+        title,
+        directory,
+        multiple: false,
+        defaultPath: start,
+        filters: extensions && [{ name: 'Disc image', extensions }]
+      });
+    this.picking = request;
+
+    return new Promise((resolve) => (this.pickEnded = resolve));
+  }
+
+  picked(path: string | null) {
+    this.picking = null;
+    this.pickEnded?.(path);
+  }
+
   async refresh() {
     this.snapshot = await invoke<AppSnapshot>('get_state');
   }
@@ -231,6 +277,7 @@ class Launcher {
         if (this.updating) this.updating = progress;
       });
       await this.refresh();
+      if (this.snapshot?.handheld) controller.use('xbox');
       void this.checkUpdate(false);
       if (this.snapshot?.startup_status) this.say(this.snapshot.startup_status, 'error');
       if (this.snapshot?.config.disc_folder) await this.scan();
@@ -307,10 +354,10 @@ class Launcher {
 
   chooseDiscFolder() {
     return this.attempt(async () => {
-      const folder = await open({
+      const folder = await this.pick({
+        title: 'Folder of your disc images',
         directory: true,
-        multiple: false,
-        defaultPath: this.snapshot?.config.disc_folder ?? undefined
+        start: this.snapshot?.config.disc_folder ?? undefined
       });
 
       if (typeof folder !== 'string') return;
@@ -322,7 +369,7 @@ class Launcher {
 
   chooseProgram(game: GameId) {
     return this.attempt(async () => {
-      const path = await open({ directory: false, multiple: false });
+      const path = await this.pick({ title: 'Program that plays the game' });
 
       if (typeof path !== 'string') return;
       await invoke('set_game_port', { gameId: game, path });
@@ -361,7 +408,10 @@ class Launcher {
 
   moveData() {
     return this.attempt(async () => {
-      const folder = await open({ directory: true, multiple: false });
+      const folder = await this.pick({
+        title: 'Empty folder for the launcher data',
+        directory: true
+      });
 
       if (typeof folder !== 'string') return;
       this.movingData = true;
@@ -418,10 +468,10 @@ class Launcher {
   /** Asks for a disc image, then sets its game up, and compiles it if it did not come with the launcher. */
   chooseDisc() {
     return this.attempt(async () => {
-      const path = await open({
-        directory: false,
-        multiple: false,
-        filters: [{ name: 'Disc image', extensions: ['iso', 'img', 'bin'] }]
+      const path = await this.pick({
+        title: 'Disc image',
+        extensions: ['iso', 'img', 'bin'],
+        start: this.snapshot?.config.disc_folder ?? undefined
       });
 
       if (typeof path === 'string') await this.useDisc(path);
@@ -451,7 +501,7 @@ class Launcher {
 
   addMod(game: GameId) {
     return this.attempt(async () => {
-      const path = await open({ directory: true, multiple: false });
+      const path = await this.pick({ title: 'Texture pack', directory: true });
 
       if (typeof path !== 'string') return;
       const name = await invoke<string>('add_mod', { gameId: game, path });

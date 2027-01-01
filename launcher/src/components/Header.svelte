@@ -12,7 +12,7 @@
   ] as const;
 </script>
 
-<header class:mac={onMac} data-tauri-drag-region>
+<header class:mac={onMac} data-region="bar" data-tauri-drag-region>
   <img src="/logo.png" alt="" data-tauri-drag-region />
   <span class="logo" data-tauri-drag-region><b>Open</b>Thievius</span>
   <span class="version" data-tauri-drag-region>{__LAUNCHER_VERSION__}</span>

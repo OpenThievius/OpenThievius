@@ -130,6 +130,16 @@ select:focus-visible {
   outline-offset: 2px;
 }
 
+/* Without a mouse the focus is where the next press goes (lib/controller.svelte.ts): always drawn, with room around it. */
+html[data-input='controller'] {
+  cursor: none;
+}
+html[data-input='controller'] :focus {
+  outline: 3px solid var(--accent-light);
+  outline-offset: 2px;
+  scroll-margin: 20px;
+}
+
 button.primary {
   background: var(--accent);
   color: var(--on-accent);

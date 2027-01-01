@@ -35,6 +35,28 @@ list of games. `src/lib/launcher.svelte.ts` holds the state and
 the commands; the components in `src/components/` only show it. The pictures in
 `public/` are drawn for this project. Never add game art or scans of discs.
 
+## Controller
+
+Everything can be done with a controller, as on a Steam Deck, or with the arrow keys.
+
+| Button | What it does |
+|---|---|
+| D-pad, left stick | moves to the nearest control; left and right change a list's choice |
+| A (✕), Start | presses it; on a list, takes the next choice |
+| B (○) | closes the menu, dialog or message, then goes back to the games |
+| LB, RB (L1, R1) | the page before or after |
+
+A bar at the bottom names the buttons while a controller is used; moving the mouse hides it. The buttons do nothing
+here while a game runs. On a Steam Deck and in Steam's Game Mode, files and folders are picked in the launcher's own
+window (`src/components/FilePicker.svelte`) instead of the system's, which needs a mouse; elsewhere that happens while
+a controller is in use.
+
+`src/lib/controller.svelte.ts` moves the focus and knows no page. For new parts of the interface:
+
+- `data-region` marks the bar, the list and the page (`bar`, `list`, `page`).
+- `data-controller-skip` keeps the focus out.
+- `data-controller-scroll` is text that up and down scroll when there is nothing further to go to.
+
 ## Development
 
 Install Rust, Node.js, npm, and the Tauri Linux development packages. Tauri's
@@ -50,7 +72,7 @@ Before a commit, run what the GitHub checks run (`npm run format` and
 `cargo fmt` fix the format, `npm run lint -- --fix` most of the rest):
 
 ```sh
-npm run check && npm run lint && npm run format:check
+npm run check && npm test && npm run lint && npm run format:check
 cargo fmt --check && cargo clippy --all-targets -- --deny warnings && cargo test
 ```
 
