@@ -2,7 +2,7 @@
 
 <p align="center">
   <strong>Sly Cooper on PC, natively.</strong><br>
-  The PlayStation 2 game, decompiled back into source and rebuilt for Windows, macOS and Linux.
+  The PlayStation 2 games, decompiled back into source and rebuilt for macOS and Linux.
 </p>
 
 <p align="center">
@@ -11,10 +11,11 @@
 
 ## What is OpenThievius?
 
-OpenThievius brings *Sly Cooper and the Thievius Raccoonus* (Sucker Punch Productions, 2002) to PC as a real native game. No emulator.
+OpenThievius brings the PlayStation 2 *Sly Cooper* games (Sucker Punch Productions) to PC as real native games. No emulator. The first is *Sly 2: Band of Thieves* (2004).
 
-- **How:** the game is decompiled into source that rebuilds the original executable exactly ([sly1-decomp](https://github.com/OpenThievius/sly1-decomp)), then built for your PC by the native port here.
-- **Where it stands:** The Linux/i386 development build reached Paris through normal startup and passed offscreen movement, reversal, stopping, jumping and landing checks at decomp `91de6fc6`. Graphics and full playthrough remain incomplete. Migration to `5026fbf02` is in progress; the new build and gameplay are unverified. See the [native implementation plan](docs/port/NATIVE_PC_PLAN.md).
+- **How:** the game is decompiled into source that rebuilds the original executable exactly ([sly2-decomp](https://github.com/OpenThievius/sly2-decomp)), then built for your PC by the native port here.
+- **Where it stands:** *Sly 2* (NTSC-U) runs natively on macOS and on Linux, the Steam Deck included, with sound, movies and saves. It is in development: every level loads, but the whole game has not been played through. See [what has been seen to work](docs/port/SLY2_COVERAGE.md) and [what is open](docs/port/SLY2_PROGRESS.md).
+- **The other games:** the port of *Sly Cooper and the Thievius Raccoonus* (2002) is on hold while *Sly 2* comes first; its [plan](docs/port/NATIVE_PC_PLAN.md) is kept. *Sly 3* has not been started.
 - **No game files included:** models, textures, sound and levels come from your own disc.
 
 ## The launcher
@@ -69,27 +70,27 @@ Play in Gaming Mode: in Desktop Mode the Deck's buttons act as a keyboard and a 
 | Sly Cooper and the Thievius Raccoonus (2002) | NTSC-U v1.00 `SCUS_971.98` | [sly1-decomp](https://github.com/OpenThievius/sly1-decomp) | primary | The boot executable SCUS_971.98; all 4,807 functions matched (4,498 exact C, 311 original assembly), 100.00% of code and 99.97% of data at sly1-decomp 91de6fc6 (2026-11-25). |
 | Sly Cooper and the Thievius Raccoonus (2002) | PAL v1.00 (Sly Raccoon) `SCES_509.17` | [sly1-decomp](https://github.com/OpenThievius/sly1-decomp) | secondary | The boot executable SCES_509.17; all 4,831 functions matched (4,520 exact C, 311 original assembly), 100.00% of code; PAL data is partly still built from disassembly at sly1-decomp 91de6fc6 (2026-11-25). |
 | Sly Cooper and the Thievius Raccoonus (2002) | E3 build 5-19D, 2002-05-19 (prototype) `SCUS_971.98` | [sly1-decomp](https://github.com/OpenThievius/sly1-decomp) | reference | Nothing: recognised so it is never mistaken for retail; nothing is taken from it. |
-| Sly 2: Band of Thieves (2004) | NTSC-U v1.00 `SCUS_973.16` | [sly2-decomp](https://github.com/OpenThievius/sly2-decomp) | primary | The boot executable SCUS_973.16; work in progress: 5,735 of 6,064 functions matched, 80.14% of code and 98.23% of data at sly2-decomp 88916038 (2026-11-29). |
-| Sly 2: Band of Thieves (2004) | PAL v2.01 `SCES_525.29` | [sly2-decomp](https://github.com/OpenThievius/sly2-decomp) | secondary | The boot executable SCES_525.29, checked against the US-matched C (`make pal`): 5,654 of 6,064 functions, 77.78% of code at sly2-decomp 88916038 (2026-11-29). |
+| Sly 2: Band of Thieves (2004) | NTSC-U v1.00 `SCUS_973.16` | [sly2-decomp](https://github.com/OpenThievius/sly2-decomp) | primary | The boot executable SCUS_973.16; all 6,463 functions matched in C, 100.00% of code and data, beside 373 that stay assembly, at sly2-decomp 9d97bda0 (2026-12-31). |
+| Sly 2: Band of Thieves (2004) | PAL v2.01 `SCES_525.29` | [sly2-decomp](https://github.com/OpenThievius/sly2-decomp) | secondary | The boot executable SCES_525.29, checked against the US-matched C (`make pal`): 6,460 of 6,463 functions, 99.87% of code and 68.04% of data at sly2-decomp 9d97bda0 (2026-12-31). |
 <!-- games:end -->
 
 ## Get started
 
 ```sh
 git clone https://github.com/OpenThievius/OpenThievius.git
-git clone https://github.com/OpenThievius/sly1-decomp.git     # beside it
+git clone https://github.com/OpenThievius/sly2-decomp.git     # beside it
 cd OpenThievius
 python3 tools/openthievius.py discs ~/path/to/discs      # which discs you have
-python3 tools/openthievius.py setup sly1 --discs ~/path/to/discs
+python3 tools/openthievius.py setup sly2 --discs ~/path/to/discs
 ```
 
-`setup` puts each version's boot executable in sly1-decomp's `baserom/` and links its compiler from [toolchains/](toolchains/README.md). Then follow [sly1-decomp's README](https://github.com/OpenThievius/sly1-decomp#quick-start).
+This is for work on the decompilation; to play, use the [launcher](#install). `setup` puts each version's boot executable in its decompilation and links the compiler from [toolchains/](toolchains/README.md). Then follow [sly2-decomp's README](https://github.com/OpenThievius/sly2-decomp).
 
 **More:** [Supported discs](baserom/README.md) · [Games and versions](games/README.md) · [How the repository is organised](docs/LAYOUT.md)
 
 ## Help out
 
-Make the decompiled code more readable, research the engine and its data, or help design the port.
+Make the decompiled code more readable, research the engine and its data, or play the port and report what is wrong.
 
 **Start here:** [Contributing](CONTRIBUTING.md) · [Sourcing policy](docs/policy/SOURCING.md) · [All docs](docs/README.md)
 

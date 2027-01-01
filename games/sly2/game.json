@@ -38,7 +38,7 @@
         "sha256": "225ab9d824e15d8f985c8cc16bd6210f1fb174d36b56cd2abbdac2dba1fc1830"
       },
       "baserom": "work/elf/SCUS_973.16",
-      "decompiles": "The boot executable SCUS_973.16; work in progress: 5,735 of 6,064 functions matched, 80.14% of code and 98.23% of data at sly2-decomp 88916038 (2026-11-29)."
+      "decompiles": "The boot executable SCUS_973.16; all 6,463 functions matched in C, 100.00% of code and data, beside 373 that stay assembly, at sly2-decomp 9d97bda0 (2026-12-31)."
     },
     "eu": {
       "label": "PAL v2.01",
@@ -63,7 +63,7 @@
         "sha256": "3b1109a3307912dbbdea46c08f926a15d89b673144489cbe2cdd5f5373f62bdc"
       },
       "baserom": "work/elf/SCES_525.29",
-      "decompiles": "The boot executable SCES_525.29, checked against the US-matched C (`make pal`): 5,654 of 6,064 functions, 77.78% of code at sly2-decomp 88916038 (2026-11-29)."
+      "decompiles": "The boot executable SCES_525.29, checked against the US-matched C (`make pal`): 6,460 of 6,463 functions, 99.87% of code and 68.04% of data at sly2-decomp 9d97bda0 (2026-12-31)."
     }
   }
 }
