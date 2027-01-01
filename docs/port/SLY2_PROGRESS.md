@@ -360,6 +360,8 @@ Found on 2026-12-30:
 - Records passed as `void *` between a sender and its receivers (messages): both must have one layout. Animation events are `ASEGMSG`, with
   the event as a 32-bit word at 12 on a host. A receiver that takes the record as an `int *` is wrong.
 - `BASIC` on a host is the vptr and three pointers (32 bytes): a C view of a handle starts with them (`targetholder.h.edit`).
+- A C view that pads over a pointer reads another field and stops nothing: `FSpritePaused` read a label's length, so the cover of a level change
+  was not seen to end and the scene flashed before the title movie (fixed 2027-01-01, `test_sly2_record_views.py`).
 - A field in a C view that hides its base's keeps its own place (`c_views.py`). A virtual slot left as `SLY2_HOST_TRAP` in a header
   (`cmhost.h`, menus) stops the game although the function exists: declare the override.
 - Speech is mono "VAGp" streams. Object id 7 is Sly, 8 is Bentley.
