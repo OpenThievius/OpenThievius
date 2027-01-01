@@ -1,6 +1,9 @@
 SPDX-License-Identifier: GPL-3.0-or-later
 Host edits of util-alo/CreateSlotheapSwAlign_file.cpp (sly2-decomp, GPL-3.0-or-later).
 
+PrimeSlotheap takes the slot heap as an `s32` and calls PvAllocSlotheapImpl without it (retail's a0 is still the heap): a pointer truncated to
+32 bits on a host, and a call with no argument.
+
 <<<<<<< old
 extern "C" void *PvAllocSwImpl__Fi(ALLOCREQ *request);
 

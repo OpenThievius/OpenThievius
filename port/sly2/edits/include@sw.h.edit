@@ -1,6 +1,8 @@
 SPDX-License-Identifier: GPL-3.0-or-later
 Host edits of include/sw.h (sly2-decomp, GPL-3.0-or-later).
 
+TGT::Clear's memset is declared with retail's 32-bit size, which conflicts with a host's
+
 <<<<<<< old
 struct TGTDEF {
     /* 0x00 */ u8 unknown_0x0[0x8];

@@ -1,6 +1,11 @@
 SPDX-License-Identifier: GPL-3.0-or-later
 Host edits of include/emitter.h (sly2-decomp, GPL-3.0-or-later).
 
+The C view of an emitter (a C source reads two of its fields) starts them after an XFM's size on a host (0x130), not retail's 0xE0.
+The emitter's block (EMITB) keeps retail's offsets on a host: its defaults are copied over it as one block (InitSpawnRecord), units read it
+through views of their own (PostShrapnelEmit), and the option records name places in it counted from its members. The two pointers that do
+not fit where retail has a word go behind the block, as members of EMITB; `pinfo` takes the unused word after it.
+
 <<<<<<< old
         /* 0x1C */ s32 *table;  /* EMITB 0xDC, the blip kind: LoadEmitblipColors and LoadEmitblipColorsFromBrx allocate it (a count word, then the colours) */
 =======

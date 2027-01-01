@@ -1,0 +1,10 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of include/goal.h (sly2-decomp, GPL-3.0-or-later).
+
+A pointer passed as an `int` keeps its whole register on arm64 and is cut to 32 bits on x86-64.
+
+<<<<<<< old
+    virtual int FHandleMessage(int arg1, int arg2);      /* 13: Goal_FHandleMessage; GoalStack_HandleMessage calls it with two ints */
+=======
+    virtual int FHandleMessage(int arg1, __INTPTR_TYPE__ arg2);      /* 13: Goal_FHandleMessage; GoalStack_HandleMessage calls it with two ints */
+>>>>>>> new

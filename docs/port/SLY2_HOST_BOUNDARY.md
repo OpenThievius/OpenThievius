@@ -213,7 +213,7 @@ semaphore, the handler) itself and puts its own packet where the game's draw lis
 What is still open:
 
 - **The heap.** The game's allocator (`src/memcard-memory`) is a bump allocator over the range from the image's end to `EE_MEMORY_END`,
-  typed by the team since `80813d5`. Staging does the host part with a few edits (`TYPED_EDITS` in `stage_sly2.py`: all of them apply or
+  typed by the team since `80813d5`. Staging does the host part with a few edits (`port/sly2/edits/`: all of them apply or
   none does): the names retail spells with the address of the caller's file (`g_2f6384_1AE168`) become the one name; its start-up takes
   the range from `heap.cpp`, one 28 MiB block registered with the DMA (`EE_MEMORY_END` is its end); and its stubs `malloc` and `free` (they
   return 0 and nothing) are dropped, since on a host they would replace the C library's. The allocator's state is not in the
@@ -275,7 +275,7 @@ compares the picture with the game's formulas: the first picture the game's own 
 
 - A guest thread's stack is memory the DMA must reach (`ClearFrameBuffers` builds its chain in locals): the kernel reports each
   thread's stack to a registrar (`sly2_host_set_stack_registrar`), which is `sly2_host_dma_register_region`.
-- `sceGsPutDrawEnv` hands the DMA a raw 28-bit address; staging patches it to `DMA_ADDRESS` (`TYPED_EDITS`). Without it the draw
+- `sceGsPutDrawEnv` hands the DMA a raw 28-bit address; staging patches it to `DMA_ADDRESS` (`port/sly2/edits/`). Without it the draw
   environment never arrived and the renderer drew under its default offset, 112 lines low.
 - The link report tells overloads apart by the retail address in the manifest (a float and a double `GTrunc`), aliases gcc 2.95 method
   names to clang's members, and leaves vtables to the host files that define their virtuals (`dmas_virtual.cpp`, `gifs_virtual.cpp`).

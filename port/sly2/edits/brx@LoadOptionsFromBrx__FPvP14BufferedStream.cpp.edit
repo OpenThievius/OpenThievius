@@ -1,6 +1,9 @@
 SPDX-License-Identifier: GPL-3.0-or-later
 Host edits of brx/LoadOptionsFromBrx__FPvP14BufferedStream.cpp (sly2-decomp, GPL-3.0-or-later).
 
+LoadOptionsFromBrx indexes the option records as 0x28-byte words; a host's are EOPIDs (include/eopid.h: 16-byte PMFs), laid one after another in
+data/brx.cpp, so the table steps by sizeof(EOPID). LoadOptionFromBrx is the port's (option_services.cpp).
+
 <<<<<<< old
 extern EOPID D_002AC880[];
 =======

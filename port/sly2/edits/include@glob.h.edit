@@ -1,0 +1,27 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of include/glob.h (sly2-decomp, GPL-3.0-or-later).
+
+The loaders' view of a glob's entry (GLOBINFO) is GLOBENTRY under other names: on a host it needs the same pointers, or the flags and the chain
+land on other members and BindGlobset steps through the table by the wrong size.
+
+<<<<<<< old
+    u8 unknown_0x8[4];
+=======
+    void *pmat;
+>>>>>>> new
+<<<<<<< old
+    unsigned fFlag : 1;
+    /* 0x10 */ u32 dma;
+    /* 0x14 */ s32 field_0x14;
+=======
+    unsigned fFlag : 1;
+    /* 0x10 */ void *dma;
+    /* 0x14 */ s32 field_0x14;
+>>>>>>> new
+<<<<<<< old
+    u8 unknown_0x1C[0xC];
+=======
+    void *pviews;
+    u8 unknown_0x20[4];
+    void *pgeom;
+>>>>>>> new

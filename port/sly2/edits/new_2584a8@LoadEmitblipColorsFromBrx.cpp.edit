@@ -1,6 +1,8 @@
 SPDX-License-Identifier: GPL-3.0-or-later
 Host edits of new_2584a8/LoadEmitblipColorsFromBrx.cpp (sly2-decomp, GPL-3.0-or-later).
 
+The colours of a blip emitter: a pointer behind the block on a host (see include/emitter.h above).
+
 <<<<<<< old
         pparams->table = table;
 =======

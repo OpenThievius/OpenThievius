@@ -1,0 +1,8 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of sdk/fun_0024c670.cpp (sly2-decomp, GPL-3.0-or-later).
+
+<<<<<<< old
+int AddDmacHandler_2(int channel, int (*handler)(int), int next, void *argument);
+=======
+int AddDmacHandler_2(int channel, int (*handler)(__INTPTR_TYPE__), int next, void *argument);
+>>>>>>> new

@@ -1,0 +1,10 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of steprun-stream/StartJumpAnim.c (sly2-decomp, GPL-3.0-or-later).
+
+<<<<<<< old
+        memset(pjumper, 0, 0x70);
+        memset(pjumper, 0, 0x70);
+=======
+        memset(pjumper, 0, sizeof *pjumper);
+        memset(pjumper, 0, sizeof *pjumper);
+>>>>>>> new

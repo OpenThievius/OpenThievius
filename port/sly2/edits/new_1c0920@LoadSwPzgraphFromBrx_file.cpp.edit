@@ -1,6 +1,9 @@
 SPDX-License-Identifier: GPL-3.0-or-later
 Host edits of new_1c0920/LoadSwPzgraphFromBrx_file.cpp (sly2-decomp, GPL-3.0-or-later).
 
+LoadSwPzgraphFromBrx names the load stream an `int`: a pointer truncated to 32 bits on a host.
+InsertPathzoneEndpoints adds the endpoint array's address as a u32 (the operand order of retail's addu)
+
 <<<<<<< old
 extern "C" void LoadPzgraphFromBrx_1C0EC0(void *, int, int);
 =======

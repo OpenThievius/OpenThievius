@@ -1,0 +1,8 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of rog-path/ClsgClipEdgeToCg.cpp (sly2-decomp, GPL-3.0-or-later).
+
+<<<<<<< old
+                        plsg->aiface[0] = (s32)span.pcgf;
+=======
+                        plsg->aiface[0] = (sptr)span.pcgf;
+>>>>>>> new

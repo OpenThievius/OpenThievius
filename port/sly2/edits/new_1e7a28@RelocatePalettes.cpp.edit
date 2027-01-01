@@ -1,6 +1,8 @@
 SPDX-License-Identifier: GPL-3.0-or-later
 Host edits of new_1e7a28/RelocatePalettes.cpp (sly2-decomp, GPL-3.0-or-later).
 
+The rebase of the bitmap and palette data after the shader block is read: the offsets the stream holds sit in the pad before each record's pointer slot.
+
 <<<<<<< old
 extern "C" MATERIAL *g_abmp;
 =======

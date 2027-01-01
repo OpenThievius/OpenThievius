@@ -1,6 +1,11 @@
 SPDX-License-Identifier: GPL-3.0-or-later
 Host edits of screen-font/LoadMovieCharacter.cpp (sly2-decomp, GPL-3.0-or-later).
 
+The packet builders' cursors sit at the host classes' own offsets (dmas.h), not at retail's words of the flat views the character loader declares.
+A character is 0x80 bytes on the host, in the loader's record (MOVIECHARACTER) and the readers' (MOVIECHAR, fbsprite.h) alike: its header holds the
+owner pointer and its payload pointers (a font's dictionary, a window, a detached packet), which are retail's `int` words.
+the GIFS view: a host's GIFS has its vptr first, then pbMax, pbBase, pbCnt, pbCur
+
 <<<<<<< old
     u8 unknown_0xC[4];
 =======

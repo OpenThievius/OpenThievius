@@ -1,0 +1,16 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of path/InitPathzone.cpp (sly2-decomp, GPL-3.0-or-later).
+
+<<<<<<< old
+#include "pathzone.h"
+
+=======
+#include "pathzone.h"
+#include "link.h"
+
+>>>>>>> new
+<<<<<<< old
+    InitDl__FP2DLi(&ppathzone->dlItem, 0x60);
+=======
+    InitDl__FP2DLi(&ppathzone->dlItem, __builtin_offsetof(LINK, dle));
+>>>>>>> new

@@ -1,0 +1,23 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of joy-jt/HandleSlyMessage.cpp (sly2-decomp, GPL-3.0-or-later).
+
+A pointer passed as an `int` keeps its whole register on arm64 and is cut to 32 bits on x86-64.
+
+<<<<<<< old
+                psly->Slot35(psly->velGoal);
+                int leap = FindStepGoal(psly->field_0x10DC, GOALCID_Grab);
+                if (leap)
+=======
+                psly->Slot35(psly->velGoal);
+                __INTPTR_TYPE__ leap = FindStepGoal(psly->field_0x10DC, GOALCID_Grab);
+                if (leap)
+>>>>>>> new
+<<<<<<< old
+            case 0x174: {
+                int leap = FindStepGoal(psly->field_0x10DC, GOALCID_Grab);
+                if (leap)
+=======
+            case 0x174: {
+                __INTPTR_TYPE__ leap = FindStepGoal(psly->field_0x10DC, GOALCID_Grab);
+                if (leap)
+>>>>>>> new

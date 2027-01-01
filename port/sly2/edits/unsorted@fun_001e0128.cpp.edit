@@ -1,0 +1,10 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of unsorted/fun_001e0128.cpp (sly2-decomp, GPL-3.0-or-later).
+
+A pointer passed as an `int` keeps its whole register on arm64 and is cut to 32 bits on x86-64.
+
+<<<<<<< old
+extern "C" int func_001E0128(JSG *jsg)
+=======
+extern "C" __INTPTR_TYPE__ func_001E0128(JSG *jsg)
+>>>>>>> new

@@ -1,0 +1,20 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of include/pathzone.h (sly2-decomp, GPL-3.0-or-later).
+
+An obstacle sits in two lists through 8-byte members (retail's DLE); a host entry is 16 bytes and would overlap the next field.
+
+<<<<<<< old
+struct QB { char b[8]; };
+=======
+struct QB { char b[16]; };
+>>>>>>> new
+<<<<<<< old
+    /* 0x1D0 */ QB link;            /* the member's DLE in its group's list: Obstacle_Init (the item offset), Obstacle_Clone keeps it across CloneCrv */
+=======
+    /* 0x1D0 */ union { QB link; DLE dleLink; };            /* the member's DLE in its group's list: Obstacle_Init (the item offset), Obstacle_Clone keeps it across CloneCrv */
+>>>>>>> new
+<<<<<<< old
+    /* 0x1E0 */ QB state;           /* Obstacle_Clone keeps it across CloneCrv (one reader) */
+=======
+    /* 0x1E0 */ union { QB state; DLE dleState; };           /* Obstacle_Clone keeps it across CloneCrv (one reader) */
+>>>>>>> new

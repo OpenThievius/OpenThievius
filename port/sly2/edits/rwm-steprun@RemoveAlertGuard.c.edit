@@ -1,0 +1,8 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of rwm-steprun/RemoveAlertGuard.c (sly2-decomp, GPL-3.0-or-later).
+
+<<<<<<< old
+    CopyAb__FPvT0Ui(ppguard, ppguard + 1, cMoved * 4);
+=======
+    CopyAb__FPvT0Ui(ppguard, ppguard + 1, cMoved * sizeof(struct STEPGUARD *));
+>>>>>>> new

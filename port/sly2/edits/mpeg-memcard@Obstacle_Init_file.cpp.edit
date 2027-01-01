@@ -1,6 +1,10 @@
 SPDX-License-Identifier: GPL-3.0-or-later
 Host edits of mpeg-memcard/Obstacle_Init_file.cpp (sly2-decomp, GPL-3.0-or-later).
 
+The obstacle's hierarchy hooks take the object as `s32` and call the base's with no argument (retail leaves the register alone): pointers, and the
+argument passed.
+the group list's item offset is where the member's entry is in the host object (retail's 0x1D0 lands inside the curve)
+
 <<<<<<< old
     InitDl(&self->members, 0x1D0);
 =======

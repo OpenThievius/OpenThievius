@@ -1,6 +1,9 @@
 SPDX-License-Identifier: GPL-3.0-or-later
 Host edits of dzg-emitter/InitEmitb_file.cpp (sly2-decomp, GPL-3.0-or-later).
 
+GetOrCreateSoundParams keeps a retail-layout view of the explosion (a word at 0xF0) and returns the sound description as an `int`: on a host that is
+EXPLS::pambdesc, and the pointer is wider than the word.
+
 <<<<<<< old
     InitDl__FP2DLi(&emitter->dlSrc, 0x128);
 =======

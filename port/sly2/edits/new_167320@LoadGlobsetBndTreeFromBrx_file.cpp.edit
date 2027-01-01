@@ -1,6 +1,16 @@
 SPDX-License-Identifier: GPL-3.0-or-later
 Host edits of new_167320/LoadGlobsetBndTreeFromBrx_file.cpp (sly2-decomp, GPL-3.0-or-later).
 
+The bounding tree's loader is the host's (glob_services.cpp): the draft's copy is kept under another name.
+the finished chain's address comes back through a pointer to a pointer
+the instances of a glob are the host's (glob_services.cpp): the draft is kept under another name, so the loaders of this unit call the host's,
+and the bound, the counts of the strips and the strips themselves are pointers
+the flags word is SO::field_0xD0, the member that follows the globset (retail's 0x50 after its start)
+Units with entries of the constructor list: every one has to compile, or the program stops before the game's main. Each edit below is a pointer
+retail holds in 32 bits, or a signature a whole-file unit declares two ways.
+the filter is a function, passed where the declaration says `void *`
+VU0 microprogram 0x60 (include/microprograms.h): the 4x4 product. The port's general product is vu0_services' (the matrix first, then the parent).
+
 <<<<<<< old
 // Globsets: loading from the stream, binding, drawing and cloning, and the packet builders that follow them.
 #include "nodeheaps.h"

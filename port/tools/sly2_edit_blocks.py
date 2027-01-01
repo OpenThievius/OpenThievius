@@ -11,7 +11,7 @@ A file holds blocks of exact text of the decompilation and what the host build p
     >>>>>>> new
 
 The path of the file is the unit's with "@" for "/" and ".edit" appended. Each old text must occur exactly once when its
-block is applied; lines outside the blocks are ignored. An edit file replaces whatever stage_sly2 defines for its unit.
+block is applied; lines outside the blocks are ignored: the reason for the edits goes there.
 
     python3 port/tools/sly2_edit_blocks.py UNIT ORIGINAL RESOLVED    # write the edit file that turns ORIGINAL into RESOLVED
 """
@@ -70,8 +70,7 @@ def blocks(original, resolved):
 
 
 def write(unit, original, resolved, directory=DIRECTORY):
-    """Writes the unit's edit file and checks that it gives `resolved` back. When nothing differs the file has no blocks:
-    it still drops what stage_sly2 defines for the unit."""
+    """Writes the unit's edit file and checks that it gives `resolved` back."""
     for name, text in (("original", original), ("resolved", resolved)):
         if text and not text.endswith("\n"):
             raise ValueError("%s: the %s text does not end with a newline" % (unit, name))

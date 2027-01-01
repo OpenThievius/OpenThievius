@@ -1,6 +1,8 @@
 SPDX-License-Identifier: GPL-3.0-or-later
 Host edits of include/lo.h (sly2-decomp, GPL-3.0-or-later).
 
+A clone-path scope (SCOPE, or CNODE in the clone-id file) holds pointers and a list header (SL, 0x18 bytes on a host): its size is the type's.
+
 <<<<<<< old
     /* 0x18 */ u8 sl[0xC];             /* a list (sl.h's SL, not included here: several sources declare their own) that
 =======

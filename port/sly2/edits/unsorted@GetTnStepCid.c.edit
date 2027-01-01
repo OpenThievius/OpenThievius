@@ -1,6 +1,9 @@
 SPDX-License-Identifier: GPL-3.0-or-later
 Host edits of unsorted/GetTnStepCid.c (sly2-decomp, GPL-3.0-or-later).
 
+The current camera step of a zone, through views of the zone at retail's offsets: TN::pstepCurrent is where the class puts it. The options of a
+step (D_002AE450 and those after it) reach it through PtnfnFromTn.
+
 <<<<<<< old
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 

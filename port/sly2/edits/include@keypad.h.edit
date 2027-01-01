@@ -1,0 +1,10 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of include/keypad.h (sly2-decomp, GPL-3.0-or-later).
+
+A pointer passed as an `int` keeps its whole register on arm64 and is cut to 32 bits on x86-64.
+
+<<<<<<< old
+    /* 0x1A4 */ s32 stream;       /* Keypad_SetState: the playing stream, stopped on every state change */
+=======
+    /* 0x1A4 */ __INTPTR_TYPE__ stream;       /* Keypad_SetState: the playing stream, stopped on every state change */
+>>>>>>> new

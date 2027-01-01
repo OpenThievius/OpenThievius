@@ -1,6 +1,9 @@
 SPDX-License-Identifier: GPL-3.0-or-later
 Host edits of include/asega.h (sly2-decomp, GPL-3.0-or-later).
 
+An animation's keyed events carry two data pointers (0x10 bytes on the console); a host's are wider. The retract list of an ASEG (a count and an
+array pointer at 0xA8) had no fields.
+
 <<<<<<< old
     virtual void Slot2(int ntarget, int zero, float tLocal, float svtLocal); /* SnapAsega */
 =======

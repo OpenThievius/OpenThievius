@@ -1,6 +1,8 @@
 SPDX-License-Identifier: GPL-3.0-or-later
 Host edits of so-sm/CloneCloth.cpp (sly2-decomp, GPL-3.0-or-later).
 
+The cloth's vertex set copy is a mesh block, 0x30 bytes on the host (CloneGeom reads its edge words).
+
 <<<<<<< old
 void CloneBspc(GEOM *, BSPC *, GEOM *, BSPC *);
 =======

@@ -1,6 +1,11 @@
 SPDX-License-Identifier: GPL-3.0-or-later
 Host edits of new_2271f8/new_2271f8_227bb8.cpp (sly2-decomp, GPL-3.0-or-later).
 
+A volume (an XFM with a BSP tree at 0xE0 and the mesh of its faces at 0xF0, LoadVolumeFromBrx) holds what ReadFaceTree and ReadMeshFromStream write:
+0x18 and 0x30 bytes on a host, where retail has 0x10 and 0x18. Every class that has one takes these sizes: the volume itself, the volume button, the
+warp (which the header derives from LO with retail's bytes between), the camera's region and the tunnel.
+the blocker's list: the object and the list are pointers, and the base's hooks take the object
+
 <<<<<<< old
     void *averts;
 };

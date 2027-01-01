@@ -1,6 +1,10 @@
 SPDX-License-Identifier: GPL-3.0-or-later
 Host edits of stream-chkpnt/Sw_Construct.cpp (sly2-decomp, GPL-3.0-or-later).
 
+The lists of the world that link the attachment and curve classes through a member (SW::dlCrv ... dlAttachZone, Sw_Construct) hold retail's item offset,
+and a retail entry is 8 bytes: a host entry is 16, so the member the entry lives in is a union with a DLE and the offset is the host's.
+the blots' stream list links its entries through BLOTSTREAM::pnext (retail's 0x4C)
+
 <<<<<<< old
 #include "slotheaps.h"
 =======

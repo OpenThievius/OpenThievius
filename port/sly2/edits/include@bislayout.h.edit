@@ -1,0 +1,19 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of include/bislayout.h (sly2-decomp, GPL-3.0-or-later).
+
+The stream's decompression window (EnableBufferedStreamUnpacking's second argument, the word at 0x24) is the console's scratchpad address, 0x70000000, which a host
+cannot map (macOS arm64 has no memory below 4 GB): the word is pointer-wide and the callers pass the host's scratchpad block.
+the file stream's two virtuals (retail's table g_vtableBufferedFileStream slots 1 and 2, BufferedFileStream_Pump and _Close) are overridden by the port
+(stream_services.cpp): the base's bodies trap, and Decompress calls RawPump when it needs more of the file
+
+<<<<<<< old
+public:
+    /* 0x34 */ s32 cbBuffer;            /* the length PumpFile passes to sceRead */
+=======
+public:
+#ifndef __mips__
+    virtual void Refill();
+    virtual void Close();
+#endif
+    /* 0x34 */ s32 cbBuffer;            /* the length PumpFile passes to sceRead */
+>>>>>>> new

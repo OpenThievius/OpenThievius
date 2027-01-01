@@ -1,6 +1,9 @@
 SPDX-License-Identifier: GPL-3.0-or-later
 Host edits of hide-splice-gc/BufferedStream_ConstructFromBuffer_file.cpp (sly2-decomp, GPL-3.0-or-later).
 
+A stream built by placement new with no parentheses is default-initialised: its cursors (flags, pb, cb, pbRaw, cbRaw) stay whatever the stack held, where
+retail's constructor zeroes them, and the first read pumps from a wild pointer. Parentheses value-initialise (zero) a class with no constructor of its own.
+
 <<<<<<< old
     new (pstream) BufferedFileStream;
 =======

@@ -1,0 +1,15 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of hide-splice-gc/AttachZone_Init.c (sly2-decomp, GPL-3.0-or-later).
+
+<<<<<<< old
+
+void AttachZone_Init(struct ATTACHZONE *zone) {
+    InitXfm((struct XFM *)zone);
+    bevy_player_p6_182c70(&zone->member);
+=======
+
+void sly2_host_attach_zone_init(struct ATTACHZONE *);
+
+void AttachZone_Init(struct ATTACHZONE *zone) {
+    sly2_host_attach_zone_init(zone);
+>>>>>>> new

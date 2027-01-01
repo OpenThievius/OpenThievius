@@ -1,0 +1,20 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of hide/InitHbsk__FP4HBSK.c (sly2-decomp, GPL-3.0-or-later).
+
+<<<<<<< old
+
+void InitHbsk__FP4HBSK(struct HBSK *phbsk) {
+    InitSo(phbsk);
+    bevy_player_p6_182c70(&phbsk->member);
+    phbsk->hbsks = 0;
+    phbsk->member.field_0x8 = 300.0f;
+    phbsk->fLocked = 1;
+    SetAloInteract(phbsk, 0x03FFFFFF, 8);
+    SetAloInteract(phbsk, 0x03188001, 0);
+=======
+
+void sly2_host_hbsk_init(struct HBSK *);
+
+void InitHbsk__FP4HBSK(struct HBSK *phbsk) {
+    sly2_host_hbsk_init(phbsk);
+>>>>>>> new

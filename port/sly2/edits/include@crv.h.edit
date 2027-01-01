@@ -1,0 +1,16 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of include/crv.h (sly2-decomp, GPL-3.0-or-later).
+
+A curve is a transform (XFM: its local matrix at 0x60, its world matrix at 0xA0 and the transform pointer ahead of them), whose fields follow
+XFM's: the view of its bytes as an LO and unnamed words put the world matrix on top of the curve's own fields on a host.
+
+<<<<<<< old
+#include "lo.h"
+struct CRV : LO {
+    u8 unknown_0x50[0x10];
+    /* 0x60 */ f32 mat[16];      /* PcrvNew (the constructor) sets it to the identity: the curve's own matrix (the name is a guess) */
+    u8 unknown_0xA0[0x40];
+=======
+#include "xfm.h"
+struct CRV : XFM {
+>>>>>>> new

@@ -1,0 +1,18 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of spliceobj/RefGetPeopid.cpp (sly2-decomp, GPL-3.0-or-later).
+
+The splice option reads and writes name members by retail's offsets: the host moves them per class (host/option_services.cpp).
+
+<<<<<<< old
+#include "sly2.h"
+#include "lo.h"
+=======
+#include "sly2.h"
+extern "C" long sly2_host_option_offset_target(const void *peopid, unsigned grfopt, void *object, int retail);
+#include "lo.h"
+>>>>>>> new
+<<<<<<< old
+        char *pv = (char *)pbasic + peopid->get.ibGet;
+=======
+        char *pv = (char *)pbasic + sly2_host_option_offset_target(peopid, grf, pbasic, peopid->get.ibGet);
+>>>>>>> new

@@ -1,6 +1,8 @@
 SPDX-License-Identifier: GPL-3.0-or-later
 Host edits of screen-font/BuildBitmapTexturePacket.cpp (sly2-decomp, GPL-3.0-or-later).
 
+the readers of a movie's bitmap, window and shape characters, by the layout LoadMovieCharacter's record has on a host
+
 <<<<<<< old
 #include "bitmapcharacter.h"
 =======

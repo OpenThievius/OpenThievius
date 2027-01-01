@@ -1,6 +1,14 @@
 SPDX-License-Identifier: GPL-3.0-or-later
 Host edits of stepguard-jsg/AddJsgContext_file.cpp (sly2-decomp, GPL-3.0-or-later).
 
+Units with entries of the constructor list: every one has to compile, or the program stops before the game's main. Each edit below is a pointer
+retail holds in 32 bits, or a signature a whole-file unit declares two ways.
+the filter is a function, passed where the declaration says `void *`
+VU0 microprogram 0x60 (include/microprograms.h): the 4x4 product. The port's general product is vu0_services' (the matrix first, then the parent).
+The player's parts (jt_parts.py lays them out): the pointers their headers do not name, the retail offsets their comments and views lack, and the
+places that kept an address in 32 bits or counted a part in retail's bytes.
+An object's frame pointer follows the vptr on a host: assigning through the object's own address, as retail's offset 0 allows, would replace the vptr.
+
 <<<<<<< old
         CFramePtr_Assign((CFrame **)node, 0);
 =======

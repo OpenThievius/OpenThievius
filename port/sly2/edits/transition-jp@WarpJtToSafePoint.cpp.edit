@@ -1,0 +1,9 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of transition-jp/WarpJtToSafePoint.cpp (sly2-decomp, GPL-3.0-or-later).
+
+<<<<<<< old
+    pjt->field_0x490 = *(QW *)ppoint;
+    pjt->field_0x4A0 = ppoint->pos;
+=======
+    *(SAFEPT *)&pjt->field_0x490 = *ppoint;
+>>>>>>> new

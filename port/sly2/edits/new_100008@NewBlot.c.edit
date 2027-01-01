@@ -1,6 +1,9 @@
 SPDX-License-Identifier: GPL-3.0-or-later
 Host edits of new_100008/NewBlot.c (sly2-decomp, GPL-3.0-or-later).
 
+The blot (class 126) is built on a host through its class's own layout: the factory allocates twice retail's size zeroed and returns the object,
+and the constructor sets the vptr from retail's table (as the plain factories do) and writes the members by name.
+
 <<<<<<< old
 
 void *NewBlot(void)

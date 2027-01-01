@@ -1,6 +1,8 @@
 SPDX-License-Identifier: GPL-3.0-or-later
 Host edits of button/InitXfmObject_file.cpp (sly2-decomp, GPL-3.0-or-later).
 
+The object starts its first field (retail's 0xE0, where XFM ends) with the object as the argument: its place in a host's XFMOBJECT, not a sum.
+
 <<<<<<< old
 #include "xfm.h"
 #include "pzo_hide.h"

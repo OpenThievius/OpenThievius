@@ -1,6 +1,8 @@
 SPDX-License-Identifier: GPL-3.0-or-later
 Host edits of splice-eval-splice-frame/RefEvalApply.cpp (sly2-decomp, GPL-3.0-or-later).
 
+A call's procedure, method or list comes out of the value that names it; only a builtin's number is a word.
+
 <<<<<<< old
 struct BIFENTRY { CRef (*pfn)(int, CRef *, CFrame *); int crefReq; int fVarArg; };
 =======

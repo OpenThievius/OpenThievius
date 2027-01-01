@@ -1,0 +1,10 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of include/swcb.h (sly2-decomp, GPL-3.0-or-later).
+
+a queued callback's argument may be an object (BuildBitmapTexturePacket's character): widen_callback_arguments types the functions
+
+<<<<<<< old
+    s32 nArg;
+=======
+    sptr nArg;
+>>>>>>> new

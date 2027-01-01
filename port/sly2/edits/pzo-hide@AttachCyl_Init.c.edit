@@ -1,0 +1,15 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of pzo-hide/AttachCyl_Init.c (sly2-decomp, GPL-3.0-or-later).
+
+<<<<<<< old
+
+void AttachCyl_Init(struct ATTACHCYL *attach) {
+    InitXfm(attach);
+    bevy_player_p6_182c70(&attach->member);
+=======
+
+void sly2_host_attach_cyl_init(struct ATTACHCYL *);
+
+void AttachCyl_Init(struct ATTACHCYL *attach) {
+    sly2_host_attach_cyl_init(attach);
+>>>>>>> new

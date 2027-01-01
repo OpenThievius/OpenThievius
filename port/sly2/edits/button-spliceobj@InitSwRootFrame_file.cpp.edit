@@ -1,6 +1,9 @@
 SPDX-License-Identifier: GPL-3.0-or-later
 Host edits of button-spliceobj/InitSwRootFrame_file.cpp (sly2-decomp, GPL-3.0-or-later).
 
+ReadSpliceBlock: its views of the pair (count, ref and next at retail's offsets), of the block and of its entries (8 bytes each) are retail's; a host uses the shared pair,
+sizes the allocations by the types, and takes the entry's CRef result the way arm64 returns it (the definition returns it by value).
+
 <<<<<<< old
 #include "cframeptr.h"
 =======

@@ -1,0 +1,19 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of include/lsg.h (sly2-decomp, GPL-3.0-or-later).
+
+LSG, the record of a clipped edge: retail's 0x60 bytes hold two faces (as words, or as pointers: the BSP clipper stores the planes, the obstacle's itself),
+an edge and a link. On a host they are pointers and the record 0x80 bytes, the same for every unit that has a view of its own.
+
+<<<<<<< old
+        /* 0x4C */ s32 aiface[2];  /* ClsgMergeAlsg, ScoreSafePoint */
+=======
+        /* 0x4C */ sptr aiface[2];  /* ClsgMergeAlsg, ScoreSafePoint */
+>>>>>>> new
+<<<<<<< old
+};
+#endif
+=======
+};
+typedef char check_LSG[(sizeof(LSG) == 0x80 && __builtin_offsetof(LSG, aiface) == 0x50 && __builtin_offsetof(LSG, pedge) == 0x60) ? 1 : -1];
+#endif
+>>>>>>> new

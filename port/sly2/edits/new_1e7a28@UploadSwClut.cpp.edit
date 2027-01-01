@@ -1,6 +1,10 @@
 SPDX-License-Identifier: GPL-3.0-or-later
 Host edits of new_1e7a28/UploadSwClut.cpp (sly2-decomp, GPL-3.0-or-later).
 
+UploadSwClut takes the texture pool (a ZPR, LoadSwFromBrx's local) as an `int` and hands it to AllocZpr: a pointer truncated to 32 bits on a host.
+Detach writes the chain's address through its last argument (a QW **): an `int` local overruns the stack and truncates the address.
+the chain's buffer must start on a quadword (EndPrim pads a cursor that is not on one with 8 bytes, which shifts every later tag)
+
 <<<<<<< old
 s64 AllocZpr(int, int);
 =======

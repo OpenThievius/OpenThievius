@@ -1,0 +1,11 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of include/act.h (sly2-decomp, GPL-3.0-or-later).
+
+An act's vtable is retail's table written as pointer-wide words: an entry (delta and index, the function) is 16 bytes, so the first entry
+that the view skips is two words.
+
+<<<<<<< old
+    u8 unknown_0x0[0x8];
+=======
+    u8 unknown_0x0[2 * sizeof(void *)];
+>>>>>>> new

@@ -1,6 +1,13 @@
 SPDX-License-Identifier: GPL-3.0-or-later
 Host edits of new_14d1d0/new_14d1d0_14d470.cpp (sly2-decomp, GPL-3.0-or-later).
 
+Units with entries of the constructor list: every one has to compile, or the program stops before the game's main. Each edit below is a pointer
+retail holds in 32 bits, or a signature a whole-file unit declares two ways.
+the filter is a function, passed where the declaration says `void *`
+VU0 microprogram 0x60 (include/microprograms.h): the 4x4 product. The port's general product is vu0_services' (the matrix first, then the parent).
+The camera sorts pointers to its regions.
+The camera's interval search strides over the records, and over a shape's tree, by retail's sizes; its view of a shape is GEOM (geom.h).
+
 <<<<<<< old
     qsort(apregion, cpregion, 4, (int (*)(const void *, const void *))CompareBspzones);
 =======

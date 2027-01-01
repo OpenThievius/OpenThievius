@@ -1,0 +1,15 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of ac-rog/SetSlotSoSmp_file.cpp (sly2-decomp, GPL-3.0-or-later).
+
+The heading reaches the rotation in the float argument register it arrived in; the call names the axis only.
+
+<<<<<<< old
+extern "C" ROWS3 LoadRotateMatrixRad(QW);
+=======
+extern "C" ROWS3 LoadRotateMatrixRad(QW, float);
+>>>>>>> new
+<<<<<<< old
+    ROWS3 matrix = LoadRotateMatrixRad(g_2a2dc0);
+=======
+    ROWS3 matrix = LoadRotateMatrixRad(g_2a2dc0, radHeading);
+>>>>>>> new

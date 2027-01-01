@@ -1,0 +1,8 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of new_1715f0/GoalFollowCrv_Steer.cpp (sly2-decomp, GPL-3.0-or-later).
+
+<<<<<<< old
+    LINKENTRY *Next() { return *(LINKENTRY **)&unknown_0x14[0x4C]; }
+=======
+    LINKENTRY *Next() { return (LINKENTRY *)dle.next; }
+>>>>>>> new

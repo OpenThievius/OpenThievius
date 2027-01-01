@@ -367,8 +367,10 @@ class StageableHandlerTest(unittest.TestCase):
 
 
 class TypedEditsTest(unittest.TestCase):
+    ALLOCATOR_FILE = "memcard-memory/memcard_memory_1ae150.cpp"
+
     def test_the_allocators_edits_apply_to_the_text_they_know(self):
-        unit = stage_sly2.ALLOCATOR_FILE
+        unit = self.ALLOCATOR_FILE
         edit_file = sly2_edit_blocks.DIRECTORY / (unit.replace("/", "@") + ".edit")
         text = "".join(old for old, _ in sly2_edit_blocks.BLOCK.findall(edit_file.read_text()))
         edited, applied = stage_sly2.apply_typed_edits(text, unit)
@@ -377,7 +379,7 @@ class TypedEditsTest(unittest.TestCase):
         self.assertNotIn("_1AE168", edited)
 
     def test_a_file_that_changed_is_left_alone_and_counted(self):
-        text, applied = stage_sly2.apply_typed_edits("int nothing_like_the_allocator;\n", stage_sly2.ALLOCATOR_FILE)
+        text, applied = stage_sly2.apply_typed_edits("int nothing_like_the_allocator;\n", self.ALLOCATOR_FILE)
         self.assertEqual((text, applied), ("int nothing_like_the_allocator;\n", 0))
 
     def test_a_file_with_no_edits_is_untouched(self):
@@ -440,8 +442,10 @@ class XfmPaddingTest(unittest.TestCase):
 
 class BspWalkEndTest(unittest.TestCase):
     def test_retail_s_no_end_address_does_not_stop_a_host_walk(self):
+        edits = (sly2_edit_blocks.DIRECTORY / "bsp@CloneBspc_file.cpp.edit").read_text()
+        no_end = re.search(r" *if \(\(u32\)\(sptr\)pbspMax == 0x7FFFFFFFu\)\n.*\n", edits).group(0)
         source = ("typedef unsigned u32; typedef __INTPTR_TYPE__ sptr; typedef __UINTPTR_TYPE__ uptr; struct BSP { BSP *child; };\n"
-                  "int Depth(BSP *pbsp, BSP *pbspMax) {\n" + stage_sly2.BSP_NO_END % {"end": "pbspMax", "node": "BSP"} +
+                  "int Depth(BSP *pbsp, BSP *pbspMax) {\n" + no_end +
                   "    int depth = 0;\n    while (pbsp) { depth++; pbsp = pbsp->child < pbspMax ? pbsp->child : 0; }\n    return depth;\n}\n"
                   "int main() { static BSP nodes[2] = {{&nodes[1]}, {0}}; return Depth(nodes, (BSP *)0x7FFFFFFF) == 2 && Depth(nodes, &nodes[1]) == 1 ? 0 : 1; }\n")
         with tempfile.TemporaryDirectory() as directory:
@@ -654,13 +658,9 @@ class AsmLabelTest(unittest.TestCase):
 
 
 class TypedEditsTableTest(unittest.TestCase):
-    def test_no_file_has_two_entries(self):
-        """A duplicate key of the dictionary would silently drop the first entry."""
-        import re
-        source = Path(stage_sly2.__file__).read_text()
-        table = source[source.index("TYPED_EDITS = {"):source.index("def apply_typed_edits")]
-        keys = re.findall(r'^    "([^"]+)": \[', table, re.MULTILINE)
-        self.assertEqual([key for key in set(keys) if keys.count(key) > 1], [])
+    def test_every_edit_file_has_a_block(self):
+        """A file whose blocks are written wrong would change nothing and say nothing."""
+        self.assertEqual([unit for unit, edits in stage_sly2.TYPED_EDITS.items() if not edits], [])
 
 
 class Vu1EntryPointsTest(unittest.TestCase):

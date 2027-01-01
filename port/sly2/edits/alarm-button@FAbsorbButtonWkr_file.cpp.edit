@@ -1,6 +1,9 @@
 SPDX-License-Identifier: GPL-3.0-or-later
 Host edits of alarm-button/FAbsorbButtonWkr_file.cpp (sly2-decomp, GPL-3.0-or-later).
 
+The volume button: its BTN follows the volume, its lists hold 8-byte pointers, and its clone passes both objects on.
+the order of two objects by address: retail subtracts the pointers as words
+
 <<<<<<< old
     u8 unknown_0xE0[0x50];
 =======

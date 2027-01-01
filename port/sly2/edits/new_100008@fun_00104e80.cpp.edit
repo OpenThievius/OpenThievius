@@ -1,0 +1,10 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of new_100008/fun_00104e80.cpp (sly2-decomp, GPL-3.0-or-later).
+
+A pointer passed as an `int` keeps its whole register on arm64 and is cut to 32 bits on x86-64.
+
+<<<<<<< old
+    virtual void Slot78(int pobject, VECTOR *pvec);
+=======
+    virtual void Slot78(__INTPTR_TYPE__ pobject, VECTOR *pvec);
+>>>>>>> new
