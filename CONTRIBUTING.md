@@ -5,7 +5,7 @@ Thanks for helping. This guide follows
 of the same maintainers. Decompilation work happens in
 [sly1-decomp](https://github.com/OpenThievius/sly1-decomp) and
 [sly2-decomp](https://github.com/OpenThievius/sly2-decomp) (their CONTRIBUTING.md files apply there);
-this repository holds the tools, the policies and, later, the native port.
+this repository holds the tools, the policies, the launcher and the native port.
 
 ## Before you start
 
@@ -82,7 +82,6 @@ Disagree kindly, share what you find, welcome newcomers, and be patient with peo
 The rules above apply the same way. On top of them, an assistant:
 
 - pushes, opens pull requests or publishes only when asked;
-- asks before automated game runs (scripted play, screenshots, sweeps), once there is a port to
-  run;
+- asks before automated game runs (scripted play, screenshots, sweeps);
 - reports what it checked as it is, failures included;
 - follows the `AGENTS.md` of the repository it works in.

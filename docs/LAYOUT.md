@@ -5,13 +5,22 @@ OpenThievius/
 ├── README.md, CONTRIBUTING.md, AGENTS.md
 ├── LICENSE, LICENSE.md, THIRD_PARTY_NOTICES.md, CREDITS.md
 ├── games/                  one directory per game
-│   └── sly1/
+│   └── sly1/, sly2/
 │       └── game.json       discs, checksums, roles, where the decompilation lives
-├── port/                   the experimental native PC port and host tools
+├── launcher/               the desktop launcher (Rust, Tauri and Svelte)
+├── port/                   the native PC port
+│   ├── sly2/               Sly 2: its program, host services, host edits of the decompiled code, input scripts
+│   ├── tools/              what stages, builds, runs and compares the port
+│   ├── sdk/                the mod SDK (MIT)
+│   ├── common/, platform/, renderer/, runtime/   what the ports share
+│   ├── packaging/          the Linux build image
+│   └── sly1/, game/        Sly 1, on hold
 ├── tools/                  repository-wide tools: openthievius.py, disc.py, the launcher's releases
 ├── tests/                  the tools' tests and the repository check
 ├── docs/                   knowledge and rules that span the project
 │   ├── policy/             sourcing policy
+│   ├── port/               the port: design, progress, coverage
+│   ├── launcher/           the launcher: development, releases
 │   └── decomp/             the decompilations: where they are, how they are checked
 ├── shared/                 files a game project keeps an identical copy of
 ├── baserom/                your own disc images (ignored, except its README)

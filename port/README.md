@@ -1,14 +1,19 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 # Native port
 
-The goal is a native Sly 1 PC build using the decompiled game source and
-assets from the player's own disc. Start with the
+Native PC builds of the Sly games from their decompiled source and the assets of
+the player's own disc. Sly 2 is the one being worked on: see [Sly 2](#sly-2).
+The port of Sly 1 is on hold.
+
+## Sly 1 (on hold)
+
+The state is that of December 2026. Start with the
 [implementation plan](../docs/port/NATIVE_PC_PLAN.md) for the current pin,
 evidence and acceptance criteria.
 
 Native mods: [docs/port/MODS.md](../docs/port/MODS.md) (the SDK is `sdk/`).
 
-## Build and run
+### Build and run
 
 The Linux/i386 SDL3 launcher is the development baseline. Follow the build
 commands and local dependency notes in the plan. The verified historical
@@ -19,7 +24,7 @@ The launcher target is `port_native_sdl_host32`. The executable takes the
 US retail ELF and ISO or BIN as its two arguments. Keep all retail files,
 generated sources and captures outside version control.
 
-## Architecture
+### Architecture
 
 Compile staged decompiled C++ for the host, with port-only adaptations in
 `port/`. SDL3 handles the window and input, and native OpenGL handles
