@@ -1,0 +1,22 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of font-break/FSpritePaused.c (sly2-decomp, GPL-3.0-or-later).
+The C view of SPRITE and SPRITEINST has their pointers, whose width moves what follows. With retail's offsets it read the length of a label: the
+cover of a level change was never seen to end, and the scene came back behind it before the movie.
+
+<<<<<<< old
+    u8 unknown_0x0[0x10];
+    s32 fPaused;
+=======
+    s32 cslot;
+    void *aslot;
+    u8 unknown_0x8[8]; /* ilabel to t */
+    s32 fPaused;
+>>>>>>> new
+<<<<<<< old
+    u8 unknown_0x0[8];
+    SPRITEINST218738 *insts;
+=======
+    u8 unknown_0x0[4];
+    void *labels;
+    SPRITEINST218738 *insts;
+>>>>>>> new

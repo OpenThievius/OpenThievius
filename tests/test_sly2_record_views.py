@@ -186,6 +186,22 @@ class RecordViews(unittest.TestCase):
                 printf("%d", goal->state);
             }"""), ["4"])
 
+    def test_the_end_of_a_menu_animation_is_seen(self):
+        self.assertEqual(self.run_unit("font-break/FSpritePaused.c", """
+            #include "fbsprite.h"
+            int main() {
+                SPRITELABEL label{};
+                SPRITEINST instance{};
+                SPRITE sprite{};
+                sprite.labels = &label;
+                sprite.insts = &instance;
+                label.dt = 1;
+                printf("%d ", FSpritePaused((SPRITE218738 *)&sprite));
+                label.dt = 0;
+                instance.fPaused = 1;
+                printf("%d", FSpritePaused((SPRITE218738 *)&sprite));
+            }"""), ["0", "1"])
+
     def test_the_options_of_water_are_stored_where_water_is_read(self):
         self.assertIn("{g_vtableBrk, &g_offsets_WATER}", (self.staged / "src" / stage_sly2.CLASS_OFFSETS_FILE).read_text())
 
