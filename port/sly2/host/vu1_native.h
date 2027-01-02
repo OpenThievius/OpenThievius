@@ -15,6 +15,7 @@ template <uint64_t words, uint32_t address, uint32_t stall, bool flags_read>
     static constexpr Instruction instruction = [] {
         Instruction taken_apart = TakeApart(words);
         taken_apart.flags_unread = !flags_read;
+        taken_apart.denormals_flushed = true;  // Vu1::run sees to it
         return taken_apart;
     }();
     // Named here, the functions are known where they are called and become part of the program.

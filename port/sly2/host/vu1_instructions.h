@@ -108,14 +108,14 @@ struct FlagPipeline {
     uint32_t first = 0, end = 0;
 
     template <typename Apply>
-    void push(uint32_t cycle, uint32_t value, Apply apply) {
+    [[gnu::always_inline]] void push(uint32_t cycle, uint32_t value, Apply apply) {
         if (end - first == 8) apply(values[first++ % 8]);
         cycles[end % 8] = cycle;
         values[end++ % 8] = value;
     }
 
     template <typename Apply>
-    void settle(uint32_t cycle, Apply apply) {
+    [[gnu::always_inline]] void settle(uint32_t cycle, Apply apply) {
         while (first != end && cycles[first % 8] <= cycle) apply(values[first++ % 8]);
     }
 };
@@ -139,6 +139,7 @@ struct Instruction {
     bool waits_for_q = false, waits_for_p = false;
     bool valid = true, ends = false, sets_i = false;
     bool flags_unread = false;  // nothing can read the flags its upper half sets: the translator finds that out (vu1_translate.cpp)
+    bool denormals_flushed = false;  // it only runs while FlushDenormals lives
     uint8_t upper_fs = 0, upper_ft = 0, upper_target = kNowhere, upper_mask = 0;
     uint8_t is = 0, it = 0, id = 0, mask = 0, from = 0, to = 0, lower_target = kNowhere;
 };
@@ -168,29 +169,29 @@ struct Machine {
         std::memcpy(&vu.acc, &registers[kAccumulator], 16);
     }
 
-    void show_mac(uint32_t mac) {
+    [[gnu::always_inline]] void show_mac(uint32_t mac) {
         const uint32_t now = ((mac & 0x000F) != 0 ? 1 : 0) | ((mac & 0x00F0) != 0 ? 2 : 0) | ((mac & 0x0F00) != 0 ? 4 : 0) | ((mac & 0xF000) != 0 ? 8 : 0);
         vu.mac = mac;
         vu.status = (vu.status & 0xFF0) | now | (now << 6);
     }
-    void push_mac(uint32_t mac) { mac_flags.push(cycle + kLatency, mac, [this](uint32_t value) { show_mac(value); }); }
-    void settle_mac() { mac_flags.settle(cycle, [this](uint32_t value) { show_mac(value); }); }
-    void push_clip(uint32_t clip) {
+    [[gnu::always_inline]] void push_mac(uint32_t mac) { mac_flags.push(cycle + kLatency, mac, [this](uint32_t value) __attribute__((always_inline)) { show_mac(value); }); }
+    [[gnu::always_inline]] void settle_mac() { mac_flags.settle(cycle, [this](uint32_t value) __attribute__((always_inline)) { show_mac(value); }); }
+    [[gnu::always_inline]] void push_clip(uint32_t clip) {
         clip_newest = clip;
-        clip_flags.push(cycle + kLatency, clip, [this](uint32_t value) { vu.clip = value; });
+        clip_flags.push(cycle + kLatency, clip, [this](uint32_t value) __attribute__((always_inline)) { vu.clip = value; });
     }
-    uint32_t clip() {
-        clip_flags.settle(cycle, [this](uint32_t value) { vu.clip = value; });
+    [[gnu::always_inline]] uint32_t clip() {
+        clip_flags.settle(cycle, [this](uint32_t value) __attribute__((always_inline)) { vu.clip = value; });
         return vu.clip;
     }
-    float q() {
+    [[gnu::always_inline]] float q() {
         if (q_pending && q_cycle <= cycle) {
             q_pending = false;
             vu.q = q_next;
         }
         return vu.q;
     }
-    float p() {
+    [[gnu::always_inline]] float p() {
         if (p_pending && p_cycle <= cycle) {
             p_pending = false;
             vu.p = p_next;
@@ -200,7 +201,7 @@ struct Machine {
 
     uint32_t integer(uint32_t reg) const { return vu.vi[reg]; }
 
-    void write_integer(uint32_t reg, uint32_t value, bool shows_to_branch = false) {
+    [[gnu::always_inline]] void write_integer(uint32_t reg, uint32_t value, bool shows_to_branch = false) {
         if (reg == 0) return;
         if (!shows_to_branch) {
             old_register = static_cast<int>(reg);
@@ -210,7 +211,7 @@ struct Machine {
         vu.vi[reg] = static_cast<uint16_t>(value);
     }
 
-    uint16_t branch_integer(uint32_t reg) const {
+    [[gnu::always_inline]] uint16_t branch_integer(uint32_t reg) const {
         return static_cast<int>(reg) == old_register && cycle == old_cycle + 1 ? old_value : vu.vi[reg];
     }
 
@@ -222,14 +223,14 @@ struct Machine {
         return value;
     }
 
-    void store(uint32_t address, uint32_t mask, Words value) {
+    [[gnu::always_inline]] void store(uint32_t address, uint32_t mask, Words value) {
         Words old;
         std::memcpy(&old, quadword(address), 16);
         old = Choose(kMasks[mask], value, old);
         std::memcpy(quadword(address), &old, 16);
     }
 
-    void load_integer(uint32_t reg, uint32_t mask, uint32_t address) {
+    [[gnu::always_inline]] void load_integer(uint32_t reg, uint32_t mask, uint32_t address) {
         uint32_t value = 0;
         for (int component = 3; component >= 0; --component) {
             if ((mask & (8u >> component)) != 0) value = quadword(address)[component];  // the first one named stays
@@ -237,7 +238,7 @@ struct Machine {
         write_integer(reg, value, true);
     }
 
-    void start_divide(float value, int cycles, uint32_t flags) {
+    [[gnu::always_inline]] void start_divide(float value, int cycles, uint32_t flags) {
         q();
         settle_mac();
         q_next = Clean(value);
@@ -246,7 +247,7 @@ struct Machine {
         vu.status = (vu.status & ~0x30u) | flags | (flags << 6);
     }
 
-    void start_function(float value, int cycles) {
+    [[gnu::always_inline]] void start_function(float value, int cycles) {
         p();
         p_next = Clean(value);
         p_cycle = cycle + cycles;
@@ -364,20 +365,45 @@ template <Arithmetic arithmetic>
     return CalculateWithFlags<arithmetic>(mask, a, b, accumulator).value;
 }
 
+template <Arithmetic arithmetic>
+[[gnu::noinline]] inline Calculated CalculateCarefullyWithFlags(uint32_t mask, Floats a, Floats b, Floats accumulator) {
+    return CalculateWithFlags<arithmetic>(mask, a, b, accumulator);
+}
+
 // One arithmetic operation of the four components. When nothing reads its flags it is the host's own, which FlushDenormals keeps free of denormals: an operand
 // with an exponent of 255 and a result or product that is too large all show as such an exponent in the result, and are done again with care.
 template <Arithmetic arithmetic>
 [[gnu::always_inline]] inline Floats Calculate(Machine &machine, const Instruction &instruction, Floats a, Floats b) {
     const uint32_t mask = instruction.upper_mask;
     const Floats accumulator = machine.registers[kAccumulator];
-    if (FlushDenormals::kAvailable && instruction.flags_unread) {
-        Floats result;
+    if (FlushDenormals::kAvailable && instruction.denormals_flushed) {
+        Floats result, product{};
+        if constexpr (arithmetic >= kMul) product = a * b;
         if constexpr (arithmetic == kAdd) result = a + b;
         else if constexpr (arithmetic == kSub) result = a - b;
-        else if constexpr (arithmetic == kMul) result = a * b;
-        else if constexpr (arithmetic == kMadd) result = accumulator + a * b;
-        else result = accumulator - a * b;
-        if (AnyExponentFull((Words)result, kMasks[mask])) [[unlikely]] return CalculateCarefully<arithmetic>(mask, a, b, accumulator);
+        else if constexpr (arithmetic == kMul) result = product;
+        else if constexpr (arithmetic == kMadd) result = accumulator + product;
+        else result = accumulator - product;
+        const bool careful = AnyExponentFull((Words)result, kMasks[mask]);
+        if (instruction.flags_unread) {
+            if (careful) [[unlikely]] return CalculateCarefully<arithmetic>(mask, a, b, accumulator);
+            return result;
+        }
+        if (careful) [[unlikely]] {
+            const Calculated calculated = CalculateCarefullyWithFlags<arithmetic>(mask, a, b, accumulator);
+            machine.push_mac(calculated.mac & (mask * 0x1111));
+            return calculated.value;
+        }
+        Words lost;  // as in CalculateWithFlags; no component overflows here
+        if constexpr (arithmetic == kAdd) lost = (Words)(a != -b);
+        else if constexpr (arithmetic == kSub) lost = (Words)(a != b);
+        else if constexpr (arithmetic == kMul) lost = (Words)(a != 0) & (Words)(b != 0);
+        else if constexpr (arithmetic == kMadd) lost = (Words)(accumulator != -product);
+        else lost = (Words)(accumulator != product);
+        constexpr Words kZero = {8, 4, 2, 1};
+        const Words none = (Words)(result == 0);
+        const Words flags = (none & (kZero | (lost & (kZero << 8)))) | ((Words)((Integers)result < 0) & (kZero << 4));
+        machine.push_mac(__builtin_reduce_or(flags) & (mask * 0x1111));
         return result;
     }
     const Calculated calculated = CalculateWithFlags<arithmetic>(mask, a, b, accumulator);
@@ -550,14 +576,15 @@ constexpr void TakeUpperApart(uint32_t word, Instruction &instruction) {
 
 // ---- the lower half ----
 
-#define SLY2_LOWER []([[maybe_unused]] Machine & machine, [[maybe_unused]] const Instruction &instruction) -> Floats
+// Inlined like all that an instruction does: a call that gets the machine has the compiler keep its registers in memory, not in the host's.
+#define SLY2_LOWER []([[maybe_unused]] Machine & machine, [[maybe_unused]] const Instruction &instruction) __attribute__((always_inline)) -> Floats
 
 inline int32_t BranchTo(const Machine &machine, const Instruction &instruction) {
     return static_cast<int32_t>((machine.pc + 8 + instruction.immediate * 8) & kProgramMask);
 }
 
 template <typename Condition>
-inline Floats BranchOnSign(Machine &machine, const Instruction &instruction, Condition condition) {
+[[gnu::always_inline]] inline Floats BranchOnSign(Machine &machine, const Instruction &instruction, Condition condition) {
     if (condition(static_cast<int16_t>(machine.branch_integer(instruction.is)))) machine.target = BranchTo(machine, instruction);
     return {};
 }
@@ -568,7 +595,7 @@ inline float SumOfSquares(Floats value) {
 }
 
 template <bool root>
-inline Floats Divide(Machine &machine, const Instruction &instruction) {
+[[gnu::always_inline]] inline Floats Divide(Machine &machine, const Instruction &instruction) {
     const float single = Clean(machine.registers[instruction.is][instruction.from]), divisor = Clean(machine.registers[instruction.it][instruction.to]);
     const float below = root ? std::sqrt(std::fabs(divisor)) : divisor;
     uint32_t flags = root && divisor < 0 ? 0x10 : 0;
@@ -585,7 +612,7 @@ inline Floats Divide(Machine &machine, const Instruction &instruction) {
 
 // An elementary function of one component, whose result P takes.
 template <typename Function>
-inline Floats Elementary(Machine &machine, const Instruction &instruction, int cycles, Function function) {
+[[gnu::always_inline]] inline Floats Elementary(Machine &machine, const Instruction &instruction, int cycles, Function function) {
     machine.start_function(function(Clean(machine.registers[instruction.is][instruction.from])), cycles);
     return {};
 }
