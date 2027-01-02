@@ -582,5 +582,42 @@ void Interpret(std::uint32_t addr)
 
 }  // namespace
 
+void FeedVif(const std::uint32_t* word, const std::uint32_t* end)
+{
+    constexpr std::uint32_t kNothing = 0x00, kCycle = 0x01, kFlush = 0x10, kStart = 0x14, kUploadProgram = 0x4A, kUnpackQuadwords = 0x6C;
+    constexpr std::uint32_t kInstructions = 512, kQuadwords = 256;
+    while (word < end) {
+        const std::uint32_t code = *word++;
+        const std::uint32_t command = code >> 24 & 0x7F, address = code & 0xFFFF;
+        const std::uint32_t count = (code >> 16 & 0xFF) ? (code >> 16 & 0xFF) : 256;
+        const std::uint32_t words = command == kUploadProgram ? count * 2 : command == kUnpackQuadwords ? count * 4 : 0;
+        if (words > static_cast<std::size_t>(end - word)) {
+            std::fprintf(stderr, "port: VIF0's code %08X has more data than its packet\n", code);
+            return;
+        }
+        switch (command) {
+        case kNothing:
+        case kCycle:   // the game's are all one to one
+        case kFlush:   // a microprogram has ended when its start returns
+            break;
+        case kStart:
+            Run(address * 8);
+            break;
+        case kUploadProgram:
+            for (std::uint32_t index = 0; index < count; index++)
+                std::memcpy(&g_state.micro[(address + index) % kInstructions * 2], word + index * 2, 8);
+            break;
+        case kUnpackQuadwords:
+            for (std::uint32_t index = 0; index < count; index++)
+                std::memcpy(g_state.data + (address + index) % kQuadwords * 16, word + index * 4, 16);
+            break;
+        default:
+            std::fprintf(stderr, "port: VIF0's code %08X is not carried out\n", code);
+            return;
+        }
+        word += words;
+    }
+}
+
 }  // namespace vu0
 }  // namespace sly1_host

@@ -27,6 +27,10 @@ State& Vu0();
 // Runs the microprogram at byte address addr until its end bit.
 void Run(std::uint32_t addr);
 
+// Carries out the VIF codes from word to end as VIF0 does: uploads of microprograms (MPG) and of whole quadwords
+// (UNPACK V4-32), and starts of a microprogram (MSCAL). The game sends VIF0 no others; one is reported and ends the packet.
+void FeedVif(const std::uint32_t* word, const std::uint32_t* end);
+
 }  // namespace vu0
 }  // namespace sly1_host
 
