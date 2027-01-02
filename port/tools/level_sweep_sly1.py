@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Enter levels of Sly 1 in the port, several at once, play each at random and name the ones that stop.
+"""Enter levels of Sly 1 in the port, several at once, play each at random and name the ones that stop or hang.
 
     python3 port/tools/level_sweep_sly1.py --program <build>/sly1 --disc IMAGE --out DIR [--seconds N] [--together N] [LEVEL ...]
 
@@ -26,6 +26,8 @@ HARMLESS = {
     "GetTextureTex0": "takes the register of an image past the level's last one, which a few materials of every level name",
     "UpdateChickenFleeGoal": "loads a direction of three words as a quadword",
 }
+# A picture that stays the same for this many seconds is a game that hangs: everything that waits in this game still moves.
+FROZEN_SECONDS = 5
 FINDING = re.compile(r"==\d+==ERROR: AddressSanitizer: (?P<kind>\S+)")
 FRAME = re.compile(r"#\d+ 0x[0-9a-f]+ in (?P<function>.+?) (?P<place>\S+:\d+)")
 
@@ -51,6 +53,17 @@ def findings(log):
     return ["%s at %s (%d times)" % (kind, place, len(blocks)) for (kind, place), blocks in found.items()]
 
 
+def frozen_since(folder):
+    """The second from which every picture is the same, when those are at least FROZEN_SECONDS, or None."""
+    pictures = sorted(folder.glob("*.ppm"))
+    if not pictures:
+        return None
+    last, same = pictures[-1].read_bytes(), 1
+    while same < len(pictures) and pictures[-1 - same].read_bytes() == last:
+        same += 1
+    return len(pictures) - same + 1 if same >= FROZEN_SECONDS else None
+
+
 def run(arguments, level):
     folder = arguments.out / level
     shutil.rmtree(folder, ignore_errors=True)
@@ -69,6 +82,9 @@ def run(arguments, level):
     problems = ["stopped: %s" % code] if code != 0 else []
     if "level: entering" not in text:
         problems.append("never entered")
+    frozen = frozen_since(folder)
+    if frozen is not None:
+        problems.append("the picture stands still from second %d on" % frozen)
     problems += re.findall(r"^(?:sly2: the program died.*|at 0x.*)", text, re.M) + findings(text)
     if code not in (0, "no end") and not findings(text):
         problems += re.findall(r"^\d+\s+sly1\s+0x\w+ (.{1,100})", text, re.M)[1:7]

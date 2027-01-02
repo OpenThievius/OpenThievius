@@ -77,6 +77,21 @@ class LevelSweep(unittest.TestCase):
     def test_what_the_original_reads_too_is_not_told(self):
         self.assertEqual(level_sweep_sly1.findings(FINDING % ("DrawParticleSystem", 9)), [])
 
+    def frozen_since(self, pictures):
+        with tempfile.TemporaryDirectory() as name:
+            for second, picture in enumerate(pictures, 1):
+                (Path(name) / ("%04d.ppm" % second)).write_bytes(picture)
+            return level_sweep_sly1.frozen_since(Path(name))
+
+    def test_a_picture_that_stands_still_to_the_end_is_a_hang(self):
+        self.assertEqual(self.frozen_since([b"a", b"b"] + [b"c"] * level_sweep_sly1.FROZEN_SECONDS), 3)
+
+    def test_a_picture_that_stands_still_and_moves_again_is_no_hang(self):
+        self.assertIsNone(self.frozen_since([b"a"] * level_sweep_sly1.FROZEN_SECONDS + [b"b"]))
+
+    def test_no_picture_is_no_hang(self):
+        self.assertIsNone(self.frozen_since([]))
+
     def test_a_level_is_played_the_same_way_each_time(self):
         with tempfile.TemporaryDirectory() as folder:
             first, second = Path(folder) / "first", Path(folder) / "second"

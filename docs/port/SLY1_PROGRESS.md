@@ -71,8 +71,8 @@ port/sly2/host     the devices it shares with Sly 2: kernel, DMA, VIF1, VU1, GS,
 python3 port/tools/level_sweep_sly1.py --program build/sly1-port/sly1 --disc IMAGE --out /a/folder --seconds 45 --together 10
 ```
 
-enters every level, plays it at random and names those that stop; look at the pictures it leaves too, since a world that is not drawn stops nothing, and
-a short run may end at the save prompt.
+enters every level, plays it at random and names those that stop or whose picture stands still; look at the pictures it leaves too, since a world
+that is not drawn stops nothing, and a short run may end at the save prompt.
 Build with `build_sly1.py --sanitize address` into another folder and sweep that program as well. CI builds the program and starts it without a disc.
 
 ## What went wrong on 64 bits
