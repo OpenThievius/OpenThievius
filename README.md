@@ -1,4 +1,9 @@
-<h1 align="center">OpenThievius</h1>
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/openthievius-logo-dark.svg">
+    <img src="docs/assets/openthievius-logo-light.svg" alt="OpenThievius" width="440">
+  </picture>
+</h1>
 
 <p align="center">
   <strong>Sly Cooper on PC, natively.</strong><br>
