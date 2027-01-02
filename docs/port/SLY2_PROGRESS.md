@@ -72,7 +72,7 @@ velocity (`scratch/tmp/dbg/watch_velocity.py`) names who wrote it, and `script_v
 - *The den's labels were missing* (`FindHudLabelBlot`, `GetHudLabelPending`: C views with the retail head).
 - *Sly's shadow was lighter than a dark floor*: `UploadSwClut` read the three strengths from the 12 bytes before the palette; now by name.
 - The window: full screen with `--show`, `--windowed` for a window, Alt+Enter between the two, Start and Select held for two seconds to leave the game, the picture 4:3 with black at the sides unless widescreen is on.
-- *Widescreen* is a switch in the launcher, off by default (`settings.txt`): `RecalcCmFrustrum` widens `xScreenRange` by 4/3 (a host edit), so the
+- *Widescreen* is an experimental switch in the launcher, off by default (`settings.txt`): `RecalcCmFrustrum` widens `xScreenRange` by 4/3 (a host edit), so the
   projection and culling see more at the sides, and the same 512 columns are shown at the display's shape (4:3 to 64:27; a change of the window
   works the view out again). The 2D movies (`DrawBlotMovie`) keep their shape, one anchor for each movie (`host/widescreen.h`): the HUD's corners
   stay at the screen's edges, menus and dialogues stay together in the middle; the binocucom's frame stretches. Still stretched: text drawn
