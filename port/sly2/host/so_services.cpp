@@ -442,7 +442,13 @@ extern "C" void CSo_Clone(SO *object, SO *base) {
         GEOM *source = &base->ageom[index];
         CloneBspc(reinterpret_cast<GEOMBSP *>(source->field_0x68), reinterpret_cast<BSPC *>(source->field_0x90),
                   reinterpret_cast<GEOMBSP *>(shape->field_0x68), reinterpret_cast<BSPC *>(shape->field_0x90));
-        // retail also copies a cloth's block of per-vertex data (a pointer in the first word of the shape's flags); no cloth is built on the host yet
+        if (shape->plvo != nullptr) {  // the block of a shape whose vertices move: their speeds and accelerations, and a triangle for each face
+            const int vertices = shape->shapeLocal.cpos * static_cast<int>(sizeof(VECTOR));
+            shape->plvo = static_cast<GEOMLVO *>(CopyOf(shape->plvo, static_cast<int>(sizeof(GEOMLVO))));
+            shape->plvo->avel = static_cast<VECTOR *>(CopyOf(shape->plvo->avel, vertices));
+            shape->plvo->field_0x4 = static_cast<VECTOR *>(CopyOf(shape->plvo->field_0x4, vertices));
+            shape->plvo->atri = static_cast<GEOMTRI *>(CopyOf(shape->plvo->atri, shape->shapeLocal.csurf * static_cast<int>(sizeof(GEOMTRI))));
+        }
     }
     if (object->pphys != nullptr) {
         object->pphys = static_cast<PHYS *>(CopyOf(object->pphys, static_cast<int>(sizeof(PHYS))));
@@ -746,207 +752,11 @@ void MeasureCrv(CRV *curve) {
 }
 }
 
-// GetXfLocalRateMatrix (0x22CDC0), SetXfKind (0x22CF38) and the three builders GetXfLocalRateMatrix calls (0x22CB90, 0x22CC00, 0x22CCD0): see
-// so_services.h. The builders stay assembly in the decompilation (VU0 code). A rate matrix is the transform's change per second: the rotation part
-// is its rotation times the cross-product matrix of the angular velocity, the translation row its linear velocity.
-extern "C" {
-int FXfKindDynamic(int kind);
-void ResetXfTimeRange(void *object, XF *transform);
-void ComputeSinCos(float radians, float *sine, float *cosine);
-void InvertMatrix4Affine(MATRIX4 *inverse, MATRIX4 *matrix);
-extern QW g_2a2dd0;
-}
-extern "C" QW GetXfDofValue(XF *transform, MATRIX4 *matrix);
-extern "C" int FXfKindHasVelocity(int kind);
-extern "C" int FXfKindStatic(int kind);
-
-namespace {
-union Quad {
-    QW quad;
-    float lane[4];
-};
-Quad MakeQuad(float x, float y, float z) {
-    Quad value;
-    value.lane[0] = x, value.lane[1] = y, value.lane[2] = z, value.lane[3] = 0.0f;
-    return value;
-}
-
-// BuildXfSpinRateMatrix: the transform's rotation part times the skew matrix of the angular velocity; no translation.
-void BuildSpinRateMatrix(float *rate, const XF *transform, Quad angular) {
-    const float *rotation = reinterpret_cast<const float *>(&transform->mat);
-    const float skew[3][3] = {{0.0f, angular.lane[1], -angular.lane[2]},
-                              {-angular.lane[1], 0.0f, angular.lane[0]},
-                              {angular.lane[2], -angular.lane[0], 0.0f}};
-    __builtin_memset(rate, 0, 16 * sizeof(float));
-    for (int row = 0; row < 3; ++row)
-        for (int column = 0; column < 3; ++column)
-            rate[row * 4 + column] = rotation[row * 4] * skew[0][column] + rotation[row * 4 + 1] * skew[1][column] + rotation[row * 4 + 2] * skew[2][column];
-}
-
-// BuildXfAngularRateMatrix: the angular velocity of a transform turned by Euler angles (y, then z) at the given rates, as a spin rate matrix.
-void BuildAngularRateMatrix(float *rate, const XF *transform, Quad angles, Quad rates) {
-    float sineY, cosineY, sineZ, cosineZ;
-    ComputeSinCos(angles.lane[1], &sineY, &cosineY);
-    ComputeSinCos(angles.lane[2], &sineZ, &cosineZ);
-    const Quad angular = MakeQuad(cosineY * cosineZ * rates.lane[0] - sineZ * rates.lane[1], cosineY * sineZ * rates.lane[0] + cosineZ * rates.lane[1],
-                                  -sineY * rates.lane[0] + rates.lane[2]);
-    BuildSpinRateMatrix(rate, transform, angular);
-}
-
-// BuildXfLinearRateMatrix: the transform's velocity laid in the matrix by its degrees of freedom: a position goes in the translation row, a scale (11:
-// the off-diagonal words, 12: the diagonal) in the rotation part.
-void BuildLinearRateMatrix(float *rate, const XF *transform, Quad velocity) {
-    __builtin_memset(rate, 0, 16 * sizeof(float));
-    switch (transform->dof) {
-    case 1: case 4: case 5: case 9: case 10:
-        rate[12] = velocity.lane[0], rate[13] = velocity.lane[1], rate[14] = velocity.lane[2];
-        break;
-    case 11:
-        rate[4] = velocity.lane[0], rate[8] = velocity.lane[1], rate[9] = velocity.lane[2];
-        break;
-    case 12:
-        rate[0] = velocity.lane[0], rate[5] = velocity.lane[1], rate[10] = velocity.lane[2];
-        break;
-    default:
-        break;
-    }
-}
-
-Quad QuadOf(QW value) {
-    Quad result;
-    result.quad = value;
-    return result;
-}
-
-// the Bezier the goals describe (posGoal, velGoal, field_0xE0, accelQ as the control points), at the transform's current time
-void EvaluateGoalBezier(const XF *transform, QW *position, QW *velocity) {
-    unsigned __int128 position128, velocity128;
-    EvaluateBezierPos__FfffP6VECTORN63(transform->tMax - transform->tMin, *transform->ptMin - transform->tMin, *transform->ptMax,
-                                       transform->posGoal, transform->velGoal, transform->field_0xE0, transform->accelQ,
-                                       position != nullptr ? &position128 : nullptr, velocity != nullptr ? &velocity128 : nullptr, nullptr);
-    if (position != nullptr) __builtin_memcpy(position, &position128, sizeof(QW));
-    if (velocity != nullptr) __builtin_memcpy(velocity, &velocity128, sizeof(QW));
-}
-
-bool HoldsVelocityKind(int kind) {  // the kinds (less one) whose velocity the transform keeps
-    switch (kind - 1) {
-    case 0: case 1: case 6: case 7: case 8: case 10: case 16: case 17: case 19: case 20:
-        return true;
-    default:
-        return false;
-    }
-}
-}  // namespace
-
-extern "C" void GetXfLocalRateMatrix(MATRIX4 *rate, XF *transform) {
-    float *destination = reinterpret_cast<float *>(rate);
-    __builtin_memset(destination, 0, 16 * sizeof(float));
-    switch (transform->kind) {
-    case 0: case 3: case 10: case 12: case 13: case 14: case 15: case 16: case 19:
-        return;
-    default:
-        break;
-    }
-    switch (static_cast<unsigned>(transform->dof)) {
-    case 8:
-    case 14:  // a mirror: its source's rate with the translation negated
-        GetXfLocalRateMatrix(rate, transform->pxfSource);
-        destination[12] = -destination[12], destination[13] = -destination[13], destination[14] = -destination[14];
-        return;
-    case 6:
-    case 7: {
-        const int kind = transform->kind;
-        if (HoldsVelocityKind(kind)) {
-            BuildSpinRateMatrix(destination, transform, QuadOf(transform->vel));
-        } else if (kind == 5 || kind == 6) {
-            if (transform->sub == 5) return;
-            QW value, extra = g_2a2dd0;
-            switch (transform->sub) {
-            case 0: value = GetXfDofValue(transform, &transform->mat); break;
-            case 1: EvaluateGoalBezier(transform, &value, nullptr); break;
-            case 2: case 3: case 4: value = transform->posGoal; break;
-            case 5: value = g_2a2dd0; break;
-            default: value = g_2a2dd0; break;
-            }
-            if (transform->sub == 3 || transform->sub == 4) extra = transform->velGoal;
-            else if (transform->sub == 1) EvaluateGoalBezier(transform, nullptr, &extra);
-            BuildAngularRateMatrix(destination, transform, QuadOf(value), QuadOf(extra));
-        }
-        return;
-    }
-    case 1: case 4: case 5: case 9: case 10: case 11: case 12: {
-        const int kind = transform->kind;
-        QW velocity = g_2a2dd0;
-        if (HoldsVelocityKind(kind)) {
-            velocity = transform->vel;
-        } else if (kind == 5 || kind == 6) {
-            if (transform->sub == 3 || transform->sub == 4) velocity = transform->velGoal;
-            else if (transform->sub == 1) EvaluateGoalBezier(transform, nullptr, &velocity);
-        }
-        BuildLinearRateMatrix(destination, transform, QuadOf(velocity));
-        return;
-    }
-    default:
-        return;
-    }
-}
-
-extern "C" void SetXfKind(ALO *object, XF *transform, int kind) {
-    if (kind == transform->kind) return;
-    if (FXfKindHasVelocity(kind) && !FXfKindHasVelocity(transform->kind)) {
-        MATRIX4 rate;
-        GetXfLocalRateMatrix(&rate, transform);
-        const float *rateWords = reinterpret_cast<const float *>(&rate);
-        Quad velocity = QuadOf(transform->vel);
-        switch (transform->dof) {
-        case 1: case 4: case 5: case 9: case 10:
-            velocity = MakeQuad(rateWords[12], rateWords[13], rateWords[14]);
-            break;
-        case 11:
-            velocity = MakeQuad(rateWords[4], rateWords[8], rateWords[9]);
-            break;
-        case 12:
-            velocity = MakeQuad(rateWords[0], rateWords[5], rateWords[10]);
-            break;
-        case 6: case 7: {
-            MATRIX4 inverse;
-            InvertMatrix4Affine(&inverse, &transform->mat);
-            const float *left = rateWords, *right = reinterpret_cast<const float *>(&inverse);
-            auto product = [&](int row, int column) {  // row of the rate matrix times column of the inverse
-                float sum = left[row * 4] * right[column];
-                sum += left[row * 4 + 1] * right[4 + column];
-                sum += left[row * 4 + 2] * right[8 + column];
-                return sum + left[row * 4 + 3] * right[12 + column];
-            };
-            velocity = MakeQuad(product(1, 2), product(2, 0), product(0, 1));
-            break;
-        }
-        default:
-            break;
-        }
-        transform->vel = velocity.quad;
-    }
-    switch (kind) {
-    case 0: case 13: case 14: case 15: case 16: case 17: case 20: case 21:
-        ResetXfTimeRange(object, transform);
-        transform->kind = static_cast<s16>(kind);
-        break;
-    case 1: case 2: case 3:
-        if (!FXfKindDynamic(transform->kind)) transform->accel[0] = transform->accel[1] = transform->accel[2] = 0;
-        ResetXfTimeRange(object, transform);
-        transform->kind = static_cast<s16>(kind);
-        break;
-    default:
-        transform->kind = static_cast<s16>(kind);
-        break;
-    }
-    if (!FXfKindStatic(kind)) object->SetGrfField(4);
-}
-
 // ConstrFromCnstr (0x1F5510): see so_services.h. VU0 code in retail, and assembly in the decompilation.
 extern "C" {
 extern unsigned g_aaxisCnstr[32];  // eight axes of four floats (the table's second half holds the lock counts' neighbours)
 extern unsigned g_actkCnstr[8];   // the lock count of each constraint kind
+extern QW g_2a2dd0;               // the zero vector
 
 void ConstrFromCnstr(SO *object, XF *transform, int cnstr, void *output) {
     (void)object;

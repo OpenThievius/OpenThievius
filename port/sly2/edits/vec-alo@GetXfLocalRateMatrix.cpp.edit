@@ -1,0 +1,19 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of vec-alo/GetXfLocalRateMatrix.cpp (sly2-decomp, GPL-3.0-or-later).
+
+Retail leaves the matrix as the stack had it for a transform without a degree of freedom, and the velocity for a kind that has none; a host's stack holds
+anything, so both start at zero.
+
+<<<<<<< old
+    MATRIX4 *pmat = &matRate;
+=======
+    MATRIX4 *pmat = &matRate;
+    memset(pmat, 0, sizeof(MATRIX4));
+>>>>>>> new
+
+<<<<<<< old
+            VECTORQUAD vel;
+=======
+            VECTORQUAD vel;
+            vel.q = g_2a2dd0;
+>>>>>>> new

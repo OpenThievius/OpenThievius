@@ -73,6 +73,9 @@ file apart (`movie_file.cpp`), decodes the pictures (`mpeg2_decoder.cpp`, writte
 `movie_services.cpp` puts them together. The sound keeps the time; a picture that is late is left out. On a console the first movies can be skipped
 once they have been seen, and no other. In the port, Start held for a second skips any movie; a press of any button shows the sign for it.
 
+The first two columns of the pictures on the disc are spoiled: a white or grey line on the left, which a television hides behind its edge. They take the
+third column's pixels (`cover_left_edge`).
+
 `SLY2_MOVIES=0` passes all movies over. A run with an input script does so too, because the times in the scripts are those of a game without movies;
 `SLY2_MOVIES=1` plays them there. The word `warp OBJECT` of an input script takes a warp of the level with its movies: `900 1 warp 1798` in the
 level row 2 shows the first briefing of the first episode.

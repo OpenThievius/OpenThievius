@@ -1,0 +1,11 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of so-po/ProjectSoTransform.cpp (sly2-decomp, GPL-3.0-or-later).
+
+A shape whose vertices move has a block for them. Retail keeps its address in the low word of the shape's flags; on a host it has a member of its own
+(include/geom.h), and that word stays zero. Without this, a player who has crawled keeps the flat hull of the crawl and is held by every slope.
+
+<<<<<<< old
+        if ((u32)pgeom->grf != 0) IntegrateCloth(pgeom, g_2dded0.dt);
+=======
+        if (pgeom->plvo != 0) IntegrateCloth(pgeom, g_2dded0.dt);
+>>>>>>> new

@@ -170,6 +170,7 @@ Outcome play(CMpeg& mpeg, const MOVIE& record, Movie& movie) {
         // the packet of the picture before reads the buffer until it is uploaded
         while (mpeg.pending == kDisplayUploading) wait_a_moment();
         sly2::host::convert_colours(*picture, pixels);
+        sly2::host::cover_left_edge(pixels);
         if (pixels.width * pixels.height > kMostMacroblocks * 256) return outcome;
         if (answer.strength > 0) sly2::host::draw_skip_sign(pixels, answer.held, answer.strength);
         sly2::host::write_macroblocks(pixels, mpeg.pbBuffer + kPicturePlace);

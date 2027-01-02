@@ -6,23 +6,14 @@
 struct MATRIX4 { float element[16]; };
 struct MATRIX3Q { __int128 row[3]; };
 
-
 // the same for the other matrix builders that callers declare by value
 extern "C" void* ConvertXfMat(void* matrix, void* from, void* to, const void* rows);
-extern "C" void* GetXfLocalRateMatrix(void* matrix, void* transform);
 
 extern "C" MATRIX3Q ConvertXfMatByValue(void* from, void* to, const void* source) {
     MATRIX3Q rows;
     ConvertXfMat(&rows, from, to, source);
     return rows;
 }
-
-extern "C" MATRIX4 GetXfLocalRateMatrixByValue(void* transform) {
-    MATRIX4 matrix;
-    GetXfLocalRateMatrix(&matrix, transform);
-    return matrix;
-}
-
 
 extern "C" float* InvertMatrix3(float* inverse, const float* matrix);
 

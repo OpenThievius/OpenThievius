@@ -17,6 +17,10 @@ struct MoviePixels {
 
 void convert_colours(const VideoPicture& picture, MoviePixels& out);
 
+// Many movies of the disc have a line of light grey in their first column, which spoils the second. A television does not show its edge; a window
+// does. Both columns take the pixels of the third.
+void cover_left_edge(MoviePixels& out);
+
 // "HOLD START TO SKIP" beside the sign of the Start button, whose ring fills as `held` goes from 0 to 1. `strength` fades all of it, 0 to 1.
 void draw_skip_sign(MoviePixels& out, float held, float strength);
 

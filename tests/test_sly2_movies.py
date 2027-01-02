@@ -99,6 +99,11 @@ int main(int, char **arguments) {
         write_macroblocks(pixels, reinterpret_cast<uint8_t *>(blocks.data()));
         for (int index = 0; index < 512; ++index) if (blocks[index] != blocks[0]) printf("%d %08X\n", index, blocks[index]);
         printf("the rest %08X\n", blocks[0]);
+    } else if (!strcmp(scenario, "edge")) {
+        MoviePixels pixels{16, 2, std::vector<uint32_t>(32)};
+        for (int index = 0; index < 32; ++index) pixels.pixels[index] = index;
+        cover_left_edge(pixels);
+        for (int row = 0; row < 2; ++row) printf("%u %u %u %u\n", pixels.pixels[row * 16], pixels.pixels[row * 16 + 1], pixels.pixels[row * 16 + 2], pixels.pixels[row * 16 + 3]);
     } else if (!strcmp(scenario, "sign")) {
         int blue[3];
         for (int step = 0; step < 3; ++step) {
@@ -285,6 +290,9 @@ class MovieTest(unittest.TestCase):
     def test_the_picture_goes_out_in_macroblocks(self):
         white = "80FFFFFF"
         self.assertEqual(self.output("picture"), [f"1 {white}", f"{256 + 16} {white}", "the rest 80000000"])
+
+    def test_the_spoiled_columns_at_the_left_take_the_third(self):
+        self.assertEqual(self.output("edge"), ["2 2 2 3", "18 18 18 19"])
 
     def test_the_ring_of_the_sign_fills(self):
         self.assertEqual(self.output("sign"), ["1 1 1"])

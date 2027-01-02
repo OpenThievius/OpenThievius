@@ -161,6 +161,9 @@ def make_bank():
     names["random wave"] = bank.sound((4, wave), (0x1B, 0), (1, tone(LONG)))
     names["random wave unheard"] = bank.sound((4, wave), (1, tone(LONG)))
     names["noise"] = bank.sound((9, tone(0xFFFFF0, note=56, flags=8)))
+    hiss = tone(0xFFFFF0, volume=40, note=56, flags=8)
+    names["quiet noise"] = bank.sound((9, hiss))
+    names["looped noise"] = bank.sound((0x15, 0), (9, hiss), (0x16, 0, 1))
     names["only one"] = bank.sound(held, limit=1, flags=8)
     names["oldest goes"] = bank.sound(held, (0x1A, 0), limit=1, flags=8 | 0x20)
     return bank.bytes(), names
@@ -248,6 +251,10 @@ class SoundBlocksTest(unittest.TestCase):
 
     def test_a_tone_marked_as_noise_reads_no_sample(self):
         self.assertGreater(self.values("loudness", "noise")[0], 1000)
+
+    def test_a_loop_does_not_pile_up_noise(self):
+        ratio = self.values("loudness", "looped noise")[0] / self.values("loudness", "quiet noise")[0]
+        self.assertAlmostEqual(ratio, 1, delta=0.1)
 
     def test_a_sound_at_its_limit_is_not_started(self):
         self.assertEqual(self.run_scenario("twice", "only one"), [[1, 0]])

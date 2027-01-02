@@ -201,6 +201,9 @@ In task 1680 the original's log needs `--bank 531a0`; the port's recording is ab
   9 % (45/3 at 21 s is 47 % louder here: speech starts at the same moment and probably hides part of the original's, not
   proven; the tones it takes in turn come in the original's order); 11 of the 12 sound handles the game names are the ones
   the driver's numbering gives. Quieter tones are hidden under the original's music and speech.
+- A sound that loops over a noise step (0xc1 of the bank 5cfc0) keeps the noise of its first pass. In the original's state after 30 s of it, two
+  voices play it, one on each half of the sound processor, both begun with the sound. Here each pass added a voice, up to 16: 14 dB too loud in one
+  ear while Sly speaks in the cellar of task 1773. With one voice it is 2 dB above the original, and its colour is a little darker: not explained.
 - Gaps: no reverb, no ducking, no 48-voice limit or theft, a smooth pan (command 0x21, flag 4) is set at once, the streams do not
   follow the specification yet, the answers to extension commands 0xB and 0xC. The mixer's
   output has not been diffed against snd989 in its simulator.
@@ -231,8 +234,10 @@ ours with a typo that dropped a whole function. Three checks, before reading any
 - `<build>/left_out_functions.txt`: a game function there other than `LoadGlobsetBndTreeFromBrx_file` (sdk ones are known) is our bug.
 - `host replaces ...` lines in `scratch/loop/build.log`, and `shadow.py` (below): each stand-in whose comment says "draft" or "not
   decompiled" should be compared with the staged source and removed when the game's is typed. Left to do in `so_services.cpp`: CSo_Clone,
-  ClonePo, RemapSoXfRef, MeasureCrv, FillCrvcCache, ConstrFromCnstr, SetXfKind, EnsureSoOxa, PxfFromAloRef; also CAseg_LoadFromBrx,
+  ClonePo, RemapSoXfRef, MeasureCrv, FillCrvcCache, ConstrFromCnstr, EnsureSoOxa, PxfFromAloRef; also CAseg_LoadFromBrx,
   HookupCg, SetStepGravityRatio, LoadOptionFromBrx. Not every one is wrong: some exist for the host's layout.
+- Example (2027-01-02): our `GetXfLocalRateMatrix` swapped two axes, so a point under a turning body seemed to move at the spin times its distance.
+  Dimitri walked at twice his speed in each turn and fell off the boat of his job.
 - `typed edits skipped` in `build.log`: one block that misses drops all the unit's edits. Staging widens padding arrays of view structs
   before edits apply, so an edit must not quote a `u8 unknown_...[...]` line of a view: add a new struct and edit the uses.
 
@@ -352,7 +357,9 @@ unit defines, a pointer array, or an array of structs holding pointers; 12-byte 
 `this + 0xNNNN` accessors; a pointer field declared `s32` (the option loader prints `stores an object in a member of 4 bytes`).
 
 - A member shared by a pointer and flags (`GEOM::plvo` and `grf`, `LO::pgrfentry` and `grfSw`): the wide pointer covers the bits after it, or
-  the word reads half the pointer. Give the pointer a member of its own, or widen the word.
+  the word reads half the pointer. Give the pointer a member of its own, or widen the word. Then search for every test of the old word:
+  `ProjectSoTransform` asked the low word of `grf` whether a shape's vertices move, which was 0 from then on. After a crawl Sly's hull stayed
+  flat, and every slope held him (fixed 2027-01-02).
 - A part embedded as `u8 name[N]` with later members that are really inside it (`SLY::carry`): reserve `sizeof` the part and alias them.
 
 Found on 2026-12-30:

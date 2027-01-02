@@ -54,6 +54,27 @@ class RecordViews(unittest.TestCase):
             self.assertEqual(done.returncode, 0, done.stderr[:3000])
             return subprocess.run([str(program)], capture_output=True, text=True, check=True).stdout.split()
 
+    def test_only_a_shape_with_moving_vertices_moves_them(self):
+        """The hull of a player who stands up after a crawl grows back this way; else every slope holds the player."""
+        self.assertEqual(self.run_unit("so-po/ProjectSoTransform.cpp", """
+            static int moved[2];
+            alignas(16) char room[sizeof(SO)];
+            alignas(16) char shapes[2 * sizeof(GEOM)];
+            extern "C" {
+            void CacheSoGeomWorlds(SO *) {}
+            void IntegrateCloth(GEOM *pgeom, float) { moved[pgeom - (GEOM *)shapes]++; }
+            void UpdateGeomShapeWorld(GEOM *) {}
+            void bevy_physics_driven_22de88(ALO *) {}
+            CLOCK g_2dded0;
+            }
+            int main() {
+                SO *pso = (SO *)room;
+                pso->cgeom = 2, pso->ageom = (GEOM *)shapes;
+                pso->ageom[1].plvo = (GEOMLVO *)room;
+                ProjectSoTransform(pso);
+                printf("%d %d", moved[0], moved[1]);
+            }"""), ["0", "1"])
+
     def test_a_script_takes_the_whole_part_of_a_number(self):
         self.assertEqual(self.run_unit("unsorted/fun_001236d8.cpp", """
             alignas(16) char room[2][sizeof(CRef)];
