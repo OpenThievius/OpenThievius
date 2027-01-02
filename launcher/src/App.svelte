@@ -13,6 +13,11 @@
   import UpdateWindow from './components/UpdateWindow.svelte';
   import { controller } from './lib/controller.svelte';
   import { launcher } from './lib/launcher.svelte';
+  import { applyLook } from './lib/look';
+
+  $effect(() => {
+    if (launcher.preferences) applyLook(launcher.preferences, launcher.selectedGame);
+  });
 
   onMount(() => {
     const stops = [

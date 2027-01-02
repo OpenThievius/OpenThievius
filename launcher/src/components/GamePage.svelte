@@ -6,6 +6,7 @@
   import BuildProgress from './BuildProgress.svelte';
   import Icon, { type IconName } from './Icon.svelte';
   import Menu, { type MenuItem } from './Menu.svelte';
+  import SteamSetting from './SteamSetting.svelte';
   import Switch from './Switch.svelte';
 
   type Tile = 'saves' | 'display' | 'changes' | 'program';
@@ -340,6 +341,14 @@
               <Icon name="build" size={16} />{program ? 'Rebuild' : 'Build'}
             </button>
           {/if}
+        </div>
+        <SteamSetting game={game.id} />
+        <div class="setting">
+          <div>
+            <h3>Desktop shortcut</h3>
+            <p>A shortcut on your desktop that starts this game without this window.</p>
+          </div>
+          <button onclick={() => void launcher.createShortcut(game.id)}>Create shortcut</button>
         </div>
       {/if}
     </div>

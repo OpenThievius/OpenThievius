@@ -1,5 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <script lang="ts">
+  import { getCurrentWindow } from '@tauri-apps/api/window';
+
   import { launcher } from '../lib/launcher.svelte';
   import Icon from './Icon.svelte';
 
@@ -10,9 +12,25 @@
     { id: 'mods', name: 'Mods' },
     { id: 'settings', name: 'Settings' }
   ] as const;
+
+  // The top bar takes the place of the system's title bar, with the window buttons in it.
+  const ownTitleBar = $derived(!onMac && launcher.preferences?.system_title_bar === false);
+
+  $effect(() => {
+    const system = launcher.preferences?.system_title_bar;
+
+    if (system === undefined) return;
+    // macOS keeps its own window buttons, over the top bar or in a bar of their own.
+    if (onMac) void getCurrentWindow().setTitleBarStyle(system ? 'visible' : 'overlay');
+    else void getCurrentWindow().setDecorations(system);
+  });
 </script>
 
-<header class:mac={onMac} data-region="bar" data-tauri-drag-region>
+<header
+  class:mac={onMac && !launcher.preferences?.system_title_bar}
+  data-region="bar"
+  data-tauri-drag-region
+>
   <img src="/logo.png" alt="" data-tauri-drag-region />
   <span class="logo" data-tauri-drag-region><b>Open</b>Thievius</span>
   <span class="version" data-tauri-drag-region>{__LAUNCHER_VERSION__}</span>
@@ -47,6 +65,13 @@
     {#if launcher.scanning}<span class="spinner"></span>Scanning…{:else}<Icon name="scan" />Scan
       discs{/if}
   </button>
+  {#if ownTitleBar}
+    <button aria-label="Minimize" onclick={() => void getCurrentWindow().minimize()}>–</button>
+    <button aria-label="Maximize" onclick={() => void getCurrentWindow().toggleMaximize()}>
+      □
+    </button>
+    <button aria-label="Close" onclick={() => void getCurrentWindow().close()}>✕</button>
+  {/if}
 </header>
 
 <style>

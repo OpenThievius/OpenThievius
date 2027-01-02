@@ -58,7 +58,20 @@ export interface ModOffer {
   problem: string | null;
 }
 
+export interface Preferences {
+  theme: string;
+  game_colors: boolean;
+  system_title_bar: boolean;
+  check_updates: boolean;
+  check_mod_updates: boolean;
+  auto_update_mods: boolean;
+}
+
+export type SteamState =
+  'noSteam' | 'flatpakSteam' | 'noUser' | 'notAdded' | 'added' | 'outdated' | 'startedBySteam';
+
 export interface LauncherConfig {
+  preferences: Preferences;
   disc_folder: string | null;
   game_ports: Record<string, string>;
   display_mode: Record<string, DisplayMode>;
@@ -91,8 +104,9 @@ export interface AppSnapshot {
   mods: Record<string, Mod[]>;
   changes: Record<string, Change[]>;
   startup_status: string | null;
-  /** Null when this launcher cannot replace itself. */
-  update_channel: UpdateChannel | null;
+  update_channel: UpdateChannel;
+  /** Only an AppImage can replace itself. */
+  self_updates: boolean;
   /** Whether a controller is at hand from the start, as on a Steam Deck. */
   handheld: boolean;
 }
