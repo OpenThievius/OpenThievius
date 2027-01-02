@@ -152,6 +152,48 @@ int main(int, char **argv) {
             }
             Show(8 * step, 50), Show(16 * step, 50);
         }
+    } else if (!strcmp(scenario, "formats")) {  // transfers of every format over one another, in pieces that end within a line, then palettes
+        uint32_t noise = 1;
+        const auto next = [&] { return noise ^= noise << 13, noise ^= noise >> 17, noise ^= noise << 5; };
+        const auto memory = [&](const char *name) {
+            uint64_t sum = 14695981039346656037ull;
+            for (int y = 0; y < 2048; y++)
+                for (int x = 0; x < 512; x++) sum = (sum ^ gs.peek(0, 8, 0, x, y)) * 1099511628211ull;
+            printf("%s %016llx\n", name, (unsigned long long)sum);
+        };
+        for (uint32_t psm : {0x00, 0x01, 0x02, 0x0A, 0x13, 0x14, 0x1B, 0x24, 0x2C, 0x30, 0x31, 0x32, 0x3A}) {
+            for (int transfer = 0; transfer < 12; transfer++) {
+                const uint64_t width = 2 * (1 + next() % 90), height = 1 + next() % 90, left = transfer == 0 ? 2000 : 2 * (next() % 50), top = transfer == 1 ? 2030 : next() % 60;
+                gs.write_register(BITBLTBUF, uint64_t(next() % 0x4000) << 32 | uint64_t(1 + next() % 10) << 48 | uint64_t(psm) << 56);
+                gs.write_register(TRXPOS, left << 32 | top << 48);
+                gs.write_register(TRXREG, width | height << 32);
+                gs.write_register(TRXDIR, 0);
+                for (uint64_t sent = 0; sent < width * height * 4; sent += 16 * 7) {  // the last ones are too many for the small formats
+                    uint32_t packet[4 * 8] = {7 | 1 << 15, 2u << 26};
+                    for (int index = 4; index < 32; index++) packet[index] = next();
+                    gs.gif(packet, sizeof(packet));
+                }
+            }
+            char name[8];
+            snprintf(name, sizeof(name), "%02x", psm);
+            memory(name);
+        }
+        for (uint32_t block : {0x900, 0x1234}) {
+            std::vector<uint32_t> words(64 * 32);
+            for (uint32_t &word : words) word = next();
+            Upload(block, 0, 64, 32, words);
+        }
+        for (uint32_t palette_format : {0x00, 0x02, 0x0A})
+            for (uint32_t format : {0x13, 0x14, 0x1B, 0x00, 0x01, 0x02})
+                for (uint32_t offset : {0, 3, 15}) {
+                    gs.write_register(0x3B, 0x40 | 1ull << 15 | 0x90ull << 32);
+                    gs.write_register(TEX0, uint64_t(0x900) | 1ull << 14 | uint64_t(format) << 20 | 5ull << 26 | 5ull << 30 | 1ull << 34 | 1ull << 35
+                                            | uint64_t(0x1234) << 37 | uint64_t(palette_format) << 51 | uint64_t(offset) << 56 | 1ull << 61);
+                    TexturedSprite(32);
+                    uint32_t sum = 0;
+                    for (int at = 0; at < 1024; at++) sum = sum * 31 + gs.peek(0, 1, 0, at % 32, at / 32);
+                    printf("%02x %02x %u %08x\n", palette_format, format, offset, sum);
+                }
     } else if (!strcmp(scenario, "split packet")) {  // a tag's data goes on in the next call
         const uint64_t packet[] = {2ull | 1ull << 15 | 1ull << 60, 0xE, 6, PRIM, 0x77, RGBAQ};
         gs.gif(packet, 32);
@@ -275,6 +317,12 @@ class SoftwareGsTest(unittest.TestCase):
 
     def test_an_upload_that_ends_early_keeps_the_pixels_that_came(self):
         self.assertEqual(self.output("short palette"), ["80332211"])
+
+    def test_a_line_at_a_time_gives_what_a_pixel_at_a_time_does(self):
+        # the check looks at each pixel, so with it the plain way is taken
+        by_pixel = subprocess.run([str(self.program), "formats"], capture_output=True, text=True, timeout=120, env={"SLY2_TRACE_TEXTURES": "1"})
+        self.assertEqual(by_pixel.returncode, 0, by_pixel.stderr[-2000:])
+        self.assertEqual(self.output("formats"), by_pixel.stdout.splitlines())
 
     def test_sixteen_bit_pixels_share_the_words_of_the_frame(self):
         self.assertEqual(self.output("same memory"), ["4020 80c0"])

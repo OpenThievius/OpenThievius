@@ -134,6 +134,45 @@ bool is24(std::uint8_t psm) { return psm == gs::kPsmct24 || psm == gs::kPsmz24; 
 
 std::uint32_t expand16(std::uint32_t value) { return (value & 0x1F) << 3 | (value & 0x3E0) << 6 | (value & 0x7C00) << 9; }
 
+// Writes `count` pixels of a transfer, packed from pixel `first` of `data` on, to one line of a buffer: what put() does to each, with the format
+// looked at once. `x + count` is at most 2048.
+void write_line(std::uint8_t* memory, std::uint8_t psm, const Line line, int x, const std::uint8_t* data, std::size_t first, int count) {
+    const auto merged = [&](std::uint32_t written, auto&& bits_of) {
+        for (int pixel = 0; pixel < count; ++pixel) {
+            std::uint8_t* const to = memory + std::size_t{line[x + pixel]} * 4;
+            std::uint32_t word;
+            std::memcpy(&word, to, 4);
+            word = (word & ~written) | (bits_of(first + static_cast<std::size_t>(pixel)) & written);
+            std::memcpy(to, &word, 4);
+        }
+    };
+    const auto nibble = [&](std::size_t at) { return std::uint32_t{data[at >> 1]} >> ((at & 1) * 4) & 15; };
+    switch (psm) {
+        case gs::kPsmct16: case gs::kPsmct16s: case gs::kPsmz16: case gs::kPsmz16s:
+            for (int pixel = 0; pixel < count; ++pixel) std::memcpy(memory + std::size_t{line[x + pixel]} * 2, data + (first + static_cast<std::size_t>(pixel)) * 2, 2);
+            return;
+        case gs::kPsmt8:
+            for (int pixel = 0; pixel < count; ++pixel) memory[line[x + pixel]] = data[first + static_cast<std::size_t>(pixel)];
+            return;
+        case gs::kPsmt4:
+            for (int pixel = 0; pixel < count; ++pixel) {
+                const std::uint32_t index = line[x + pixel], shift = (index & 1) * 4;
+                std::uint8_t& byte = memory[index >> 1];
+                byte = static_cast<std::uint8_t>((byte & (0xF0 >> shift)) | nibble(first + static_cast<std::size_t>(pixel)) << shift);
+            }
+            return;
+        case gs::kPsmt8h: merged(0xFF000000, [&](std::size_t at) { return std::uint32_t{data[at]} << 24; }); return;
+        case gs::kPsmt4hl: merged(0x0F000000, [&](std::size_t at) { return nibble(at) << 24; }); return;
+        case gs::kPsmt4hh: merged(0xF0000000, [&](std::size_t at) { return nibble(at) << 28; }); return;
+        case gs::kPsmct24: case gs::kPsmz24:
+            merged(0x00FFFFFF, [&](std::size_t at) { return std::uint32_t{data[at * 3]} | std::uint32_t{data[at * 3 + 1]} << 8 | std::uint32_t{data[at * 3 + 2]} << 16; });
+            return;
+        default:
+            for (int pixel = 0; pixel < count; ++pixel) std::memcpy(memory + std::size_t{line[x + pixel]} * 4, data + (first + static_cast<std::size_t>(pixel)) * 4, 4);
+            return;
+    }
+}
+
 // A colour the memory holds as a texture gives it: the alpha of 24-bit and 16-bit texels comes from TEXA.
 std::uint32_t texture_colour(std::uint8_t psm, std::uint32_t raw, std::uint8_t alpha_zero, std::uint8_t alpha_one, bool black_transparent) {
     if (is16(psm)) {
@@ -478,6 +517,15 @@ void SoftwareGs::write_upload() {
     const std::size_t left = field(trxpos_, 32, 11), top = field(trxpos_, 48, 11), width = field(trxreg_, 0, 12), height = field(trxreg_, 32, 12);
     const std::size_t bits = raster_bits(psm), arrived = std::min(upload_.size() * 8 / bits, width * height);
     if (drawer_ != nullptr && arrived > upload_pixels_) tell_written(psm, block, buffer_width, left, top + upload_pixels_ / width, width, (arrived - 1) / width - upload_pixels_ / width + 1);
+    if (check_ == nullptr && left + width <= 2048) {
+        while (upload_pixels_ < arrived) {
+            const std::size_t column = upload_pixels_ % width, count = std::min(width - column, arrived - upload_pixels_);
+            const Line line(layout_of(psm), block, buffer_width, static_cast<int>((top + upload_pixels_ / width) & 2047));
+            write_line(memory_.get(), psm, line, static_cast<int>(left + column), upload_.data(), upload_pixels_, static_cast<int>(count));
+            upload_pixels_ += count;
+        }
+        return;
+    }
     for (; upload_pixels_ < arrived; ++upload_pixels_) {
         const std::size_t position = upload_pixels_ * bits / 4;  // in nibbles
         const std::uint8_t* from = &upload_[position / 2];
@@ -546,6 +594,22 @@ void SoftwareGs::load_clut(std::uint64_t value) {
     }
     const int entries = tex0.psm == gs::kPsmt8 || tex0.psm == gs::kPsmt8h ? 256 : 16;
     const bool narrow = is16(tex0.cpsm);
+    palette_dirty_ = true;
+    state_dirty_ = true;
+    if (check_ == nullptr && !tex0.csm && (narrow || tex0.cpsm == gs::kPsmct32)) {  // as below: a palette is within the first 16 lines of 16 pixels of a page
+        const Layout& layout = layout_of(tex0.cpsm);
+        for (int y = 0; y < (entries == 16 ? 2 : 16); ++y) {
+            const Line line(layout, tex0.cbp, 1, y);
+            const int first = entries == 16 ? y * 8 : (y >> 1) * 32 + (y & 1) * 8;
+            for (int x = 0; x < (entries == 16 ? 8 : 16); ++x) {
+                const std::uint32_t place = tex0.csa * 16 + static_cast<std::uint32_t>(first + (x & 7) + (x >> 3) * 16);
+                const std::uint8_t* const from = &memory_[std::size_t{line[x]} * (narrow ? 2 : 4)];
+                std::memcpy(&clut_[narrow ? place & 511 : place & 255], from, 2);
+                if (!narrow) std::memcpy(&clut_[(place & 255) + 256], from + 2, 2);
+            }
+        }
+        return;
+    }
     for (int entry = 0; entry < entries; ++entry) {
         std::uint32_t colour;
         if (tex0.csm) {
@@ -566,8 +630,6 @@ void SoftwareGs::load_clut(std::uint64_t value) {
             clut_[(place & 255) + 256] = static_cast<std::uint16_t>(colour >> 16);
         }
     }
-    palette_dirty_ = true;
-    state_dirty_ = true;
 }
 
 std::uint32_t SoftwareGs::make_palette(std::uint8_t psm, std::uint8_t clut_psm, std::uint32_t offset) {
@@ -579,6 +641,12 @@ std::uint32_t SoftwareGs::make_palette(std::uint8_t psm, std::uint8_t clut_psm, 
     palettes_.emplace_back();
     if (check_ != nullptr) check_->palette_made(offset * 16, wide ? 256 : 16);
     const std::uint8_t alpha_zero = static_cast<std::uint8_t>(field(texa_, 0, 8)), alpha_one = static_cast<std::uint8_t>(field(texa_, 32, 8));
+    if (clut_psm == gs::kPsmct32 && offset * 16 + (wide ? 256 : 16) <= 256) {  // the colours as they are
+        const std::uint16_t* const low = &clut_[offset * 16];
+        std::uint32_t* const colours = palettes_.back().data();
+        for (std::uint32_t entry = 0; entry < (wide ? 256u : 16u); ++entry) colours[entry] = low[entry] | std::uint32_t{low[entry + 256]} << 16;
+        return static_cast<std::uint32_t>(palettes_.size() - 1);
+    }
     for (std::uint32_t entry = 0; entry < (wide ? 256u : 16u); ++entry) {
         const std::uint32_t place = offset * 16 + entry;
         const std::uint32_t raw = is16(clut_psm) ? clut_[place & 511] : clut_[place & 255] | std::uint32_t{clut_[(place & 255) + 256]} << 16;
@@ -792,6 +860,11 @@ void SoftwareGs::read_texture(const State& state, const Palette& palette, int le
     const std::uint8_t psm = state.texture_psm;
     for (int y = 0; y < height; ++y) {
         const Line line(layout_of(psm), state.level_block[level], state.level_width[level], y);
+        if (psm == gs::kPsmct32) {
+            for (int x = 0; x < width; ++x) std::memcpy(colours + x, &memory_[std::size_t{line[x]} * 4], 4);
+            colours += width;
+            continue;
+        }
         for (int x = 0; x < width; ++x, ++colours) {
             if (psm == gs::kPsmt8) {
                 *colours = palette[memory_[line[x]]];
