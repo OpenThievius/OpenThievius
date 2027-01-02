@@ -108,8 +108,52 @@ def edge_program(reads_flags=False):
     return b"".join(struct.pack("<II", *words) for words in code)
 
 
+def timing_program(leaves=True):
+    """What shows late: the clip, MAC and status flags, each read one to six cycles after they change, and an integer register that a branch compares right
+    after it changes, or later. The last flags are still on their way when it ends or, if it `leaves`, jumps to an address that only the interpreter knows."""
+    every = 0xF << 21
+    clip = 0xE << 21 | 2 << 16 | 1 << 11 | 0x1FF                          # CLIP vf1 by vf2.w
+    add, take = every | 2 << 16 | 1 << 11 | 3 << 6 | 0x28, every | 3 << 6 | 0x2C  # vf3 = vf1 + vf2, and vf0 - vf0: zeros
+    code = [(lower(0x00, 1, 1, 0, 15), UPPER_NOP), (lower(0x00, 2, 2, 0, 15), UPPER_NOP), (lower(0x09, 8, 0, 1), UPPER_NOP)] + [(NOP, UPPER_NOP)] * 4
+    place = 100
+
+    def keep(read):
+        nonlocal place
+        code.extend([(read, UPPER_NOP)] + [(NOP, UPPER_NOP)] * 4 + [(lower(0x05, 7, 0, place, 15), UPPER_NOP)])
+        place += 1
+
+    for wait in range(6):
+        for changes, read in (((clip, clip), lower(0x1C, 7)), ((add, take), lower(0x1A, 7, 8)), ((add, take), lower(0x16, 7, 0, 0xF))):
+            code.extend([(NOP, change) for change in changes] + [(NOP, UPPER_NOP)] * wait)
+            keep(read)
+    for wait in range(3):
+        code.extend([(lower(0x08, 9, 0, 1), UPPER_NOP)] + [(NOP, UPPER_NOP)] * 4 + [(lower(0x08, 9, 9, 1), UPPER_NOP)] + [(NOP, UPPER_NOP)] * wait)
+        code.extend([(lower(0x08, 10, 0, 1), UPPER_NOP)] if wait == 2 else [])
+        code.extend([(lower(0x28, 9, 11, 2), UPPER_NOP), (NOP, UPPER_NOP), (lower(0x08, 7, 0, 5 + wait), UPPER_NOP)])   # vi11 is 1: skips the next
+        keep(NOP)
+    settled = [(NOP, take)] + [(NOP, UPPER_NOP)] * 4
+    for between in range(3):                                              # the read waits for vi8, which shows when the flags do
+        code.extend(settled + [(lower(0x04, 8, 0, 91, 8), add)] + [(NOP, UPPER_NOP)] * between)
+        keep(lower(0x1A, 7, 8))
+    for between in range(6):                                              # a wait for Q before the read
+        code.extend(settled + [(0x80000000 | 3 << 21 | 3 << 23 | 0x3BC, UPPER_NOP)] + [(NOP, UPPER_NOP)] * between + [(NOP, add), (0x800003BF, UPPER_NOP)])
+        keep(lower(0x1A, 7, 8))
+    if not leaves:
+        code += [(NOP, take), (NOP, 0xE << 21 | 0x1FF)] + [(NOP, UPPER_NOP)] * 4 + [(NOP, add | END), (NOP, clip), (NOP, UPPER_NOP)]  # CLIP vf0 by vf0.w
+        return b"".join(struct.pack("<II", *words) for words in code), 0
+    code += [(lower(0x04, 12, 0, 90, 8), add)] + [(NOP, UPPER_NOP)] * 4 + [(NOP, clip), (lower(0x24, 0, 12), take), (NOP, clip)]
+    target = len(code) + 3
+    code += [(NOP, UPPER_NOP | END), (NOP, UPPER_NOP), (NOP, UPPER_NOP)]
+    for read in (lower(0x1C, 7), lower(0x1A, 7, 8), lower(0x1C, 7)):
+        code.extend([(read, UPPER_NOP), (lower(0x05, 7, 0, place, 15), UPPER_NOP)])
+        place += 1
+    code += [(NOP, UPPER_NOP | END), (NOP, UPPER_NOP)]
+    return b"".join(struct.pack("<II", *words) for words in code), target
+
+
 EDGE_DRIVER = r"""
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include "vu1_native.h"
 using namespace sly2::host;
@@ -124,10 +168,11 @@ int main(int argument_count, char **arguments) {
     constexpr uint32_t kCount = sizeof edges / sizeof edges[0];
     for (uint32_t index = 0; index < kCount; index++) for (uint32_t lane = 0; lane < 4; lane++) vu.data[index][lane] = edges[(index + lane * 5) % kCount];
     for (uint32_t one = 0; one < kCount; one++) for (uint32_t two = 0; two < kCount; two++) {
-        vu.vi[1] = one, vu.vi[2] = two, vu.vi[3] = (one + two) % kCount;
+        vu.vi[1] = one, vu.vi[2] = two, vu.vi[3] = (one + two) % kCount, vu.vi[11] = 1;
+        vu.data[90][0] = argument_count > 3 ? atoi(arguments[3]) : 0, vu.data[91][0] = 0xFFFF;
         printf("%u %u %d:", one, two, vu.run(0));
         for (uint32_t first : {100, 200}) for (uint32_t index = first; index < first + 44; index++) for (uint32_t word : vu.data[index]) printf(" %x", word);
-        printf("\n");
+        printf(" %x %x %x\n", vu.mac, vu.status & 0xF, vu.clip);
     }
     fprintf(stderr, "%d", vu.native != nullptr);
 }
@@ -174,7 +219,8 @@ class TranslatedProgramTest(unittest.TestCase):
     def setUpClass(cls):
         cls.directory = tempfile.TemporaryDirectory()
         cls.build = Path(cls.directory.name)
-        vu1_programs.translate([program(), edge_program(), edge_program(reads_flags=True)], [(0, 1), (0,), (0,)], cls.build / "vu1_translated.cpp")
+        vu1_programs.translate([program(), edge_program(), edge_program(reads_flags=True), timing_program()[0],
+                                 timing_program(leaves=False)[0]], [(0, 1), (0,), (0,), (0,), (0,)], cls.build / "vu1_translated.cpp")
         for name, text in (("driver", DRIVER), ("edge_driver", EDGE_DRIVER)):
             (cls.build / (name + ".cpp")).write_text(text)
             subprocess.run(["clang++", "-std=c++20", "-O1", "-w", "-ffp-contract=off", "-I", str(HOST), str(cls.build / (name + ".cpp")), str(cls.build / "vu1_translated.cpp"),
@@ -212,6 +258,21 @@ class TranslatedProgramTest(unittest.TestCase):
         self.assertEqual([way.stderr for way in ways], ["0", "1"])
         flags = {word for line in ways[0].stdout.splitlines() for word in line.split()[2 + 44 * 4 + 1:]}
         self.assertGreater(len(flags), 100)  # the vectors bring about many of them
+        self.assertEqual(ways[1].stdout.splitlines(), ways[0].stdout.splitlines())
+
+    def test_what_shows_late_does_so_as_in_the_interpreter(self):
+        for number, leaves in ((3, True), (4, False)):
+            with self.subTest(leaves=leaves):
+                self.check_timing(number, timing_program(leaves)[1])
+
+    def check_timing(self, number, target):
+        ways = [subprocess.run([str(self.build / "edge_driver"), str(self.build / f"vu1_program_{number}.bin"), how, str(target)], capture_output=True, text=True, timeout=60)
+                for how in ("interpreted", "native")]
+        self.assertEqual([way.stderr for way in ways], ["0", "1"])
+        kept = [line.split()[3:3 + 4 * 24:4] for line in ways[0].stdout.splitlines()]
+        for first in range(3):  # early and late reads differ
+            self.assertTrue(any(len(set(row[first:18:3])) > 1 for row in kept))
+        self.assertTrue(all(row[18:21] == [row[17], "6", "7"] for row in kept))  # only the branch right behind the change sees the old number
         self.assertEqual(ways[1].stdout.splitlines(), ways[0].stdout.splitlines())
 
     def test_flags_are_left_out_only_where_nothing_reads_them(self):

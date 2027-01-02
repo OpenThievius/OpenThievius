@@ -120,6 +120,23 @@ struct FlagPipeline {
     }
 };
 
+// The same for translated code, which knows when each instruction runs: the newest flags of this cycle and of the four before it, the last of which
+// show. Shifting constant places costs next to nothing, as the compiler follows each value through them.
+struct FlagDelay {
+    uint32_t newest_at[kLatency + 1];  // by the cycles since
+
+    explicit FlagDelay(uint32_t flags) { std::fill(std::begin(newest_at), std::end(newest_at), flags); }
+    uint32_t shown() const { return newest_at[kLatency]; }
+
+    [[gnu::always_inline]] void pass() {
+        newest_at[4] = newest_at[3];
+        newest_at[3] = newest_at[2];
+        newest_at[2] = newest_at[1];
+        newest_at[1] = newest_at[0];
+    }
+};
+static_assert(kLatency == 4);
+
 struct Machine;
 struct Instruction;
 using Operation = Floats (*)(Machine &machine, const Instruction &instruction);  // gives what its destination register gets
@@ -140,6 +157,8 @@ struct Instruction {
     bool valid = true, ends = false, sets_i = false;
     bool flags_unread = false;  // nothing can read the flags its upper half sets: the translator finds that out (vu1_translate.cpp)
     bool denormals_flushed = false;  // it only runs while FlushDenormals lives
+    bool flags_delayed = false;      // the flags are in the machine's FlagDelays, not in its FlagPipelines
+    bool old_integer_unread = false;  // no branch right after it reads the integer register it changes
     uint8_t upper_fs = 0, upper_ft = 0, upper_target = kNowhere, upper_mask = 0;
     uint8_t is = 0, it = 0, id = 0, mask = 0, from = 0, to = 0, lower_target = kNowhere;
 };
@@ -149,7 +168,9 @@ struct Machine {
     uint32_t cycle = 0, pc = 0;
     int32_t target = -1;                // of a branch the instruction takes
     Floats registers[34];
+    uint16_t integers[16];
     FlagPipeline &mac_flags, &clip_flags;  // apart, for the compiler to keep the rest in the host's registers
+    FlagDelay mac_delay, clip_delay;       // in their place in translated code
     uint32_t q_cycle = 0, p_cycle = 0;
     float q_next = 0, p_next = 0;
     bool q_pending = false, p_pending = false;
@@ -158,28 +179,52 @@ struct Machine {
     uint16_t old_value = 0;
     uint32_t old_cycle = 0;
 
-    Machine(Vu1 &unit, FlagPipeline &mac, FlagPipeline &clip) : vu(unit), mac_flags(mac), clip_flags(clip), clip_newest(unit.clip) {
+    Machine(Vu1 &unit, FlagPipeline &mac, FlagPipeline &clip) : vu(unit), mac_flags(mac), clip_flags(clip), mac_delay(unit.mac), clip_delay(unit.clip), clip_newest(unit.clip) {
+        std::memcpy(integers, unit.vi, sizeof integers);
         std::memcpy(registers, unit.vf, sizeof unit.vf);
         std::memcpy(&registers[kAccumulator], &unit.acc, 16);
         registers[kNowhere] = Floats{};
     }
 
     void keep_registers() {
+        std::memcpy(vu.vi, integers, sizeof vu.vi);
         std::memcpy(vu.vf, registers, sizeof vu.vf);
         std::memcpy(&vu.acc, &registers[kAccumulator], 16);
     }
 
+    static uint32_t summary(uint32_t mac) {
+        return ((mac & 0x000F) != 0 ? 1 : 0) | ((mac & 0x00F0) != 0 ? 2 : 0) | ((mac & 0x0F00) != 0 ? 4 : 0) | ((mac & 0xF000) != 0 ? 8 : 0);
+    }
     [[gnu::always_inline]] void show_mac(uint32_t mac) {
-        const uint32_t now = ((mac & 0x000F) != 0 ? 1 : 0) | ((mac & 0x00F0) != 0 ? 2 : 0) | ((mac & 0x0F00) != 0 ? 4 : 0) | ((mac & 0xF000) != 0 ? 8 : 0);
+        const uint32_t now = summary(mac);
         vu.mac = mac;
         vu.status = (vu.status & 0xFF0) | now | (now << 6);
     }
-    [[gnu::always_inline]] void push_mac(uint32_t mac) { mac_flags.push(cycle + kLatency, mac, [this](uint32_t value) __attribute__((always_inline)) { show_mac(value); }); }
+    [[gnu::always_inline]] void push_mac(const Instruction &instruction, uint32_t mac) {
+        if (instruction.flags_delayed) mac_delay.newest_at[0] = mac;
+        else mac_flags.push(cycle + kLatency, mac, [this](uint32_t value) __attribute__((always_inline)) { show_mac(value); });
+    }
     [[gnu::always_inline]] void settle_mac() { mac_flags.settle(cycle, [this](uint32_t value) __attribute__((always_inline)) { show_mac(value); }); }
-    [[gnu::always_inline]] void push_clip(uint32_t clip) {
+    // What an instruction reads of the MAC and the status flags now. Of the status's sticky bits delayed flags keep none.
+    [[gnu::always_inline]] uint32_t mac(const Instruction &instruction) {
+        if (instruction.flags_delayed) return mac_delay.shown();
+        settle_mac();
+        return vu.mac;
+    }
+    [[gnu::always_inline]] uint32_t status(const Instruction &instruction) {
+        if (instruction.flags_delayed) return (vu.status & 0xFF0) | summary(mac_delay.shown());
+        settle_mac();
+        return vu.status;
+    }
+    [[gnu::always_inline]] void push_clip(const Instruction &instruction, uint32_t clip) {
         clip_newest = clip;
+        if (instruction.flags_delayed) {
+            clip_delay.newest_at[0] = clip;
+            return;
+        }
         clip_flags.push(cycle + kLatency, clip, [this](uint32_t value) __attribute__((always_inline)) { vu.clip = value; });
     }
+    [[gnu::always_inline]] uint32_t clip(const Instruction &instruction) { return instruction.flags_delayed ? clip_delay.shown() : clip(); }
     [[gnu::always_inline]] uint32_t clip() {
         clip_flags.settle(cycle, [this](uint32_t value) __attribute__((always_inline)) { vu.clip = value; });
         return vu.clip;
@@ -199,20 +244,38 @@ struct Machine {
         return vu.p;
     }
 
-    uint32_t integer(uint32_t reg) const { return vu.vi[reg]; }
+    // Cycles go by for the delayed flags. After three beside the instruction's own all show.
+    [[gnu::always_inline]] void pass_flags() { mac_delay.pass(), clip_delay.pass(); }
+    [[gnu::always_inline]] void pass_flags(uint32_t cycles) {
+        if (cycles > 0) pass_flags();
+        if (cycles > 1) pass_flags();
+        if (cycles > 2) pass_flags();
+    }
+
+    // Delayed flags go on their way in the pipelines, for the interpreter to go on: `cycle` is the one after the last instruction's.
+    void queue_flags() {
+        show_mac(mac_delay.newest_at[3]);
+        vu.clip = clip_delay.newest_at[3];
+        for (uint32_t age = 3; age-- > 0;) {
+            mac_flags.push(cycle + 3 - age, mac_delay.newest_at[age], [](uint32_t) {});
+            clip_flags.push(cycle + 3 - age, clip_delay.newest_at[age], [](uint32_t) {});
+        }
+    }
+
+    uint32_t integer(uint32_t reg) const { return integers[reg]; }
 
     [[gnu::always_inline]] void write_integer(uint32_t reg, uint32_t value, bool shows_to_branch = false) {
         if (reg == 0) return;
         if (!shows_to_branch) {
             old_register = static_cast<int>(reg);
-            old_value = vu.vi[reg];
+            old_value = integers[reg];
             old_cycle = cycle;
         }
-        vu.vi[reg] = static_cast<uint16_t>(value);
+        integers[reg] = static_cast<uint16_t>(value);
     }
 
     [[gnu::always_inline]] uint16_t branch_integer(uint32_t reg) const {
-        return static_cast<int>(reg) == old_register && cycle == old_cycle + 1 ? old_value : vu.vi[reg];
+        return static_cast<int>(reg) == old_register && cycle == old_cycle + 1 ? old_value : integers[reg];
     }
 
     uint32_t *quadword(uint32_t address) { return vu.data[address & kDataMask]; }
@@ -240,7 +303,6 @@ struct Machine {
 
     [[gnu::always_inline]] void start_divide(float value, int cycles, uint32_t flags) {
         q();
-        settle_mac();
         q_next = Clean(value);
         q_cycle = cycle + cycles;
         q_pending = true;
@@ -260,11 +322,16 @@ struct Machine {
     }
 
     // The program has ended and goes on at `next` when it is started again: everything on its way arrives.
-    void end(uint32_t next) {
+    [[gnu::always_inline]] void end(uint32_t next, bool flags_delayed = false) {
         vu.pc = next;
         cycle += 64;
-        settle_mac();
-        clip();
+        if (flags_delayed) {
+            show_mac(mac_delay.newest_at[0]);
+            vu.clip = clip_delay.newest_at[0];
+        } else {
+            settle_mac();
+            clip();
+        }
         q();
         p();
     }
@@ -391,7 +458,7 @@ template <Arithmetic arithmetic>
         }
         if (careful) [[unlikely]] {
             const Calculated calculated = CalculateCarefullyWithFlags<arithmetic>(mask, a, b, accumulator);
-            machine.push_mac(calculated.mac & (mask * 0x1111));
+            machine.push_mac(instruction, calculated.mac & (mask * 0x1111));
             return calculated.value;
         }
         Words lost;  // as in CalculateWithFlags; no component overflows here
@@ -403,11 +470,11 @@ template <Arithmetic arithmetic>
         constexpr Words kZero = {8, 4, 2, 1};
         const Words none = (Words)(result == 0);
         const Words flags = (none & (kZero | (lost & (kZero << 8)))) | ((Words)((Integers)result < 0) & (kZero << 4));
-        machine.push_mac(__builtin_reduce_or(flags) & (mask * 0x1111));
+        machine.push_mac(instruction, __builtin_reduce_or(flags) & (mask * 0x1111));
         return result;
     }
     const Calculated calculated = CalculateWithFlags<arithmetic>(mask, a, b, accumulator);
-    machine.push_mac(calculated.mac & (mask * 0x1111));
+    machine.push_mac(instruction, calculated.mac & (mask * 0x1111));
     return calculated.value;
 }
 
@@ -444,7 +511,7 @@ inline Floats Clip(Machine &machine, const Instruction &instruction) {
     const Floats a = Clean(machine.registers[instruction.upper_fs]);
     const float limit = std::fabs(Clean(machine.registers[instruction.upper_ft][3]));
     const Words above = (Words)(a > limit) & Words{1, 4, 16, 0}, below = (Words)(a < -limit) & Words{2, 8, 32, 0};
-    machine.push_clip(((machine.clip_newest << 6) | __builtin_reduce_or(above | below)) & 0xFFFFFF);
+    machine.push_clip(instruction, ((machine.clip_newest << 6) | __builtin_reduce_or(above | below)) & 0xFFFFFF);
     return {};
 }
 
@@ -673,85 +740,78 @@ constexpr void TakeLowerApart(uint32_t word, Instruction &instruction) {
         case 0x08: case 0x09:
             waits(first);
             instruction.immediate = op == 0x08 ? immediate15 : -immediate15;
-            instruction.lower = SLY2_LOWER { machine.write_integer(instruction.it, machine.integer(instruction.is) + instruction.immediate); return {}; };
+            instruction.lower = SLY2_LOWER { machine.write_integer(instruction.it, machine.integer(instruction.is) + instruction.immediate, instruction.old_integer_unread); return {}; };
             return;
         case 0x10:
             instruction.immediate = immediate24;
-            instruction.lower = SLY2_LOWER { machine.write_integer(1, (machine.clip() & 0xFFFFFF) == static_cast<uint32_t>(instruction.immediate), true); return {}; };
+            instruction.lower = SLY2_LOWER { machine.write_integer(1, (machine.clip(instruction) & 0xFFFFFF) == static_cast<uint32_t>(instruction.immediate), true); return {}; };
             return;
         case 0x11:
             instruction.immediate = immediate24;
-            instruction.lower = SLY2_LOWER { machine.push_clip(instruction.immediate); return {}; };
+            instruction.lower = SLY2_LOWER { machine.push_clip(instruction, instruction.immediate); return {}; };
             return;
         case 0x12:
             instruction.immediate = immediate24;
-            instruction.lower = SLY2_LOWER { machine.write_integer(1, (machine.clip() & instruction.immediate) != 0, true); return {}; };
+            instruction.lower = SLY2_LOWER { machine.write_integer(1, (machine.clip(instruction) & instruction.immediate) != 0, true); return {}; };
             return;
         case 0x13:
             instruction.immediate = immediate24;
-            instruction.lower = SLY2_LOWER { machine.write_integer(1, ((machine.clip() | instruction.immediate) & 0xFFFFFF) == 0xFFFFFF, true); return {}; };
+            instruction.lower = SLY2_LOWER { machine.write_integer(1, ((machine.clip(instruction) | instruction.immediate) & 0xFFFFFF) == 0xFFFFFF, true); return {}; };
             return;
         case 0x14:
             instruction.immediate = immediate12;
             instruction.lower = SLY2_LOWER {
-                machine.settle_mac();
-                machine.write_integer(instruction.it, (machine.vu.status & 0xFFF) == static_cast<uint32_t>(instruction.immediate), true);
+                machine.write_integer(instruction.it, (machine.status(instruction) & 0xFFF) == static_cast<uint32_t>(instruction.immediate), true);
                 return {};
             };
             return;
         case 0x15:
             instruction.immediate = immediate12;
             instruction.lower = SLY2_LOWER {
-                machine.settle_mac();
-                machine.vu.status = (machine.vu.status & 0x3F) | (instruction.immediate & 0xFC0);
+                machine.vu.status = (machine.status(instruction) & 0x3F) | (instruction.immediate & 0xFC0);
                 return {};
             };
             return;
         case 0x16:
             instruction.immediate = immediate12;
             instruction.lower = SLY2_LOWER {
-                machine.settle_mac();
-                machine.write_integer(instruction.it, machine.vu.status & instruction.immediate, true);
+                machine.write_integer(instruction.it, machine.status(instruction) & instruction.immediate, true);
                 return {};
             };
             return;
         case 0x17:
             instruction.immediate = immediate12;
             instruction.lower = SLY2_LOWER {
-                machine.settle_mac();
-                machine.write_integer(instruction.it, (machine.vu.status | instruction.immediate) & 0xFFF, true);
+                machine.write_integer(instruction.it, (machine.status(instruction) | instruction.immediate) & 0xFFF, true);
                 return {};
             };
             return;
         case 0x18:
             waits(first);
             instruction.lower = SLY2_LOWER {
-                machine.settle_mac();
-                machine.write_integer(instruction.it, (machine.vu.mac & 0xFFFF) == machine.integer(instruction.is), true);
+                machine.write_integer(instruction.it, (machine.mac(instruction) & 0xFFFF) == machine.integer(instruction.is), true);
                 return {};
             };
             return;
         case 0x1A:
             waits(first);
             instruction.lower = SLY2_LOWER {
-                machine.settle_mac();
-                machine.write_integer(instruction.it, machine.vu.mac & machine.integer(instruction.is), true);
+                machine.write_integer(instruction.it, machine.mac(instruction) & machine.integer(instruction.is), true);
                 return {};
             };
             return;
         case 0x1B:
             waits(first);
             instruction.lower = SLY2_LOWER {
-                machine.settle_mac();
-                machine.write_integer(instruction.it, machine.vu.mac | machine.integer(instruction.is), true);
+                machine.write_integer(instruction.it, machine.mac(instruction) | machine.integer(instruction.is), true);
                 return {};
             };
             return;
-        case 0x1C: instruction.lower = SLY2_LOWER { machine.write_integer(instruction.it, machine.clip() & 0xFFF, true); return {}; }; return;
+        case 0x1C: instruction.lower = SLY2_LOWER { machine.write_integer(instruction.it, machine.clip(instruction) & 0xFFF, true); return {}; }; return;
         case 0x20: instruction.lower = SLY2_LOWER { machine.target = BranchTo(machine, instruction); return {}; }; return;
         case 0x21:
             instruction.lower = SLY2_LOWER {
-                machine.write_integer(instruction.it, (machine.pc + 16) / 8);
+                machine.write_integer(instruction.it, (machine.pc + 16) / 8, instruction.old_integer_unread);
                 machine.target = BranchTo(machine, instruction);
                 return {};
             };
@@ -764,7 +824,7 @@ constexpr void TakeLowerApart(uint32_t word, Instruction &instruction) {
             waits(first);
             instruction.lower = SLY2_LOWER {
                 const uint32_t to = machine.integer(instruction.is) * 8;
-                machine.write_integer(instruction.it, (machine.pc + 16) / 8);
+                machine.write_integer(instruction.it, (machine.pc + 16) / 8, instruction.old_integer_unread);
                 machine.target = static_cast<int32_t>(to & kProgramMask);
                 return {};
             };
@@ -803,20 +863,20 @@ constexpr void TakeLowerFunctionApart(uint32_t word, Instruction &instruction) {
         waits(integer_is, function != 0x32 ? integer_it : static_cast<uint32_t>(kNoWait));
         switch (function) {
             case 0x30:
-                instruction.lower = SLY2_LOWER { machine.write_integer(instruction.id, machine.integer(instruction.is) + machine.integer(instruction.it)); return {}; };
+                instruction.lower = SLY2_LOWER { machine.write_integer(instruction.id, machine.integer(instruction.is) + machine.integer(instruction.it), instruction.old_integer_unread); return {}; };
                 return;
             case 0x31:
-                instruction.lower = SLY2_LOWER { machine.write_integer(instruction.id, machine.integer(instruction.is) - machine.integer(instruction.it)); return {}; };
+                instruction.lower = SLY2_LOWER { machine.write_integer(instruction.id, machine.integer(instruction.is) - machine.integer(instruction.it), instruction.old_integer_unread); return {}; };
                 return;
             case 0x32:
                 instruction.immediate = SignExtend((word >> 6) & 31, 5);
-                instruction.lower = SLY2_LOWER { machine.write_integer(instruction.it, machine.integer(instruction.is) + instruction.immediate); return {}; };
+                instruction.lower = SLY2_LOWER { machine.write_integer(instruction.it, machine.integer(instruction.is) + instruction.immediate, instruction.old_integer_unread); return {}; };
                 return;
             case 0x34:
-                instruction.lower = SLY2_LOWER { machine.write_integer(instruction.id, machine.integer(instruction.is) & machine.integer(instruction.it)); return {}; };
+                instruction.lower = SLY2_LOWER { machine.write_integer(instruction.id, machine.integer(instruction.is) & machine.integer(instruction.it), instruction.old_integer_unread); return {}; };
                 return;
             case 0x35:
-                instruction.lower = SLY2_LOWER { machine.write_integer(instruction.id, machine.integer(instruction.is) | machine.integer(instruction.it)); return {}; };
+                instruction.lower = SLY2_LOWER { machine.write_integer(instruction.id, machine.integer(instruction.is) | machine.integer(instruction.it), instruction.old_integer_unread); return {}; };
                 return;
             default: instruction.valid = false; instruction.lower = Nothing; return;
         }
@@ -854,7 +914,7 @@ constexpr void TakeLowerFunctionApart(uint32_t word, Instruction &instruction) {
             waits(integer_is);
             instruction.lower = SLY2_LOWER {
                 const uint32_t address = machine.integer(instruction.is);
-                machine.write_integer(instruction.is, address + 1);
+                machine.write_integer(instruction.is, address + 1, instruction.old_integer_unread);
                 return machine.load(address);
             };
             return;
@@ -864,7 +924,7 @@ constexpr void TakeLowerFunctionApart(uint32_t word, Instruction &instruction) {
             instruction.lower = SLY2_LOWER {
                 const uint32_t address = machine.integer(instruction.it);
                 machine.store(address, instruction.mask, (Words)machine.registers[instruction.is]);
-                machine.write_integer(instruction.it, address + 1);
+                machine.write_integer(instruction.it, address + 1, instruction.old_integer_unread);
                 return {};
             };
             return;
@@ -872,7 +932,7 @@ constexpr void TakeLowerFunctionApart(uint32_t word, Instruction &instruction) {
             writes();
             waits(integer_is);
             instruction.lower = SLY2_LOWER {
-                machine.write_integer(instruction.is, machine.integer(instruction.is) - 1);
+                machine.write_integer(instruction.is, machine.integer(instruction.is) - 1, instruction.old_integer_unread);
                 return machine.load(machine.integer(instruction.is));
             };
             return;
@@ -880,7 +940,7 @@ constexpr void TakeLowerFunctionApart(uint32_t word, Instruction &instruction) {
             vector_is(dest);
             waits(integer_it);
             instruction.lower = SLY2_LOWER {
-                machine.write_integer(instruction.it, machine.integer(instruction.it) - 1);
+                machine.write_integer(instruction.it, machine.integer(instruction.it) - 1, instruction.old_integer_unread);
                 machine.store(machine.integer(instruction.it), instruction.mask, (Words)machine.registers[instruction.is]);
                 return {};
             };
@@ -899,7 +959,7 @@ constexpr void TakeLowerFunctionApart(uint32_t word, Instruction &instruction) {
         case 0x3B: instruction.waits_for_q = true; instruction.lower = Nothing; return;  // WAITQ
         case 0x3C:
             vector_is(from_mask);
-            instruction.lower = SLY2_LOWER { machine.write_integer(instruction.it, Bits(machine.registers[instruction.is][instruction.from]) & 0xFFFF); return {}; };
+            instruction.lower = SLY2_LOWER { machine.write_integer(instruction.it, Bits(machine.registers[instruction.is][instruction.from]) & 0xFFFF, instruction.old_integer_unread); return {}; };
             return;
         case 0x3D:
             writes();
@@ -1073,6 +1133,11 @@ template <typename Upper, typename Lower>
     if (instruction.waits_for_q && machine.q_pending && machine.q_cycle > machine.cycle) wait = machine.q_cycle - machine.cycle;
     if (instruction.waits_for_p && machine.p_pending && machine.p_cycle > machine.cycle) wait = std::max(wait, machine.p_cycle - machine.cycle);
     machine.cycle += wait;
+    if (instruction.flags_delayed) {
+        machine.pass_flags();
+        machine.pass_flags(stall);
+        machine.pass_flags(wait);
+    }
 
     machine.target = -1;
     const Floats upper_result = upper();

@@ -160,15 +160,16 @@ public:
             }
             ends_.clear();
         }
-        std::string read;
+        std::string read, old_read;
         size_t flagged = 0, kept = 0;
         for (size_t step = 0; step < steps_.size(); ++step) {
             const bool needed = steps_[step].sets_flags && (all_flags_ || flags_read(step));
             flagged += steps_[step].sets_flags;
             kept += needed;
             read += needed ? "1," : "0,";
+            old_read += old_integer_read(step) ? "1," : "0,";
         }
-        std::printf("constexpr bool kFlagsRead%d[] = {%s};\n\n", number_, read.c_str());
+        std::printf("constexpr bool kFlagsRead%d[] = {%s};\nconstexpr bool kOldIntegerRead%d[] = {%s};\n\n", number_, read.c_str(), number_, old_read.c_str());
         std::printf("[[gnu::flatten]] Vu1End Program%d(Vu1 &vu, uint32_t start) {\n"
                     "    FlagPipeline mac_flags, clip_flags;\n    Machine machine(vu, mac_flags, clip_flags);\n    int32_t taken = -1;\n    uint32_t wait = 0;\n"
                     "    switch (start) {\n%s        default: return Vu1End::kNoSuchStart;\n    }\n%s}\n\n",
@@ -180,6 +181,7 @@ private:
     // What the search for flags that are read needs of a step.
     struct Step {
         bool sets_flags = false, reads_flags = false;
+        bool decides = false;  // a branch that compares integer registers, which it sees as they were before the instruction right before it
         bool leaves = false;  // the program ends after it or goes on in the interpreter
         uint32_t stall = 0;
         std::set<size_t> next;
@@ -208,6 +210,10 @@ private:
         return false;
     }
 
+    bool old_integer_read(size_t step) const {
+        return steps_[step].leaves || std::any_of(steps_[step].next.begin(), steps_[step].next.end(), [&](size_t next) { return steps_[next].decides; });
+    }
+
     uint32_t size() const { return static_cast<uint32_t>(program_.size() * 8); }
 
     std::string label(const Place &place) {
@@ -232,7 +238,7 @@ private:
 
     std::string interpret(const std::string &address, const Pipeline &before, const char *branch) {
         if (writing_) steps_[*writing_].leaves = true;
-        return "return GoOn(machine, " + address + ", " + text(before) + ", " + branch + ");";
+        return "return GoOn(machine, " + address + ", " + text(before) + ", " + branch + ", kAllFlags);";
     }
 
     // The statement that goes on at an address.
@@ -270,8 +276,10 @@ private:
         steps_[number].stall = stall;
         steps_[number].sets_flags = SetsMacFlags(code.words);
         steps_[number].reads_flags = ReadsFlags(code);
-        char step[128];
-        std::snprintf(step, sizeof step, "Do<%#llxull, %u, %u, kFlagsRead%d[%zu]>(machine);\n", static_cast<unsigned long long>(code.words), place.address, stall, number_, number);
+        steps_[number].decides = code.jump == Jump::kPerhaps;
+        char step[192];
+        std::snprintf(step, sizeof step, "Do<%#llxull, %u, %u, kFlagsRead%d[%zu], kOldIntegerRead%d[%zu], kAllFlags>(machine);\n",
+                      static_cast<unsigned long long>(code.words), place.address, stall, number_, number, number_, number);
         const bool waits = instruction.waits_for_q || instruction.waits_for_p;
         body_ += std::string(waits ? "    wait = " : "    ") + step;
         if (code.jump != Jump::kNone) body_ += "    taken = machine.target;\n";
@@ -281,10 +289,10 @@ private:
             steps_[number].leaves = true;
             const std::string next = std::to_string(following);
             if (!branch) {
-                body_ += "    return End(machine, " + next + ");\n";
+                body_ += "    return End(machine, " + next + ", kAllFlags);\n";
                 ends_.insert(following);
             } else {
-                body_ += "    return End(machine, taken >= 0 ? taken : " + next + ");\n";
+                body_ += "    return End(machine, taken >= 0 ? taken : " + next + ", kAllFlags);\n";
                 if (branch->jump == Jump::kPerhaps) ends_.insert(following);
                 if (branch->jump != Jump::kRegister) ends_.insert(branch->target);
             }
@@ -366,6 +374,7 @@ int main(int argument_count, char **arguments) {
         all_flags |= NeedsAllFlags(program);  // the flags stay from one program to the next
         programs.push_back(std::move(program));
     }
+    std::printf("constexpr bool kAllFlags = %s;  // whether a program reads the status's sticky bits\n\n", all_flags ? "true" : "false");
     for (int index = 1; index < argument_count; index += 2) {
         std::vector<uint64_t> &program = programs[static_cast<size_t>(index / 2)];
         std::vector<uint32_t> starts;

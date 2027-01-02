@@ -163,10 +163,12 @@ the interpreter (`host/vu1.cpp`) runs the rest, and all with `SLY2_INTERPRET_VU1
 threads (`common/parallel.cpp`), also sprites that read their own target when they do not read what they drew. `SLY2_TRACE_FRAMES=1` prints the
 frames of each second, the longest gap between two, and the processor time each thread took for a frame: compare that, not the frames, since other work on the
 machine changes those. Paris roofs (`first_paris_level.txt`, 2026-12-31, on a fast Mac): 60 in every second (56 before, 43 while the machine was busy), with game 1.0 ms,
-VU1 5.9, GS 4.4, window 5.6; the threads run beside one another, so the longest counts. On a Steam Deck (2027-01-02, half a minute of scripted play) the median is 60 everywhere, but the hubs of
-level rows 12 and 27 still dip, to 51 and 55 in the worst second: VU1 takes up to 19 ms there, the GS 15, and 16.7 is the limit. The translator leaves out the MAC flags that
+VU1 5.9, GS 4.4, window 5.6; the threads run beside one another, so the longest counts. On a Steam Deck (2027-01-02, half a minute of scripted
+play in each of the eight hubs) the median is 60 everywhere; VU1 and the GS take up to 15 ms in the heaviest seconds (level rows 2, 8, 12), and 16.7 is the limit. Row 17 stops once for
+0.2 to 0.4 s in the same part of the script, which is older than the work on VU1 and not looked into. The translator leaves out the MAC flags that
 nothing can read (1120 of 1299), and what is left of an operation is the host's own with denormals flushed. After a change to VU1 run with `SLY2_CHECK_VU1=1`: each program is run by the
-interpreter too and compared. A call that gets the VU1 `Machine` has the compiler keep its registers in memory: all that a step does is inlined. Two runs of one
+interpreter too and compared. A call that gets the VU1 `Machine` has the compiler keep all of it in memory, for the whole program: everything that a step or an end does is inlined.
+Flags that show four cycles late are in a `FlagDelay` there, and in a queue in the interpreter. Two runs of one
 script drift apart as soon as frames are late, so compare the ratio of two threads' times, of which a change touches one. The game's clock follows real time, between a frame of 1/60 s (less with `--fps` above 60) and one of 1/30 s.
 
 **Late frames:** the game waits for a 60 Hz tick after each frame. One that is late for its tick is shown when it is drawn and the next begins at once;
