@@ -3,6 +3,7 @@ mod builder;
 mod bundle;
 mod config;
 mod disc;
+mod downloads;
 mod folders;
 mod logs;
 mod mods;
@@ -12,6 +13,7 @@ mod update;
 
 use config::{DisplayMode, InstalledVersion, LauncherConfig, PutOff};
 use disc::{FoundVersion, ScanEvent, VersionDefinition};
+use downloads::{Offer, Published};
 use folders::{Entry, Listing};
 use mods::Mod;
 use port::Launch;
@@ -50,6 +52,8 @@ struct LauncherState {
     game_running: Arc<AtomicBool>,
     /// The release that was found, for its installation.
     update: Arc<Mutex<Option<Update>>>,
+    /// The mods that can be downloaded, once they were asked for.
+    published: Arc<Mutex<Option<Vec<Published>>>>,
 }
 
 /// The build that runs: its process and whether the user stopped it.
@@ -441,6 +445,53 @@ fn remove_mod(
         settings.switched_off.remove(&name);
     }
     config::save(&core.data_root, &core.config).map_err(|error| error.to_string())
+}
+
+/// The mods that can be downloaded for a game. They are asked for once, and again when `again` is set.
+#[tauri::command]
+async fn find_mods(
+    game_id: String,
+    again: bool,
+    state: State<'_, LauncherState>,
+) -> Result<Vec<Offer>, String> {
+    validate_game_id(&game_id)?;
+    let known = state.published.lock().map_err(lock_error)?.clone();
+    let published = match known.filter(|_| !again) {
+        Some(known) => known,
+        None => {
+            let found = downloads::find(&downloads::Source::default())
+                .await
+                .map_err(|error| format!("Could not look for mods: {error}."))?;
+            *state.published.lock().map_err(lock_error)? = Some(found.clone());
+            found
+        }
+    };
+    let core = state.core.lock().map_err(lock_error)?;
+    let installed = mods::list(
+        &mods::folder(&core.data_root, &game_id),
+        &Default::default(),
+    );
+    Ok(downloads::offers(&published, &game_id, &installed))
+}
+
+/// Downloads a mod that `find_mods` found, or its newer version. Returns its name for people.
+#[tauri::command]
+async fn install_mod(
+    game_id: String,
+    id: String,
+    state: State<'_, LauncherState>,
+) -> Result<String, String> {
+    validate_game_id(&game_id)?;
+    let folder = mods::folder(&state.core.lock().map_err(lock_error)?.data_root, &game_id);
+    let published = state
+        .published
+        .lock()
+        .map_err(lock_error)?
+        .clone()
+        .unwrap_or_default();
+    downloads::install(&published, &id, &folder, &game_id)
+        .await
+        .map_err(|error| format!("Could not install the mod: {error}."))
 }
 
 /// Switches one mod, or all of the game's together when no name is given.
@@ -937,12 +988,25 @@ fn launch_game(
     let with_mods = mods::supported(&game_id)
         && mods::gather(&mods::folder(&data_root, &game_id), &settings, &active_mods)
             .map_err(|error| format!("Could not prepare the mods: {error}"))?;
-    let mod_arguments = if mods::supported(&game_id) {
+    let mut mod_arguments = if mods::supported(&game_id) {
         mods::arguments(&mods::folder(&data_root, &game_id), &settings)
             .map_err(|error| format!("Could not prepare the mods: {error}"))?
     } else {
         Vec::new()
     };
+    // Only a program compiled here can be that old: one that came with the launcher is as new as it, and one picked by hand is not ours.
+    if !mod_arguments.is_empty()
+        && port == builder::built_program(&data_root, &game_id)
+        && !mods::taken_by(&port).map_err(|error| format!("Could not read the game: {error}"))?
+    {
+        if settings.enabled {
+            return Err(
+                "The game was compiled before it could load mods. Rebuild it, or turn mods off."
+                    .to_owned(),
+            );
+        }
+        mod_arguments.clear();
+    }
     let mut command = bundle::system_command(&port);
     if with_mods {
         command.env("SLY2_TEXTURE_PACK", &active_mods);
@@ -1044,6 +1108,7 @@ fn main() {
         build: Arc::new(Mutex::new(None)),
         game_running: Arc::new(AtomicBool::new(false)),
         update: Arc::new(Mutex::new(None)),
+        published: Arc::new(Mutex::new(None)),
     };
     let running = state.clone();
 
@@ -1071,6 +1136,8 @@ fn main() {
             open_mods_folder,
             add_mod,
             remove_mod,
+            find_mods,
+            install_mod,
             switch_mod,
             list_folder,
             list_places,
@@ -1113,6 +1180,7 @@ mod tests {
             build: Arc::default(),
             game_running: Arc::default(),
             update: Arc::default(),
+            published: Arc::default(),
         }
     }
 

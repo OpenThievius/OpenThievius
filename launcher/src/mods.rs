@@ -14,7 +14,7 @@ use std::{
 use walkdir::WalkDir;
 
 const NAME_LENGTH: usize = 16;
-const MANIFEST: &str = "openthievius-mod.json";
+pub const MANIFEST: &str = "openthievius-mod.json";
 /// The list the game reads (`--mods`), and what it writes beside it about each mod.
 const LIST: &str = "plugins.json";
 const STATUS: &str = "status.json";
@@ -35,6 +35,7 @@ pub struct Mod {
     /// What a native mod calls itself, and says it does.
     pub title: Option<String>,
     pub description: Option<String>,
+    pub version: Option<String>,
     /// Why the game left a native mod out, the last time it ran.
     pub problem: Option<String>,
     pub textures: usize,
@@ -95,6 +96,7 @@ pub fn list(mods: &Path, settings: &ModSettings) -> Vec<Mod> {
                     kind: Kind::Native,
                     title: text("name"),
                     description: text("description"),
+                    version: text("version"),
                     problem: refused.remove(&name),
                     bytes: size(&files(&folder)),
                     enabled,
@@ -136,13 +138,13 @@ fn invalid(text: impl Into<String>) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidInput, text.into())
 }
 
-fn manifest(folder: &Path) -> io::Result<Value> {
+pub fn manifest(folder: &Path) -> io::Result<Value> {
     serde_json::from_slice(&fs::read(folder.join(MANIFEST))?)
         .map_err(|error| invalid(format!("its {MANIFEST} cannot be read ({error})")))
 }
 
 /// The name the manifest's `plugin` table has for this computer.
-fn platform() -> String {
+pub fn platform() -> String {
     let arch = match (std::env::consts::OS, std::env::consts::ARCH) {
         ("macos", "aarch64") => "arm64",
         (_, arch) => arch,
@@ -293,6 +295,14 @@ pub fn arguments(mods: &Path, settings: &ModSettings) -> io::Result<Vec<OsString
         json!({ "format": 1, "mods": entries }).to_string(),
     )?;
     Ok(vec!["--mods".into(), written.into()])
+}
+
+/// Whether a program compiled here is recent enough to take the arguments for native mods. An older one stops at them.
+pub fn taken_by(program: &Path) -> io::Result<bool> {
+    let option = b"--no-mods";
+    Ok(fs::read(program)?
+        .windows(option.len())
+        .any(|bytes| bytes == option))
 }
 
 /// Puts the pictures of every mod that is on into `active`, the one folder the game reads. Of two pictures for the same texture
@@ -478,6 +488,17 @@ mod tests {
                 .unwrap()
                 .is_empty()
         );
+    }
+
+    #[test]
+    fn a_program_from_before_native_mods_is_recognized() {
+        let root = tempfile::tempdir().unwrap();
+        let taken = ["usage: [--show]", "usage: [--no-mods]"].map(|usage| {
+            let program = root.path().join("program");
+            fs::write(&program, usage).unwrap();
+            taken_by(&program).unwrap()
+        });
+        assert_eq!(taken, [false, true]);
     }
 
     #[test]

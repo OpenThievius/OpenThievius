@@ -62,6 +62,25 @@ fn main() {
 
     let serialized = serde_json::to_string(&definitions).expect("serialize definitions");
     println!("cargo:rustc-env=SUPPORTED_VERSIONS={serialized}");
+    println!("cargo:rustc-env=MOD_INTERFACE={}", mod_interface(repo));
+}
+
+/// The version of the mod interface that the port has, as `MAJOR.MINOR`.
+fn mod_interface(repo: &Path) -> String {
+    let header = repo.join("port/sdk/include/openthievius/mod.h");
+    println!("cargo:rerun-if-changed={}", header.display());
+    let text = fs::read_to_string(&header)
+        .unwrap_or_else(|error| panic!("read {}: {error}", header.display()));
+    ["MAJOR", "MINOR"]
+        .map(|part| {
+            text.lines()
+                .find_map(|line| {
+                    line.strip_prefix(&format!("#define OPENTHIEVIUS_MOD_API_{part} "))
+                })
+                .unwrap_or_else(|| panic!("{} has no {part} version", header.display()))
+                .trim()
+        })
+        .join(".")
 }
 
 fn verify_project_definitions(repo: &Path, game: &Value) {

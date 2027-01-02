@@ -47,8 +47,8 @@ plugins/
 ```
 
 The port reads `--mods FILE` (or `SLY2_MODS`); started with a window and without it, `plugins/plugins.json` in the player's data
-folder. `--no-mods` loads nothing. The order of the list is the load order. The launcher writes this list for the mods added on its Mods page
-([the launcher](../launcher/README.md#mods)).
+folder. `--no-mods` loads nothing. The order of the list is the load order. The launcher writes this list for the mods on its Mods page,
+which also downloads those of OpenThievius-mods ([the launcher](../launcher/README.md#mods)).
 
 ## The manifest: `openthievius-mod.json`
 

@@ -13,6 +13,7 @@ import type {
   GameId,
   LaunchFinished,
   Mod,
+  ModOffer,
   ScanFinished,
   SetupFinished,
   SetupProgress,
@@ -76,6 +77,13 @@ class Launcher {
   checkingUpdate = $state(false);
   updating = $state<UpdateProgress | null>(null);
   updateError = $state('');
+  /** The mods that can be downloaded, for the games that were asked about. */
+  offers = $state<Partial<Record<GameId, ModOffer[]>>>({});
+  lookingForMods = $state(false);
+  /** Why the mods that can be downloaded are not known. */
+  offersError = $state('');
+  /** The mod that is being downloaded. */
+  installing = $state('');
   /** What is asked for in the launcher's own file picker. */
   picking = $state<PickRequest | null>(null);
   private pickEnded?: (path: string | null) => void;
@@ -141,6 +149,18 @@ class Launcher {
 
   modsOf(game: GameId): Mod[] {
     return this.snapshot?.mods[game] ?? [];
+  }
+
+  /** The newer version of a mod that can be downloaded. */
+  updateOf(game: GameId, name: string): ModOffer | undefined {
+    return this.offers[game]?.find((offer) => offer.id === name && offer.update && !offer.problem);
+  }
+
+  /** Whether a mod of any game has a newer version. */
+  hasModUpdates(): boolean {
+    return Object.values(this.offers).some((offers) =>
+      offers.some((offer) => offer.update && !offer.problem)
+    );
   }
 
   playsWithMods(game: GameId): boolean {
@@ -279,6 +299,8 @@ class Launcher {
       await this.refresh();
       if (this.snapshot?.handheld) controller.use('xbox');
       void this.checkUpdate(false);
+      for (const game of Object.keys(this.snapshot?.mods ?? {}))
+        void this.lookForMods(game as GameId);
       if (this.snapshot?.startup_status) this.say(this.snapshot.startup_status, 'error');
       if (this.snapshot?.config.disc_folder) await this.scan();
     });
@@ -507,7 +529,40 @@ class Launcher {
       const name = await invoke<string>('add_mod', { gameId: game, path });
 
       await this.refresh();
+      await this.lookForMods(game);
       this.say(`${name} was added.`, 'success');
+    });
+  }
+
+  /** Asks which mods can be downloaded: the repository the first time or `again`, and else what it answered before. */
+  async lookForMods(game: GameId, again = false) {
+    this.lookingForMods = true;
+
+    try {
+      this.offers[game] = await invoke<ModOffer[]>('find_mods', { gameId: game, again });
+      this.offersError = '';
+    } catch (error) {
+      this.offersError = String(error);
+    } finally {
+      this.lookingForMods = false;
+    }
+  }
+
+  /** Downloads a mod, or its newer version in place of the one that is there. */
+  installMod(game: GameId, offer: ModOffer) {
+    if (this.installing) return;
+    this.installing = offer.id;
+
+    return this.attempt(async () => {
+      try {
+        const title = await invoke<string>('install_mod', { gameId: game, id: offer.id });
+
+        await this.refresh();
+        await this.lookForMods(game);
+        this.say(`${title} ${offer.version} was installed.`, 'success');
+      } finally {
+        this.installing = '';
+      }
     });
   }
 
@@ -523,6 +578,7 @@ class Launcher {
     return this.attempt(async () => {
       await invoke('remove_mod', { gameId: game, name });
       await this.refresh();
+      await this.lookForMods(game);
     });
   }
 

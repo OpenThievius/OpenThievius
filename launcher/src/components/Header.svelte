@@ -22,7 +22,11 @@
         aria-current={launcher.page === tab.id ? 'page' : undefined}
         onclick={() => (launcher.page = tab.id)}
       >
-        <Icon name={tab.id} />{tab.name}
+        <Icon name={tab.id} />{tab.name}{#if tab.id === 'mods' && launcher.hasModUpdates()}<span
+            class="news"
+            role="img"
+            aria-label="Updates"
+          ></span>{/if}
       </button>
     {/each}
   </nav>
@@ -46,6 +50,12 @@
 </header>
 
 <style>
+  .news {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
   img {
     width: 32px;
     height: 32px;
