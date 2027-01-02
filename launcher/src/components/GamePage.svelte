@@ -418,15 +418,13 @@
   }
   .title {
     display: grid;
-    justify-items: center;
+    justify-items: start;
     flex: 0 1 auto;
     gap: 6px;
     min-width: 0;
-    padding: 18px 30px;
-    border-radius: var(--radius);
-    background: var(--panel);
-    box-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
-    text-align: center;
+    /* The name is written on the picture: the shadow keeps it readable on a light part. */
+    text-shadow: 0 2px 18px rgb(0 0 0 / 0.8);
+    text-align: left;
   }
   .title h1 {
     color: var(--text);
@@ -446,7 +444,6 @@
   .facts {
     display: flex;
     flex-wrap: wrap;
-    justify-content: center;
     align-items: center;
     gap: 10px;
   }
