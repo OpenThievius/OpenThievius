@@ -1,0 +1,10 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of unsorted/fun_002113b8.c (sly2-decomp, GPL-3.0-or-later).
+
+The subtitle global is a SUBTITLE object.
+
+<<<<<<< old
+extern s32 g_subtitle;
+=======
+extern struct SUBTITLE g_subtitle;
+>>>>>>> new

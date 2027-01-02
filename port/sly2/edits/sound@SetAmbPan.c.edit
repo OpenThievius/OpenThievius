@@ -1,0 +1,10 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of sound/SetAmbPan.c (sly2-decomp, GPL-3.0-or-later).
+
+The local pan view refers to the same ambient object passed to SetAmbGrf.
+
+<<<<<<< old
+        SetAmbGrf(pamb, 0x20, 0x20);
+=======
+        SetAmbGrf((struct AMB *)pamb, 0x20, 0x20);
+>>>>>>> new

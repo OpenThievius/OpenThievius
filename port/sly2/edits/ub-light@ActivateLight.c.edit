@@ -1,0 +1,11 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of ub-light/ActivateLight.c (sly2-decomp, GPL-3.0-or-later).
+
+LIGHT derives from LO at the beginning of the C++ object. The C view
+needs an explicit conversion when adding it to the LO hierarchy.
+
+<<<<<<< old
+    AddLoHierarchy(light);
+=======
+    AddLoHierarchy((struct LO *)light);
+>>>>>>> new

@@ -1,0 +1,10 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of splice-gc-wipe/CGc_FFindScreen.c (sly2-decomp, GPL-3.0-or-later).
+
+The screen list is a DL, as in the other screen-list operations.
+
+<<<<<<< old
+extern s32 g_gc;
+=======
+extern struct DL g_gc;
+>>>>>>> new

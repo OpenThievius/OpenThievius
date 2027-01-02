@@ -1,0 +1,16 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of ub-light/OnLightRemove.c (sly2-decomp, GPL-3.0-or-later).
+
+LIGHT has LO as its first base. Declare LO at file scope for the C prototype.
+
+<<<<<<< old
+void RemoveAloHierarchy(struct LO *plo);
+=======
+struct LO;
+void RemoveAloHierarchy(struct LO *plo);
+>>>>>>> new
+<<<<<<< old
+    RemoveAloHierarchy(light);
+=======
+    RemoveAloHierarchy((struct LO *)light);
+>>>>>>> new

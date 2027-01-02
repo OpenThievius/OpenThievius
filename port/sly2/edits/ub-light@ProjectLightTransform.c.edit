@@ -1,0 +1,17 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of ub-light/ProjectLightTransform.c (sly2-decomp, GPL-3.0-or-later).
+
+LIGHT starts with the LO base used by this operation. Give the
+prototype's tag file scope in the C view.
+
+<<<<<<< old
+void func_001A5E80(struct LO *lo);
+=======
+struct LO;
+void func_001A5E80(struct LO *lo);
+>>>>>>> new
+<<<<<<< old
+    func_001A5E80(light);
+=======
+    func_001A5E80((struct LO *)light);
+>>>>>>> new

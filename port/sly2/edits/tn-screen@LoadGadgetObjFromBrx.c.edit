@@ -1,19 +1,10 @@
 SPDX-License-Identifier: GPL-3.0-or-later
 Host edits of tn-screen/LoadGadgetObjFromBrx.c (sly2-decomp, GPL-3.0-or-later).
 
-LoadGadgetObjFromBrx reads SO::pphys through a view at retail's 0xE8, which on a host is SO::globset: its two float stores landed in the object itself
-(SO::ploChildEnd's upper half). SOVIEW, which staging lays out as SO (c_views.py), says where it is.
+The local gadget view begins with its SO base.
 
 <<<<<<< old
-#include "types.h"
-struct SO;
+    CSo_LoadFromBrx(gadget, pbis);
 =======
-#include "types.h"
-#include "soview.h"
-struct SO;
->>>>>>> new
-<<<<<<< old
-    u8 unknown_0x0[0xE8];
-=======
-    u8 unknown_0x0[__builtin_offsetof(struct SOVIEW, pphys)];
+    CSo_LoadFromBrx((struct SO *)gadget, pbis);
 >>>>>>> new

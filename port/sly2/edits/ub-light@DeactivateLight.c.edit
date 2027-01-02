@@ -1,0 +1,10 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of ub-light/DeactivateLight.c (sly2-decomp, GPL-3.0-or-later).
+
+LIGHT has LO as its first base.
+
+<<<<<<< old
+    RemoveLoHierarchy(light);
+=======
+    RemoveLoHierarchy((void *)light);
+>>>>>>> new

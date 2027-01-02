@@ -1,0 +1,17 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of ub-light/TranslateLightToPos.c (sly2-decomp, GPL-3.0-or-later).
+
+The light's transform fields occupy the same prefix as XFM's fields.
+Declare XFM at file scope for the C prototype.
+
+<<<<<<< old
+void TranslateXfmToPos(struct XFM *pxfm, QW pos);
+=======
+struct XFM;
+void TranslateXfmToPos(struct XFM *pxfm, QW pos);
+>>>>>>> new
+<<<<<<< old
+    TranslateXfmToPos(light, pos);
+=======
+    TranslateXfmToPos((struct XFM *)light, pos);
+>>>>>>> new
