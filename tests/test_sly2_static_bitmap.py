@@ -18,7 +18,7 @@ SOURCE = Path(os.environ.get("OPENTHIEVIUS_SOURCE_SLY2") or ROOT.parent / "sly2-
 UNIT = "puffer-slotheap/InitStaticBitmapA_thunk_file.c"
 
 
-@unittest.skipUnless((SOURCE / "src" / UNIT).is_file() and shutil.which("clang"), "needs sly2-decomp and clang")
+@unittest.skipUnless((SOURCE / "src" / UNIT).is_file() and shutil.which("clang"), "needs a sly2-decomp checkout and clang")
 class StaticBitmapTest(unittest.TestCase):
     def test_initializer_compiles_with_header_pointer_conversions(self):
         source = (SOURCE / "src" / UNIT).read_text()
