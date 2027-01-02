@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 mod builder;
 mod bundle;
+mod changes;
 mod config;
 mod disc;
 mod downloads;
@@ -11,6 +12,7 @@ mod port;
 mod saves;
 mod update;
 
+use changes::Change;
 use config::{DisplayMode, InstalledVersion, LauncherConfig, PutOff};
 use disc::{FoundVersion, ScanEvent, VersionDefinition};
 use downloads::{Offer, Published};
@@ -76,6 +78,8 @@ struct AppSnapshot {
     included: Vec<String>,
     /// The mods of each game whose port loads any.
     mods: BTreeMap<String, Vec<Mod>>,
+    /// What each game's port does differently that can be switched.
+    changes: BTreeMap<String, Vec<Change>>,
     startup_status: Option<String>,
     /// The channel that updates come from, or nothing when this launcher cannot replace itself.
     update_channel: Option<Channel>,
@@ -247,6 +251,12 @@ fn get_state(app: AppHandle, state: State<'_, LauncherState>) -> Result<AppSnaps
             .map(|game| {
                 let folder = core.data_root.join(game).join("saves");
                 (game.to_owned(), saves::summary(&folder))
+            })
+            .into(),
+        changes: GAMES
+            .map(|game| {
+                let folder = core.data_root.join(game);
+                (game.to_owned(), changes::list(game, &folder))
             })
             .into(),
         startup_status: core.startup_status.clone(),
@@ -511,6 +521,23 @@ fn switch_mod(
         Some(name) => drop(settings.switched_off.insert(name)),
     }
     config::save(&core.data_root, &core.config).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+fn switch_change(
+    game_id: String,
+    key: String,
+    on: bool,
+    state: State<'_, LauncherState>,
+) -> Result<(), String> {
+    validate_game_id(&game_id)?;
+    // the running game keeps the same file
+    if state.game_running.load(Ordering::Acquire) {
+        return Err("Close the game before changing this.".to_owned());
+    }
+    let core = state.core.lock().map_err(lock_error)?;
+    changes::switch(&game_id, &core.data_root.join(&game_id), &key, on)
+        .map_err(|error| format!("Could not save the change: {error}"))
 }
 
 /// Not on the main thread: a drive can take seconds to wake up.
@@ -1139,6 +1166,7 @@ fn main() {
             find_mods,
             install_mod,
             switch_mod,
+            switch_change,
             list_folder,
             list_places,
             identify_disc,

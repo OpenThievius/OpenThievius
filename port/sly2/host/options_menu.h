@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// The rows mods add to the game's Options page, beside the game's own (src/smartguard-ac), and the camera's left and right they may turn.
+// The rows the port and mods add to the game's Options page, beside the game's own (src/smartguard-ac), and the camera's left and right.
 #ifndef SLY2_HOST_OPTIONS_MENU_H
 #define SLY2_HOST_OPTIONS_MENU_H
 #include "pausemenu.h"

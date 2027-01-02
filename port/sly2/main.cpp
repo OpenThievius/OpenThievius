@@ -61,6 +61,8 @@
 #include "memcard_services.h"
 #include "mmio.h"
 #include "mods.h"
+#include "cutscene.h"
+#include "settings.h"
 #include "openrac/native_gs.h"
 #include "pad_source.h"
 #include "platform/audio.h"
@@ -154,6 +156,11 @@ int main(int argument_count, char **arguments) {
     if (disc) say("globals filled from the disc%s: %lld\n", "", sly2_host_load_disc_data());
     const std::string data_folder = show ? sly2::host::default_data_folder() : "";
     const std::string save_folder = data_folder + "/saves";
+    // the launcher names the folder it keeps the game's data in, and writes its switches to the same file
+    const char *launcher_folder = getenv("OPENTHIEVIUS_GAME_DATA_DIR");
+    const std::string settings_folder = launcher_folder && *launcher_folder ? launcher_folder : data_folder;
+    if (!settings_folder.empty()) sly2::host::open_settings(settings_folder + "/settings.txt");
+    sly2::host::set_port_skips(sly2::host::settings().skip_movies, sly2::host::settings().skip_scenes);
     if (!data_folder.empty() && card == nullptr) card = save_folder.c_str();
     if (card && sly2_host_memcard_insert(0, 0, card, 1) != 0) { say("%s is not a memory card: %lld\n", card, 0); return 2; }
     static sly2::host::InputScript script;

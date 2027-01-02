@@ -12,6 +12,7 @@ HOST = PORT / "sly2" / "host"
 PROGRAM = r"""
 #include <cstdio>
 #include <cstring>
+#include <unistd.h>
 #include "cutscene.h"
 #include "scene_skip.h"
 
@@ -29,6 +30,15 @@ static void Tick(int binoculars, unsigned buttons) {
 
 int main(int, char **arguments) {
     const char *scenario = arguments[1];
+    if (!strcmp(scenario, "port")) {  // the port's own skip: Start held for a second, no mod
+        sly2::host::set_port_skips(false, true);
+        sly2_host_scene_binoculars(1);
+        Tick(1, 0);
+        Tick(1, kGameStart);
+        usleep(1100000);
+        Tick(1, kGameStart);
+        return 0;
+    }
     if (strcmp(scenario, "no mod")) sly2::host::set_cutscene_judge(SkipOnStart);
     if (!strcmp(scenario, "keypad")) {  // the world's count alone is not a scene
         Tick(1, kGameStart);
@@ -81,6 +91,9 @@ class SceneSkipTest(unittest.TestCase):
 
     def test_without_a_mod_the_scene_and_start_are_the_games(self):
         self.assertEqual(self.lines("no mod"), ["0 0"] * 4)
+
+    def test_start_held_for_a_second_skips_without_a_mod_when_the_port_skips_scenes(self):
+        self.assertEqual(self.ticks("port"), ["1 0", "1 0", "1 1"])
 
     def test_each_scene_has_another_number(self):
         self.assertEqual([line for line in self.lines("next") if line.startswith("asked")], ["asked 2 1", "asked 2 2"])

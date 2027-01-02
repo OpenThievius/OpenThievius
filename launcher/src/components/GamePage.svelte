@@ -6,14 +6,18 @@
   import BuildProgress from './BuildProgress.svelte';
   import Icon, { type IconName } from './Icon.svelte';
   import Menu, { type MenuItem } from './Menu.svelte';
+  import Switch from './Switch.svelte';
 
-  type Tile = 'saves' | 'display' | 'program';
+  type Tile = 'saves' | 'display' | 'changes' | 'program';
 
   const resolutions = [1, 2, 3, 4, 5, 6, 7, 8];
 
-  let tile = $state<Tile>('saves');
+  let chosenTile = $state<Tile>('saves');
 
   const game = $derived(gameById(launcher.selectedGame));
+  const changes = $derived(launcher.changesOf(game.id));
+  // A game without switches has no tile for them.
+  const tile = $derived(chosenTile === 'changes' && !changes.length ? 'saves' : chosenTile);
   const versions = $derived(launcher.versionsOf(game.id));
   const version = $derived(launcher.versionOf(game.id));
   const playable = $derived(launcher.isPlayable(game.id));
@@ -103,6 +107,17 @@
         value: display === 'windowed' ? 'Window' : 'Full screen',
         line: resolution ? `${resolution}× resolution` : 'Automatic resolution'
       },
+      ...(changes.length
+        ? [
+            {
+              id: 'changes' as const,
+              name: 'Fixes and changes',
+              icon: 'build' as const,
+              value: `${changes.filter((change) => change.on).length} of ${changes.length} on`,
+              line: 'What the port does differently'
+            }
+          ]
+        : []),
       {
         id: 'program',
         name: 'Game program',
@@ -136,8 +151,8 @@
     event.preventDefault();
     const index = tiles.findIndex((entry) => entry.id === tile);
 
-    tile = tiles[(index + change + tiles.length) % tiles.length].id;
-    document.getElementById(`tile-${tile}`)?.focus();
+    chosenTile = tiles[(index + change + tiles.length) % tiles.length].id;
+    document.getElementById(`tile-${chosenTile}`)?.focus();
   }
 </script>
 
@@ -220,7 +235,7 @@
           aria-selected={tile === entry.id}
           aria-controls="tile-panel"
           tabindex={tile === entry.id ? 0 : -1}
-          onclick={() => (tile = entry.id)}
+          onclick={() => (chosenTile = entry.id)}
         >
           <span class="tile-name"><Icon name={entry.icon} size={16} />{entry.name}</span>
           <span class="tile-value">{entry.value}</span>
@@ -282,6 +297,21 @@
             {/each}
           </select>
         </div>
+      {:else if tile === 'changes'}
+        <h2>Fixes and changes</h2>
+        {#each changes as change (change.key)}
+          <div class="setting">
+            <div>
+              <h3>{change.title}</h3>
+              <p>{change.description}</p>
+            </div>
+            <Switch
+              label={change.title}
+              on={change.on}
+              onchange={(on) => void launcher.switchChange(game.id, change.key, on)}
+            />
+          </div>
+        {/each}
       {:else}
         <h2>Game program</h2>
         <div class="setting">
@@ -457,7 +487,8 @@
 
   .tiles {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
     gap: 12px;
     outline: none;
   }

@@ -67,6 +67,13 @@ export interface LauncherConfig {
   mods: Record<string, ModSettings>;
 }
 
+export interface Change {
+  key: string;
+  title: string;
+  description: string;
+  on: boolean;
+}
+
 export interface SavesSummary {
   bytes: number;
   modified: number | null;
@@ -82,6 +89,7 @@ export interface AppSnapshot {
   programs: Record<string, string>;
   included: GameId[];
   mods: Record<string, Mod[]>;
+  changes: Record<string, Change[]>;
   startup_status: string | null;
   /** Null when this launcher cannot replace itself. */
   update_channel: UpdateChannel | null;
