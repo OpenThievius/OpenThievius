@@ -226,8 +226,9 @@ int main(int argument_count, char **arguments) {
     sly2::host::DisplayWindowConfig config;
     config.hidden = !show;
     config.fullscreen = !windowed;
-    config.width = show ? 960 : 640;  // 4:3, the shape the picture is shown at
-    config.height = show ? 720 : 480;
+    config.widescreen = sly2::host::settings().widescreen;
+    config.height = show ? 720 : 480;  // the width follows the shape the picture is shown at
+    config.width = config.widescreen ? (show ? 1280 : 854) : (show ? 960 : 640);
     config.vsync = false;
     config.picture_width = 512;
     config.software = true;

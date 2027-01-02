@@ -30,6 +30,12 @@ const SLY2: &[Entry] = &[
         "The right stick turns the camera the other way. Also on the game's Options page.",
         false,
     ),
+    (
+        "widescreen",
+        "Widescreen",
+        "A 16:9 picture that shows more at the sides. The HUD and menus are still stretched.",
+        false,
+    ),
 ];
 
 #[derive(Debug, Serialize)]
@@ -109,7 +115,7 @@ mod tests {
     #[test]
     fn without_a_file_the_switches_are_as_the_port_has_them() {
         let folder = tempfile::tempdir().unwrap();
-        assert_eq!(states(folder.path()), [true, true, false]);
+        assert_eq!(states(folder.path()), [true, true, false, false]);
     }
 
     #[test]
@@ -117,7 +123,7 @@ mod tests {
         let folder = tempfile::tempdir().unwrap();
         switch("sly2", folder.path(), "skip_movies", false).unwrap();
         switch("sly2", folder.path(), "camera_reversed", true).unwrap();
-        assert_eq!(states(folder.path()), [false, true, true]);
+        assert_eq!(states(folder.path()), [false, true, true, false]);
     }
 
     #[test]

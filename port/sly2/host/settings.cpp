@@ -23,6 +23,7 @@ void open_settings(const std::string &path) {
         if (name == "camera_reversed") settings().camera_reversed = value != 0;
         if (name == "skip_movies") settings().skip_movies = value != 0;
         if (name == "skip_scenes") settings().skip_scenes = value != 0;
+        if (name == "widescreen") settings().widescreen = value != 0;
     }
 }
 
@@ -35,7 +36,8 @@ bool store_settings() {
         std::ofstream file(written);
         file << "camera_reversed " << settings().camera_reversed << "\n"
              << "skip_movies " << settings().skip_movies << "\n"
-             << "skip_scenes " << settings().skip_scenes << "\n";
+             << "skip_scenes " << settings().skip_scenes << "\n"
+             << "widescreen " << settings().widescreen << "\n";
         if (!file.flush()) return false;
     }
     std::filesystem::rename(written, g_path, error);

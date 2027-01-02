@@ -24,6 +24,7 @@ struct DisplayWindowConfig {
     bool fullscreen = false;  // starts over the whole display
     int picture_width = 640;  // the console's frame
     int picture_height = 448;
+    bool widescreen = false;  // the console's frame is shown at 16:9 instead of 4:3
     bool hidden = false;  // never shown: checks
     bool vsync = true;
     bool software = false;  // the software GS instead of the direct renderer

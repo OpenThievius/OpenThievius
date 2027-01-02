@@ -11,6 +11,7 @@ struct Settings {
     bool camera_reversed = false;  // the right stick turns the camera the other way, left and right only
     bool skip_movies = true;       // Start held for a second skips any movie
     bool skip_scenes = true;       // Start held for a second skips a scripted binocucom scene
+    bool widescreen = false;      // a 16:9 picture with more of the world at the sides
 };
 
 Settings &settings();
