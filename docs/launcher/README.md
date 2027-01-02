@@ -33,7 +33,7 @@ the commands; the components in `src/components/` only show it. The pictures in
 `public/` are drawn for this project, but for the official art in `public/img/`. Add no other game art or scans of discs.
 
 **Fixes and changes** (Sly 2) switches what the port does differently from the console: skipping any movie, skipping
-binocucom scenes and inverting the camera. The switches are lines of `settings.txt` in the game's data folder
+binocucom scenes, inverting the camera and widescreen. The switches are lines of `settings.txt` in the game's data folder
 (`src/changes.rs`), which the port reads at start.
 
 **Backups** are copies of the save folder, in `backups/` beside it (`src/backups.rs`). Restoring one backs up the

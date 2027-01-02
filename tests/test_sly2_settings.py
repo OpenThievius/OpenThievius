@@ -17,9 +17,10 @@ int main(int count, char **arguments) {
     if (count > 2) {
         settings.camera_reversed = true;
         settings.skip_movies = false;
+        settings.widescreen = true;
         return !sly2::host::store_settings();
     }
-    std::printf("%d %d %d", settings.camera_reversed, settings.skip_movies, settings.skip_scenes);
+    std::printf("%d %d %d %d", settings.camera_reversed, settings.skip_movies, settings.skip_scenes, settings.widescreen);
 }
 """
 
@@ -40,11 +41,11 @@ class SettingsTest(unittest.TestCase):
         return subprocess.run([str(self.folder / "program"), str(self.file), *arguments], capture_output=True, text=True, check=True).stdout
 
     def test_without_a_file_the_camera_is_the_games_and_the_skips_are_on(self):
-        self.assertEqual(self.run_program(), "0 1 1")
+        self.assertEqual(self.run_program(), "0 1 1 0")
 
     def test_a_changed_setting_is_still_changed_in_the_next_run(self):
         self.run_program("change")
-        self.assertEqual(self.run_program(), "1 0 1")
+        self.assertEqual(self.run_program(), "1 0 1 1")
 
 
 if __name__ == "__main__":

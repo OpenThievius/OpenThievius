@@ -25,7 +25,7 @@ import stage_sly1  # noqa: E402
 PORT = ROOT / "port"
 SLY1_HOST = PORT / "sly1" / "host"
 SLY2_HOST = PORT / "sly2" / "host"
-SHARED_MODULES = ("mmio", "kernel", "dma_address", "vif1", "vu1", "trap", "gs_bridge", "display_window", "software_gs", "texture_check", "gpu_gs",
+SHARED_MODULES = ("mmio", "kernel", "dma_address", "vif1", "vu1", "trap", "gs_bridge", "display_window", "widescreen", "software_gs", "texture_check", "gpu_gs",
                   "gs_thread", "movie_picture", "scene_skip", "cutscene", "macos_app", "display_driver", "input_script", "pad_source", "pad_services",
                   "player_input", "cd_services", "texture_files")
 SHADERS = ("direct.vert", "direct.frag", "upscaled_texture_colours.glsl")

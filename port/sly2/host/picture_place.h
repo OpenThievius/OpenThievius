@@ -1,11 +1,26 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Where the game's picture goes in a window: as large as fits at the television's shape, in the middle, with black beside or above it; and how
+// Where the game's picture goes in a window: as large as fits at its shape, in the middle, with black beside or above it; and how
 // finely it is drawn for that place.
 #pragma once
 
 namespace sly2::host {
 
-constexpr int kPictureShapeAcross = 4, kPictureShapeDown = 3;  // the game's 512 columns and 224 lines are shown at this shape
+struct PictureShape {
+    int across = 4, down = 3;
+};
+constexpr PictureShape kTelevision{4, 3};   // the game's 512 columns and 224 lines are shown at this shape
+constexpr PictureShape kWidescreen{16, 9};  // the same columns and lines, with a wider view drawn into them
+constexpr PictureShape kWidest{64, 27};  // a display wider than this has black at its sides
+// the shape of a widescreen picture in a display of this size: the display's own, from the television's to the widest
+constexpr PictureShape display_shape(int width, int height) {
+    if (width * kTelevision.down <= height * kTelevision.across) return kTelevision;
+    if (width * kWidest.down >= height * kWidest.across) return kWidest;
+    return {width, height};
+}
+// how much wider than the television's a picture of `shape` is: the camera's view is widened by this
+constexpr float picture_wider(const PictureShape& shape) {
+    return static_cast<float>(shape.across * kTelevision.down) / static_cast<float>(shape.down * kTelevision.across);
+}
 constexpr int kPictureColumns = 512, kPictureLines = 224;
 constexpr int kLargestScale = 10;  // a display of 2160 lines
 
@@ -13,10 +28,10 @@ struct PicturePlace {
     int left = 0, bottom = 0, right = 0, top = 0;
 };
 
-constexpr PicturePlace place_picture(int width, int height) {
+constexpr PicturePlace place_picture(int width, int height, const PictureShape& shape = kTelevision) {
     int across = width, down = height;
-    if (width * kPictureShapeDown > height * kPictureShapeAcross) across = height * kPictureShapeAcross / kPictureShapeDown;
-    else down = width * kPictureShapeDown / kPictureShapeAcross;
+    if (width * shape.down > height * shape.across) across = height * shape.across / shape.down;
+    else down = width * shape.down / shape.across;
     const int left = (width - across) / 2, bottom = (height - down) / 2;
     return {left, bottom, left + across, bottom + down};
 }

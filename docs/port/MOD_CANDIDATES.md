@@ -11,7 +11,7 @@ Not in the port yet.
 
 | Game | Addition | What is known |
 | --- | --- | --- |
-| Sly 2 | Widescreen support | the port's picture is always 4:3, with black at the sides |
+| Sly 2 | Widescreen videos and markers | with the widescreen switch, full-screen videos and text drawn in the world are still stretched |
 
 ## To decide
 

@@ -7,6 +7,8 @@ the filter is a function, passed where the declaration says `void *`
 VU0 microprogram 0x60 (include/microprograms.h): the 4x4 product. The port's general product is vu0_services' (the matrix first, then the parent).
 The camera sorts pointers to its regions.
 The camera's interval search strides over the records, and over a shape's tree, by retail's sizes; its view of a shape is GEOM (geom.h).
+Widescreen is the port's: the view is widened to the side (the height of what is seen stays), and with it everything that comes from
+`xScreenRange`: the projection, the frustums that cull and the radius at the near plane.
 
 <<<<<<< old
     qsort(apregion, cpregion, 4, (int (*)(const void *, const void *))CompareBspzones);
@@ -42,4 +44,40 @@ extern "C" float SvSquishCmEyeConstraint_14F110(void *, QW, QW, QW *);
 extern "C" QW SquishCmEye_14F110(CM *, int, SO **, float (*)(void *, void *, QW, QW *), float, float, QW, QW);
 =======
 extern "C" QW SquishCmEye_14F110(CM *, int, SO **, float (*)(void *, QW, QW, QW *), float, float, QW, QW);
+>>>>>>> new
+<<<<<<< old
+void RecalcCmFrustrum(CM *pcm)
+{
+=======
+extern "C" float sly2_host_picture_wider(void);
+
+void RecalcCmFrustrum(CM *pcm)
+{
+>>>>>>> new
+<<<<<<< old
+    float xScreenRange = yScreenRange * pcm->rAspect;
+=======
+    float rAspect = pcm->rAspect * sly2_host_picture_wider();
+    float xScreenRange = yScreenRange * rAspect;
+>>>>>>> new
+<<<<<<< old
+    pcm->sRadiusNearClip = yScreenRange * Sqrt(pcm->rAspect * pcm->rAspect + 1.0f) * pcm->sNearClip + 1.0f;
+=======
+    pcm->sRadiusNearClip = yScreenRange * Sqrt(rAspect * rAspect + 1.0f) * pcm->sNearClip + 1.0f;
+>>>>>>> new
+<<<<<<< old
+void UpdateCmMat4(CM *pcm)
+{
+    float dt = g_2dded0.t - pcm->tJolt;
+=======
+extern "C" int sly2_host_take_picture_change(void);
+
+void UpdateCmMat4(CM *pcm)
+{
+    // the window's shape changed: the view is worked out again (which comes back here once)
+    if (sly2_host_take_picture_change()) {
+        RecalcCmFrustrum(pcm);
+        return;
+    }
+    float dt = g_2dded0.t - pcm->tJolt;
 >>>>>>> new
