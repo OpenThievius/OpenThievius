@@ -17,6 +17,10 @@ title (about 40 s), START, briefing, then control: run, jump, climb, camera, can
 point. The owner has played from the first hall to the den in Paris by hand; no script does. Keyboard and gamepads work with `--show`; the owner played on a Mac
 with an Xbox controller (reported 2026-12-31). Other controllers, and any on Linux or a Steam Deck, were not tried.
 
+The owner also reached first-level free roam from the prologue's end on the
+local Linux build. The cutscene transition passed after the focused sequence
+start fix. Further play was still in progress at this checkpoint.
+
 **Input scripts** in `port/sly2/input`: `start_without_card.txt`, `start_new_game.txt`, `random_play.txt`, `task_1680.txt` (about 125 s),
 `prologue_end.txt` (1689 to the episode selector, 60 s), `first_paris_level.txt` (row 2 to task 1762, 75 s), `paris_job_1760.txt` (the first Paris
 job to its end, 125 s), `paris_job_1771_cellar.txt` (1773 to 1780, 118 s), `paris_job_1771_theatre.txt` (1780 to 1788, 110 s). Also
