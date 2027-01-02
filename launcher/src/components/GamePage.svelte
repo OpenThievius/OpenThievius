@@ -230,93 +230,96 @@
       </p>
     </section>
   {:else}
-    <div
-      class="tiles"
-      role="tablist"
-      aria-label="About this game"
-      tabindex="-1"
-      onkeydown={moveBetweenTiles}
-    >
-      {#each tiles as entry (entry.id)}
-        <button
-          id={`tile-${entry.id}`}
-          class="tile"
-          role="tab"
-          aria-selected={tile === entry.id}
-          aria-controls="tile-panel"
-          tabindex={tile === entry.id ? 0 : -1}
-          onclick={() => (tile = entry.id)}
-        >
-          <span class="tile-name"><Icon name={entry.icon} size={16} />{entry.name}</span>
-          <span class="tile-value">{entry.value}</span>
-          <span class="tile-line">{entry.line}</span>
-        </button>
-      {/each}
-    </div>
-
-    <div id="tile-panel" class="panel" role="tabpanel" aria-labelledby={`tile-${tile}`}>
-      {#if tile === 'saves'}
-        <h2>Saves</h2>
-        <div class="setting">
-          <div>
-            <h3>Save folder</h3>
-            <p>The game keeps its saves in a folder instead of a memory card.</p>
-          </div>
-          <button onclick={() => launcher.openSaves(game.id)}>
-            <Icon name="folder" size={16} />Open folder
+    <!-- Before the disc is set up there is nothing to tell about the game. -->
+    {#if image}
+      <div
+        class="tiles"
+        role="tablist"
+        aria-label="About this game"
+        tabindex="-1"
+        onkeydown={moveBetweenTiles}
+      >
+        {#each tiles as entry (entry.id)}
+          <button
+            id={`tile-${entry.id}`}
+            class="tile"
+            role="tab"
+            aria-selected={tile === entry.id}
+            aria-controls="tile-panel"
+            tabindex={tile === entry.id ? 0 : -1}
+            onclick={() => (tile = entry.id)}
+          >
+            <span class="tile-name"><Icon name={entry.icon} size={16} />{entry.name}</span>
+            <span class="tile-value">{entry.value}</span>
+            <span class="tile-line">{entry.line}</span>
           </button>
-        </div>
-      {:else if tile === 'backups'}
-        <Backups game={game.id} {busy} />
-      {:else if tile === 'logs'}
-        <h2>Logs</h2>
-        <div class="setting">
-          <div>
-            <h3>{logs?.crashed ? 'The game crashed last time' : 'Log folder'}</h3>
-            <p>
-              {logs?.crashed
-                ? 'Your saves are kept. Send us the newest log and say what you were doing.'
-                : 'What the game printed on its last runs, to send along with a report.'}
-            </p>
-          </div>
-          <button onclick={() => launcher.openLogs(game.id)}>
-            <Icon name="folder" size={16} />Open folder
-          </button>
-        </div>
-      {:else}
-        <h2>Storage</h2>
-        {#each parts as part (part.label)}
-          <div class="setting">
-            <div><h3>{part.label}</h3></div>
-            <p>{sizeText(part.bytes)}</p>
-          </div>
         {/each}
-        <div class="setting">
-          <div>
-            <h3>{program ? 'Game program' : 'Game program: not built yet'}</h3>
-            <p class="path" title={program}>
-              {program || 'It is compiled on this computer from your own disc.'}
-            </p>
-            {#if included}
+      </div>
+
+      <div id="tile-panel" class="panel" role="tabpanel" aria-labelledby={`tile-${tile}`}>
+        {#if tile === 'saves'}
+          <h2>Saves</h2>
+          <div class="setting">
+            <div>
+              <h3>Save folder</h3>
+              <p>The game keeps its saves in a folder instead of a memory card.</p>
+            </div>
+            <button onclick={() => launcher.openSaves(game.id)}>
+              <Icon name="folder" size={16} />Open folder
+            </button>
+          </div>
+        {:else if tile === 'backups'}
+          <Backups game={game.id} {busy} />
+        {:else if tile === 'logs'}
+          <h2>Logs</h2>
+          <div class="setting">
+            <div>
+              <h3>{logs?.crashed ? 'The game crashed last time' : 'Log folder'}</h3>
               <p>
-                {chosen
-                  ? 'You picked this program: updates of the launcher do not change it.'
-                  : 'It is updated with the launcher.'}
+                {logs?.crashed
+                  ? 'Your saves are kept. Send us the newest log and say what you were doing.'
+                  : 'What the game printed on its last runs, to send along with a report.'}
               </p>
+            </div>
+            <button onclick={() => launcher.openLogs(game.id)}>
+              <Icon name="folder" size={16} />Open folder
+            </button>
+          </div>
+        {:else}
+          <h2>Storage</h2>
+          {#each parts as part (part.label)}
+            <div class="setting">
+              <div><h3>{part.label}</h3></div>
+              <p>{sizeText(part.bytes)}</p>
+            </div>
+          {/each}
+          <div class="setting">
+            <div>
+              <h3>{program ? 'Game program' : 'Game program: not built yet'}</h3>
+              <p class="path" title={program}>
+                {program || 'It is compiled on this computer from your own disc.'}
+              </p>
+              {#if included}
+                <p>
+                  {chosen
+                    ? 'You picked this program: updates of the launcher do not change it.'
+                    : 'It is updated with the launcher.'}
+                </p>
+              {/if}
+            </div>
+            {#if included && chosen}
+              <button disabled={busy} onclick={() => launcher.useIncludedProgram(game.id)}>
+                Use the included one
+              </button>
+            {:else if !included && image && step !== 'not-playable'}
+              <button disabled={busy} onclick={() => launcher.rebuild(game.id)}>
+                <Icon name="build" size={16} />{program ? 'Rebuild' : 'Build'}
+              </button>
             {/if}
           </div>
-          {#if included && chosen}
-            <button disabled={busy} onclick={() => launcher.useIncludedProgram(game.id)}>
-              Use the included one
-            </button>
-          {:else if !included && image && step !== 'not-playable'}
-            <button disabled={busy} onclick={() => launcher.rebuild(game.id)}>
-              <Icon name="build" size={16} />{program ? 'Rebuild' : 'Build'}
-            </button>
-          {/if}
-        </div>
-      {/if}
-    </div>
+        {/if}
+      </div>
+    {/if}
 
     <section class="shortcuts" aria-label="Start it from elsewhere">
       <SteamSetting game={game.id} />
