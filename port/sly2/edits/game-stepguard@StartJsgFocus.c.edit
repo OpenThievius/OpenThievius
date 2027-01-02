@@ -1,0 +1,10 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edit of game-stepguard/StartJsgFocus.c (sly2-decomp, GPL-3.0-or-later).
+
+The focus object's PO begins with its LO base.
+
+<<<<<<< old
+    StartJsg(jsg, PpoSwFocusBase(&g_sw));
+=======
+    StartJsg(jsg, (struct LO *)PpoSwFocusBase(&g_sw));
+>>>>>>> new
