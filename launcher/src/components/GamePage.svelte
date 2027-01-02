@@ -172,7 +172,7 @@
       <div class="title">
         <h1><span>{game.series}</span> <span>{game.name}</span></h1>
         <div class="facts">
-          <span>{game.year}</span>
+          <span>{game.laterYears?.[version?.id ?? ''] ?? game.year}</span>
           {#if playable && versions.length > 1}
             <select
               class="fact"
