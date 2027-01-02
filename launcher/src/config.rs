@@ -33,7 +33,6 @@ pub struct Preferences {
     pub theme: String,
     /// The launcher's accent is the picked game's.
     pub game_colors: bool,
-    pub christmas: bool,
     /// The system's title bar, and not the launcher's top bar with the window buttons in it.
     pub system_title_bar: bool,
     pub check_updates: bool,
@@ -47,8 +46,8 @@ impl Default for Preferences {
         Self {
             theme: "openthievius".to_owned(),
             game_colors: false,
-            christmas: false,
-            system_title_bar: true,
+            // macOS starts with its window buttons in the top bar (tauri.conf.json).
+            system_title_bar: !cfg!(target_os = "macos"),
             check_updates: true,
             check_mod_updates: true,
             auto_update_mods: false,

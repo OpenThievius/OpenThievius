@@ -17,12 +17,20 @@
   const ownTitleBar = $derived(!onMac && launcher.preferences?.system_title_bar === false);
 
   $effect(() => {
-    if (!onMac && launcher.preferences)
-      void getCurrentWindow().setDecorations(launcher.preferences.system_title_bar);
+    const system = launcher.preferences?.system_title_bar;
+
+    if (system === undefined) return;
+    // macOS keeps its own window buttons, over the top bar or in a bar of their own.
+    if (onMac) void getCurrentWindow().setTitleBarStyle(system ? 'visible' : 'overlay');
+    else void getCurrentWindow().setDecorations(system);
   });
 </script>
 
-<header class:mac={onMac} data-region="bar" data-tauri-drag-region>
+<header
+  class:mac={onMac && !launcher.preferences?.system_title_bar}
+  data-region="bar"
+  data-tauri-drag-region
+>
   <img src="/logo.png" alt="" data-tauri-drag-region />
   <span class="logo" data-tauri-drag-region><b>Open</b>Thievius</span>
   <span class="version" data-tauri-drag-region>{__LAUNCHER_VERSION__}</span>

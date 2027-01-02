@@ -183,10 +183,6 @@ class Launcher {
     });
   }
 
-  openReleases() {
-    return this.attempt(() => invoke('open_releases'));
-  }
-
   createShortcut(game: GameId) {
     return this.attempt(async () => {
       const path = await invoke<string>('create_shortcut', { gameId: game });
@@ -355,7 +351,8 @@ class Launcher {
       });
       await this.refresh();
       if (this.snapshot?.handheld) controller.use('xbox');
-      if (this.preferences?.check_updates) void this.checkUpdate(false);
+      if (this.preferences?.check_updates && this.snapshot?.self_updates)
+        void this.checkUpdate(false);
       if (this.preferences?.check_mod_updates)
         for (const game of Object.keys(this.snapshot?.mods ?? {}))
           void this.lookForMods(game as GameId);

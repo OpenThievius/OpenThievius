@@ -61,7 +61,6 @@ export interface ModOffer {
 export interface Preferences {
   theme: string;
   game_colors: boolean;
-  christmas: boolean;
   system_title_bar: boolean;
   check_updates: boolean;
   check_mod_updates: boolean;
@@ -105,8 +104,9 @@ export interface AppSnapshot {
   mods: Record<string, Mod[]>;
   changes: Record<string, Change[]>;
   startup_status: string | null;
-  /** Null when this launcher cannot replace itself. */
-  update_channel: UpdateChannel | null;
+  update_channel: UpdateChannel;
+  /** Only an AppImage can replace itself. */
+  self_updates: boolean;
   /** Whether a controller is at hand from the start, as on a Steam Deck. */
   handheld: boolean;
 }

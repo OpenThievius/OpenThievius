@@ -36,7 +36,7 @@ the commands; the components in `src/components/` only show it. The pictures in
 binocucom scenes and inverting the camera. The switches are lines of `settings.txt` in the game's data folder
 (`src/changes.rs`), which the port reads at start.
 
-**Settings** has General (theme, title bar, game colours, Christmas mode, Steam), Updates (looking at start, mods
+**Settings** has General (theme, title bar, game colours, Steam), Updates (looking at start, mods
 updated before play, the channel) and Folders. A game's **Game program** tile adds it to Steam or puts a shortcut on the
 desktop; both start the launcher with `--play sly2`, which plays the game without the launcher's window.
 

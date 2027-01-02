@@ -86,8 +86,10 @@ struct AppSnapshot {
     /// What each game's port does differently that can be switched.
     changes: BTreeMap<String, Vec<Change>>,
     startup_status: Option<String>,
-    /// The channel that updates come from, or nothing when this launcher cannot replace itself.
-    update_channel: Option<Channel>,
+    /// The channel that updates come from.
+    update_channel: Channel,
+    /// Whether this launcher can replace itself.
+    self_updates: bool,
     /// Whether the player has a controller at hand from the start, and no mouse.
     handheld: bool,
 }
@@ -265,7 +267,8 @@ fn get_state(app: AppHandle, state: State<'_, LauncherState>) -> Result<AppSnaps
             })
             .into(),
         startup_status: core.startup_status.clone(),
-        update_channel: update::supported().then(|| chosen_channel(&app, &core.config)),
+        update_channel: chosen_channel(&app, &core.config),
+        self_updates: update::supported(),
         handheld: folders::on_handheld(),
     })
 }
@@ -308,19 +311,6 @@ fn take_play_request(state: State<'_, LauncherState>) -> Result<Option<String>, 
 }
 
 #[tauri::command]
-fn open_releases() -> Result<(), String> {
-    bundle::system_command(if cfg!(target_os = "macos") {
-        "open"
-    } else {
-        "xdg-open"
-    })
-    .arg("https://github.com/OpenThievius/OpenThievius/releases")
-    .spawn()
-    .map(|mut child| drop(thread::spawn(move || child.wait())))
-    .map_err(|error| format!("Could not open the releases page: {error}."))
-}
-
-#[tauri::command]
 fn put_off_update(version: String, state: State<'_, LauncherState>) -> Result<(), String> {
     let mut core = state.core.lock().map_err(lock_error)?;
     core.config.update_put_off = Some(PutOff {
@@ -336,9 +326,6 @@ async fn check_update(
     app: AppHandle,
     state: State<'_, LauncherState>,
 ) -> Result<Option<UpdateOffer>, String> {
-    if !update::supported() {
-        return Ok(None);
-    }
     let (channel, put_off) = {
         let core = state.core.lock().map_err(lock_error)?;
         (
@@ -387,6 +374,9 @@ fn refuse_while_busy(state: &LauncherState, action: &str) -> Result<(), String> 
 /// Downloads the release that was found, puts it in this launcher's place and starts it.
 #[tauri::command]
 async fn install_update(app: AppHandle, state: State<'_, LauncherState>) -> Result<(), String> {
+    if !update::supported() {
+        return Err("Only the AppImage can replace itself.".to_owned());
+    }
     refuse_while_busy(&state, "updating")?;
     let update = state
         .update
@@ -1191,7 +1181,6 @@ fn main() {
             set_update_channel,
             set_preferences,
             take_play_request,
-            open_releases,
             library::steam_state,
             library::steam_add,
             library::create_shortcut,

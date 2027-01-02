@@ -10,7 +10,6 @@
   import Message from './components/Message.svelte';
   import ModsPage from './components/ModsPage.svelte';
   import SettingsPage from './components/SettingsPage.svelte';
-  import Snow from './components/Snow.svelte';
   import UpdateWindow from './components/UpdateWindow.svelte';
   import { controller } from './lib/controller.svelte';
   import { launcher } from './lib/launcher.svelte';
@@ -48,7 +47,6 @@
     <FilePicker request={launcher.picking} onpick={(path) => launcher.picked(path)} />
   {/if}
   {#if launcher.updateShown}<UpdateWindow />{/if}
-  {#if launcher.preferences?.christmas}<Snow />{/if}
 </div>
 
 <style>

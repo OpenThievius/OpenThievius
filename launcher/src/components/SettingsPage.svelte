@@ -10,7 +10,6 @@
     { id: 'updates', name: 'Updates' },
     { id: 'folders', name: 'Folders' }
   ] as const;
-  const onMac = navigator.userAgent.includes('Macintosh');
 
   let tab = $state<(typeof tabs)[number]['id']>('general');
 
@@ -46,28 +45,26 @@
           {/each}
         </div>
       </div>
-      {#if !onMac}
-        <div class="setting">
-          <div>
-            <h3>Title bar</h3>
-            <p>Window buttons in the launcher's top bar, or the system's own bar.</p>
-          </div>
-          <div class="segmented">
-            <button
-              aria-pressed={!preferences.system_title_bar}
-              onclick={() => launcher.savePreferences({ system_title_bar: false })}
-            >
-              Seamless
-            </button>
-            <button
-              aria-pressed={preferences.system_title_bar}
-              onclick={() => launcher.savePreferences({ system_title_bar: true })}
-            >
-              System
-            </button>
-          </div>
+      <div class="setting">
+        <div>
+          <h3>Title bar</h3>
+          <p>Window buttons in the launcher's top bar, or the system's own bar.</p>
         </div>
-      {/if}
+        <div class="segmented">
+          <button
+            aria-pressed={!preferences.system_title_bar}
+            onclick={() => launcher.savePreferences({ system_title_bar: false })}
+          >
+            Seamless
+          </button>
+          <button
+            aria-pressed={preferences.system_title_bar}
+            onclick={() => launcher.savePreferences({ system_title_bar: true })}
+          >
+            System
+          </button>
+        </div>
+      </div>
       <div class="setting">
         <div>
           <h3>Game colours</h3>
@@ -77,17 +74,6 @@
           label="Game colours"
           on={preferences.game_colors}
           onchange={(on) => void launcher.savePreferences({ game_colors: on })}
-        />
-      </div>
-      <div class="setting">
-        <div>
-          <h3>Christmas mode</h3>
-          <p>Gentle snow over the window.</p>
-        </div>
-        <Switch
-          label="Christmas mode"
-          on={preferences.christmas}
-          onchange={(on) => void launcher.savePreferences({ christmas: on })}
         />
       </div>
       <SteamSetting />
@@ -128,51 +114,47 @@
           onchange={(on) => void launcher.savePreferences({ auto_update_mods: on })}
         />
       </div>
-      {#if channel}
-        <div class="setting">
-          <div>
-            <h3>Channel</h3>
-            <p>
-              Development builds come first and are less tested. You can go back to Stable at any
-              time.
-            </p>
-          </div>
-          <div class="segmented">
-            <button
-              aria-pressed={channel === 'stable'}
-              disabled={launcher.checkingUpdate}
-              onclick={() => launcher.setUpdateChannel('stable')}
-            >
-              Stable
-            </button>
-            <button
-              aria-pressed={channel === 'dev'}
-              disabled={launcher.checkingUpdate}
-              onclick={() => launcher.setUpdateChannel('dev')}
-            >
-              Development
-            </button>
-          </div>
+      <div class="setting">
+        <div>
+          <h3>Channel</h3>
+          <p>
+            Development builds come first and are less tested. You can go back to Stable at any
+            time.
+          </p>
         </div>
-        <div class="setting">
-          <div>
-            <h3>This launcher</h3>
-            <p>{__LAUNCHER_VERSION__}</p>
-          </div>
+        <div class="segmented">
           <button
-            disabled={launcher.checkingUpdate || !!launcher.running || !!launcher.build}
-            onclick={() => launcher.checkUpdate()}
+            aria-pressed={channel === 'stable'}
+            disabled={launcher.checkingUpdate}
+            onclick={() => launcher.setUpdateChannel('stable')}
           >
-            {launcher.checkingUpdate ? 'Looking…' : 'Look for updates'}
+            Stable
+          </button>
+          <button
+            aria-pressed={channel === 'dev'}
+            disabled={launcher.checkingUpdate}
+            onclick={() => launcher.setUpdateChannel('dev')}
+          >
+            Development
           </button>
         </div>
-      {:else}
-        <p class="muted">
-          Only the AppImage updates itself. This launcher is updated with the folder it was built
-          in.
-        </p>
-      {/if}
-      <button class="releases" onclick={() => launcher.openReleases()}>Releases</button>
+      </div>
+      <div class="setting">
+        <div>
+          <h3>This launcher</h3>
+          <p>
+            {__LAUNCHER_VERSION__}{launcher.snapshot?.self_updates
+              ? ''
+              : '. Only the AppImage replaces itself: this one is updated with its folder.'}
+          </p>
+        </div>
+        <button
+          disabled={launcher.checkingUpdate || !!launcher.running || !!launcher.build}
+          onclick={() => launcher.checkUpdate()}
+        >
+          {launcher.checkingUpdate ? 'Looking…' : 'Look for updates'}
+        </button>
+      </div>
     </section>
   {:else}
     <section class="panel">
@@ -225,9 +207,6 @@
     padding: 24px 28px 40px;
   }
   .segmented {
-    justify-self: start;
-  }
-  .releases {
     justify-self: start;
   }
 </style>
