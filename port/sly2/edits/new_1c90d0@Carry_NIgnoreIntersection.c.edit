@@ -1,0 +1,10 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of new_1c90d0/Carry_NIgnoreIntersection.c (sly2-decomp, GPL-3.0-or-later).
+
+The returned LO address is viewed as an SO to read its spatial fields.
+
+<<<<<<< old
+    if (pcarry->state == 1 && (pso = PsoFromLo(pcarry->plo)) != 0) {
+=======
+    if (pcarry->state == 1 && (pso = (struct SOVIEW *)PsoFromLo(pcarry->plo)) != 0) {
+>>>>>>> new

@@ -1,0 +1,22 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of new_203fc0/RotateStepToMat.c (sly2-decomp, GPL-3.0-or-later).
+
+Convert the step view to its base views for the C calls.
+
+<<<<<<< old
+float RadYawSo(struct SOVIEW *pso);
+=======
+struct SOVIEW;
+float RadYawSo(struct SOVIEW *pso);
+>>>>>>> new
+<<<<<<< old
+void SetStepRadTarget(struct STEP *pstep, float rad);
+=======
+struct STEP;
+void SetStepRadTarget(struct STEP *pstep, float rad);
+>>>>>>> new
+<<<<<<< old
+    SetStepRadTarget(pstep, RadYawSo(pstep));
+=======
+    SetStepRadTarget((struct STEP *)pstep, RadYawSo((struct SOVIEW *)pstep));
+>>>>>>> new

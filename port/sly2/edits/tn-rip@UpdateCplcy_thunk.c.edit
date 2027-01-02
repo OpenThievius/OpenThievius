@@ -1,0 +1,14 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of tn-rip/UpdateCplcy_thunk.c (sly2-decomp, GPL-3.0-or-later).
+
+Declare the C tags at file scope so the wrapper and callee use the same
+types. Tags introduced only in a prototype have prototype scope.
+
+<<<<<<< old
+void UpdateCplcy(struct CPLCY *pcplcy, struct CPDEFI *pcpdefi, struct JOY *pjoy);
+=======
+struct CPLCY;
+struct CPDEFI;
+struct JOY;
+void UpdateCplcy(struct CPLCY *pcplcy, struct CPDEFI *pcpdefi, struct JOY *pjoy);
+>>>>>>> new

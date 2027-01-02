@@ -1,0 +1,10 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of splice-ref/ConstructScriptValueQuadratic.c (sly2-decomp, GPL-3.0-or-later).
+
+The slot heap returns an untyped allocation for the corresponding box.
+
+<<<<<<< old
+    box = PvAllocSlotheapImpl(&g_slotheapClqBox);
+=======
+    box = (struct CLQBOX *)PvAllocSlotheapImpl(&g_slotheapClqBox);
+>>>>>>> new

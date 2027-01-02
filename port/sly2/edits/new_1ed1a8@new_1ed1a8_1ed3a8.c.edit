@@ -1,20 +1,43 @@
 SPDX-License-Identifier: GPL-3.0-or-later
 Host edits of new_1ed1a8/new_1ed1a8_1ed3a8.c (sly2-decomp, GPL-3.0-or-later).
 
-The drafts of the two id table adders store an entry's address in an `int` slot; the host's tables (InitIdHashTables) hold pointers.
-the unit's host form declares the second id table as entry pointers, and AddToIdTableB still stores an int in it
+The allocation request is stored in two integer words. Convert its address
+to the allocator's declared request type at each call.
+The host table stores pointers, so its entries retain their pointer width.
 
+<<<<<<< old
+extern void *AllocateBackMemory(struct ALLOCREQ *request);
+=======
+struct ALLOCREQ;
+extern void *AllocateBackMemory(struct ALLOCREQ *request);
+>>>>>>> new
+<<<<<<< old
+    g_apidTableA = (int *)AllocateBackMemory(req);
+=======
+    g_apidTableA = (int *)AllocateBackMemory((struct ALLOCREQ *)req);
+>>>>>>> new
+<<<<<<< old
+    g_apidTableB = (int *)AllocateBackMemory(req);
+=======
+    g_apidTableB = (int *)AllocateBackMemory((struct ALLOCREQ *)req);
+>>>>>>> new
+<<<<<<< old
+    g_apidTableA = (s32 **)AllocateBackMemory(req);
+=======
+    g_apidTableA = (s32 **)AllocateBackMemory((struct ALLOCREQ *)req);
+>>>>>>> new
+<<<<<<< old
+    g_apidTableB = (s32 **)AllocateBackMemory(req);
+=======
+    g_apidTableB = (s32 **)AllocateBackMemory((struct ALLOCREQ *)req);
+>>>>>>> new
 <<<<<<< old
         g_apidTableB[index] = (int)entry;
 =======
         g_apidTableB[index] = entry;
 >>>>>>> new
 <<<<<<< old
-        goto next;
     g_apidTableB[index] = (int)entry;
-}
 =======
-        goto next;
     g_apidTableB[index] = entry;
-}
 >>>>>>> new
