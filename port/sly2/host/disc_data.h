@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 /* The game data the program takes from the boot executable of the player's own disc: constants, text, the VU1 microprograms and
-   the pictures of the built-in fonts, which the host's copy of sly2-decomp's source does not define. port/tools/disc_data.py writes the table of them into the build. C and C++. */
+   the artwork in it (the built-in fonts, the loading logo), which sly2-decomp does not define for a host. port/tools/disc_data.py writes the table of them into the build. C and C++. */
 #ifndef SLY2_HOST_DISC_DATA_H
 #define SLY2_HOST_DISC_DATA_H
 #include <stdint.h>

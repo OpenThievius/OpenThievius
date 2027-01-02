@@ -7,8 +7,8 @@ stand-ins for them (link_report.write_stubs). This module lists the stand-ins th
 same on a host, with their retail address and size; the program copies them out of the boot executable of the disc it runs
 (port/sly2/host/disc_data.cpp), so no byte of the game is in the repository or in the build.
 
-The pictures of the built-in fonts are such stand-ins too: staging drops their pixels and colours from the host's copy of the source
-(stage_sly2.without_font_pictures). The executable has no table of the second font's colours: its startup code stores them one byte at a
+The artwork in the executable, which the decompilation leaves out (the built-in fonts' pictures, the loading logo), is made of such stand-ins
+too (stage_sly2.without_empty_tables). The executable has no table of the second font's colours: its startup code stores them one byte at a
 time, and the program reads them out of those instructions (BUILT_BY_CODE).
 
 A stand-in declared as a pointer, or as a structure that may hold one, is left as zeros: retail's words would not fit a host's layout.
@@ -27,7 +27,7 @@ MICROCODE_BLOCK = "sly2_host_microcode"
 
 # types whose bytes are the same on a host: numbers, text, and the records of floats alone (clq.h, lm.h)
 BYTE_TYPES = frozenset(("char", "unsigned char", "signed char", "u8", "s8", "u16", "s16", "short", "unsigned short", "float", "f32", "s64", "u64", "QW",
-                        "VECTOR", "CLQ", "LM", "Text8", "Text9", "QUADWORD"))
+                        "VECTOR", "CLQ", "LM", "Text8", "Text9", "QUADWORD", "LOGOVERTEX", "LOGOTRI"))
 WORD_TYPES = frozenset(("int", "unsigned int", "unsigned", "s32", "u32"))  # may hold an address: the program checks before it copies
 
 # {retail address of a table: (its bytes, the function whose instructions store them, that function's bytes)}

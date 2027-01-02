@@ -47,8 +47,8 @@ Rewrites, each keyed to the text it expects and refusing to run when that text i
                    with the address of the caller's file (g_2f6384_1AE168), takes the start of its range from
                    port/sly2/host/heap.cpp (one registered block) and drops its stubs malloc and free (they return 0 and nothing, and on
                    a host would replace the C library's); all the edits apply or none does (TYPED_EDITS)
-    font pictures  the pixels and colours of the built-in fonts are declared and not defined: the program fills them from the
-                   player's disc (disc_data.py), so that no build holds the game's artwork (FONT_PICTURES)
+    artwork        the tables the decompilation leaves without values on a host (the built-in fonts' pictures, the loading logo) are
+                   declared and not defined: the program fills them from the player's disc (disc_data.py)
     sound library  989snd's client (the transport that batches commands to the IOP and reads their results, and the data it keeps
                    them in) is left out: port/sly2/host/sound_services.cpp answers the commands, and the game's own
                    wrappers that only pack a command (snd_PlaySoundVolPanPMPB, snd_SetMasterVolume, ...) stay
@@ -442,30 +442,19 @@ def apply_typed_edits(text, relative):
     return edited, len(edits)
 
 
-# The pictures of the built-in fonts: {source file: the start of each table's definition}. They are the game's artwork, so no build may hold
-# them. Without a definition they are stand-ins that the program fills from the player's disc (disc_data.py). The colours have no reader by
-# the name of their definition: the bitmap's header names them D_002A2900. The decompilation wrote the values out up to its pull request
-# #185; since then it includes them from a file it generates, for the console only, and defines the tables empty for a host.
-FONT_PICTURES = {
-    "rodata/puffer-slotheap_27a790.cpp": ("extern const QUADWORD D_0027A790[0x2000]",),
-    "rodata/puffer-slotheap_29a790.cpp": ("extern const QUADWORD D_0029A8D0[0x800]",),
-    "puffer-slotheap/InitStaticBitmapB_file.cpp": ("const RGBA RO_002A2900[256]",),
-}
+# The artwork in the executable (the built-in fonts' pictures, the loading logo) is not in the decompilation: it includes the values from a file
+# it generates, for the console only, and defines the table empty for a host (docs/PORTING.md there, "Tables without values").
+GENERATED_VALUES = '#include "../build/retail/'
+TABLE_WITHOUT_VALUES = re.compile(r"^#else\n/\* no values on a host: [^\n]*\*/\n(\w+ \w+\[\w+\];)\n#endif$", re.MULTILINE)
 
 
-def without_font_pictures(text, relative):
-    """(text, count): the file with the tables of FONT_PICTURES declared and not defined. A definition that is not found stops the staging:
-    the build would hold the artwork without a word."""
-    tables = FONT_PICTURES.get(relative, ())
-    for table in tables:
-        declaration = table + ";" if table.startswith("extern ") else ""
-        text, count = re.subn(r"^%s = \{\n.*?^\};$" % re.escape(table), lambda _: declaration, text, flags=re.MULTILINE | re.DOTALL)
-        if "#ifdef __mips__" in text:
-            empty = table.replace("extern ", "").replace("const ", "")
-            text, count = re.subn(r"^%s;$" % re.escape(empty), lambda _: declaration, text, flags=re.MULTILINE)
-        if count != 1:
-            raise RuntimeError("expected one definition of `%s` in %s" % (table, relative))
-    return text, len(tables)
+def without_empty_tables(text, relative):
+    """(text, count): the file with its tables without values declared and not defined, so that they are stand-ins that the program fills from the
+    player's disc (disc_data.py). A file that takes generated values in another way stops the staging: its table would stay empty."""
+    text, count = TABLE_WITHOUT_VALUES.subn(r"#else\nextern \1\n#endif", text)
+    if count != text.count(GENERATED_VALUES):
+        raise RuntimeError("%s includes %d tables of generated values, %d of them have a form that is known" % (relative, text.count(GENERATED_VALUES), count))
+    return text, count
 
 
 # {source file: {address}}: pointer casts of a constant that no symbol of the source starts at (port/tools/address_tables.py: the data is
@@ -1537,9 +1526,9 @@ def stage(source, out, classified):
     for file in list(staged_files) + staged_data:
         destination = staged_root / "src" / file
         destination.parent.mkdir(parents=True, exist_ok=True)
-        original, count = without_font_pictures(read_source(file), file)
+        original, count = without_empty_tables(read_source(file), file)
         if count:
-            unit_rewrites["font pictures left to the disc"] += count
+            unit_rewrites["tables left to the disc"] += count
         edited, edits = apply_typed_edits(widen_xfm_padding(original), file)
         if file in chain_units:
             destination.write_text(chain_units[file])

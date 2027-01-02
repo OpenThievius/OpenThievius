@@ -699,28 +699,27 @@ class ClassOffsetsTest(unittest.TestCase):
         self.assertEqual(self.offsets_of("    /* 0x0 */ f32 w;\n    /* 0x4 */ virtual void Method(int first);"), [("0x0", "w")])
 
 
-class FontPictureTests(unittest.TestCase):
-    def test_the_pixels_are_declared_and_not_defined(self):
-        text = "// pixels\nextern const QUADWORD D_0027A790[0x2000] = {\n    {1, 2, 3, 4},\n};\nint after;\n"
-        self.assertEqual(stage_sly2.without_font_pictures(text, "rodata/puffer-slotheap_27a790.cpp"),
-                         ("// pixels\nextern const QUADWORD D_0027A790[0x2000];\nint after;\n", 1))
+class EmptyTableTests(unittest.TestCase):
+    TABLE = """#ifdef __mips__
+extern const QUADWORD g_pixels[0x20] = {
+#include "../build/retail/g_pixels.inc"
+};
+#else
+/* no values on a host: a port fills the table from the player's disc */
+QUADWORD g_pixels[0x20];
+#endif
+"""
 
-    def test_the_colours_leave_the_startup_file(self):
-        text = "const RGBA RO_002A2900[256] = {\n    RGBA(1, 2, 3, 4),\n};\nint after;\n"
-        self.assertEqual(stage_sly2.without_font_pictures(text, "puffer-slotheap/InitStaticBitmapB_file.cpp"), ("\nint after;\n", 1))
+    def test_a_table_without_values_is_declared_and_not_defined(self):
+        text, count = stage_sly2.without_empty_tables(self.TABLE * 2, "data/pixels.cpp")
+        self.assertEqual((text.count("#else\nextern QUADWORD g_pixels[0x20];\n#endif\n"), count), (2, 2))
 
-    def test_a_table_the_decompilation_defines_empty_for_a_host_is_declared_too(self):
-        text = ("#ifdef __mips__\nextern const QUADWORD D_0027A790[0x2000] = {\n#include \"values.inc\"\n};\n#else\nQUADWORD D_0027A790[0x2000];\n#endif\n")
-        declaration = "extern const QUADWORD D_0027A790[0x2000];\n"
-        self.assertEqual(stage_sly2.without_font_pictures(text, "rodata/puffer-slotheap_27a790.cpp"),
-                         ("#ifdef __mips__\n" + declaration + "#else\n" + declaration + "#endif\n", 1))
-
-    def test_a_table_that_is_not_found_stops_the_staging(self):
+    def test_generated_values_in_another_form_stop_the_staging(self):
         with self.assertRaises(RuntimeError):
-            stage_sly2.without_font_pictures("int other;\n", "rodata/puffer-slotheap_27a790.cpp")
+            stage_sly2.without_empty_tables(self.TABLE.replace("#else", "#elif 1"), "data/pixels.cpp")
 
     def test_another_file_is_left_alone(self):
-        self.assertEqual(stage_sly2.without_font_pictures("int other;\n", "data/other.cpp"), ("int other;\n", 0))
+        self.assertEqual(stage_sly2.without_empty_tables("#else\nint other[4];\n#endif\n", "data/other.cpp"), ("#else\nint other[4];\n#endif\n", 0))
 
 
 if __name__ == "__main__":
