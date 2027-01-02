@@ -444,17 +444,13 @@ def apply_typed_edits(text, relative):
 
 # The artwork in the executable (the built-in fonts' pictures, the loading logo) is not in the decompilation: it includes the values from a file
 # it generates, for the console only, and defines the table empty for a host (docs/PORTING.md there, "Tables without values").
-GENERATED_VALUES = '#include "../build/retail/'
-TABLE_WITHOUT_VALUES = re.compile(r"^#else\n/\* no values on a host: [^\n]*\*/\n(\w+ \w+\[\w+\];)\n#endif$", re.MULTILINE)
+TABLE_WITHOUT_VALUES = re.compile(r"^#else\n(/\* [^\n]* on a host: a port fills [^\n]* from the player's disc [^\n]*\*/)\n((?:\w+ )+\w+\[\w+\];)\n#endif$", re.MULTILINE)
 
 
-def without_empty_tables(text, relative):
-    """(text, count): the file with its tables without values declared and not defined, so that they are stand-ins that the program fills from the
-    player's disc (disc_data.py). A file that takes generated values in another way stops the staging: its table would stay empty."""
-    text, count = TABLE_WITHOUT_VALUES.subn(r"#else\nextern \1\n#endif", text)
-    if count != text.count(GENERATED_VALUES):
-        raise RuntimeError("%s includes %d tables of generated values, %d of them have a form that is known" % (relative, text.count(GENERATED_VALUES), count))
-    return text, count
+def without_empty_tables(text):
+    """(text, count): a file with its tables without values declared and not defined, so that they are stand-ins that the program fills from the
+    player's disc. The build checks that each one is (disc_data.generated_tables)."""
+    return TABLE_WITHOUT_VALUES.subn(r"#else\n\1\nextern \2\n#endif", text)
 
 
 # {source file: {address}}: pointer casts of a constant that no symbol of the source starts at (port/tools/address_tables.py: the data is
@@ -1526,7 +1522,7 @@ def stage(source, out, classified):
     for file in list(staged_files) + staged_data:
         destination = staged_root / "src" / file
         destination.parent.mkdir(parents=True, exist_ok=True)
-        original, count = without_empty_tables(read_source(file), file)
+        original, count = without_empty_tables(read_source(file))
         if count:
             unit_rewrites["tables left to the disc"] += count
         edited, edits = apply_typed_edits(widen_xfm_padding(original), file)

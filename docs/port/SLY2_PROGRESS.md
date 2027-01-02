@@ -4,7 +4,7 @@
 The unattended loop (`port/tools/sly2_agent.py`) reads this file at the start of every step and rewrites it at the end. Keep it
 short: what is true now, not a diary. History is in `git log`. What has been seen to work, level by level: `SLY2_COVERAGE.md`.
 
-## Now (2027-01-02, sly2-decomp pin a67d888b: the final code, without the game's artwork)
+## Now (2027-01-02, sly2-decomp pin 32d8f4a9: the final code, without the game's artwork)
 
 Every gap is the port's to close. Host edits of a unit are files in `port/sly2/edits/` (format: `port/tools/sly2_edit_blocks.py`); they
 are the only place for them, and the reason for an edit is written above its blocks.
@@ -12,9 +12,10 @@ are the only place for them, and the reason for an edit is written above its blo
 `sly2_loop.py check --seconds 90` at this commit: milestone 9 of 9 in three runs, 5496 functions, picture 98.7 %, sound 73 to 81 % (the loudest
 sample; 82 to 86 % before the sound processor's interpolation, which softens the highs), 0 units fail, no edit skipped. Always pass `--seconds 90` and keep `SLY2_INPUT` (start_without_card.txt): the saved best was made so, and the default 30 s says WORSE.
 
-**The built-in fonts and the loading logo come from the player's disc** (`port/tools/disc_data.py`). sly2-decomp holds no artwork since #185 and
-defines these tables empty for a host; staging only declares them (`without_empty_tables`), and the program fills them. The second font's colours
-are in no table of the executable: the program reads them out of the instructions of `InitStaticBitmapB`. Without a disc they are all empty.
+**The built-in fonts and the loading logo come from the player's disc** (`port/tools/disc_data.py`). sly2-decomp holds no artwork since #186 and
+defines these tables empty for a host; staging only declares them (`without_empty_tables`), and the program fills them. The fonts' colours
+are in no table of the executable: the program reads them out of the instructions of `InitStaticBitmapA` and `InitStaticBitmapB`. A build of the
+whole game stops when a table sly2-decomp generates is not filled. Without a disc they are all empty.
 
 **The prologue plays to its end and the first Paris job starts, both with scripts that move the player between places.** By input alone: opening,
 title (about 40 s), START, briefing, then control: run, jump, climb, camera, cane, gadget grid, pause menu; a hit returns the player to the safe

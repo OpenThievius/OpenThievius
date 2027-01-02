@@ -590,7 +590,11 @@ def build_program(program_source, build, executable, units=UNITS, tables=TABLES,
         place_member_names(build / "stubs.c", staged, build)
         if ("disc_data", HOST) in host_modules:
             texts = [path.read_text(errors="replace") for path in sorted(staged.rglob("*")) if path.suffix in (".c", ".cpp", ".h")]
-            disc_data.write_table(build / "stubs.c", texts, lambda name: retail_address(name, addresses), addresses.values())
+            filled = disc_data.write_table(build / "stubs.c", texts, lambda name: retail_address(name, addresses), addresses.values())
+            if whole_requested(units_requested):
+                places = {retail_address(name, addresses) for name in filled}
+                empty = sorted(name for name in disc_data.generated_tables(source) if retail_address(name, addresses) not in places)
+                assert not empty, "tables without values that nothing fills from the disc: %s" % empty
         done = subprocess.run(["clang", "-c", "-w", "-fno-common", "-I", str(HOST), "-x", "c", str(build / "stubs.c"), "-o", str(build / "stubs.o")], capture_output=True, text=True)  # no common symbols: an alias cannot name one
         assert done.returncode == 0, done.stderr[:2000]
         names.append("stubs.o")

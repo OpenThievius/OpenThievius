@@ -115,6 +115,13 @@ class DiscDataTests(unittest.TestCase):
         types = disc_data.declared_types([DECLARATIONS], {"g_speed", "g_object"})
         self.assertEqual(types, {"g_speed": {"float"}, "g_object": {"SO*"}})
 
+    def test_the_tables_the_decompilation_generates_are_named(self):
+        with tempfile.TemporaryDirectory() as directory:
+            (Path(directory) / "src" / "font").mkdir(parents=True)
+            (Path(directory) / "src" / "font" / "a.cpp").write_text('#include "../build/retail/g_pixels.inc"\n#include "other.inc"\n')
+            (Path(directory) / "src" / "font" / "b.c").write_text('#include "../build/retail/eu/g_colours.inc"\n')
+            self.assertEqual(disc_data.generated_tables(Path(directory)), {"g_pixels", "g_colours"})
+
     def test_a_pointer_is_not_in_the_table(self):
         with tempfile.TemporaryDirectory() as directory:
             stubs = Path(directory) / "stubs.c"
