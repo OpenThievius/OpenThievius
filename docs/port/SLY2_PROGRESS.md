@@ -77,9 +77,9 @@ velocity (`scratch/tmp/dbg/watch_velocity.py`) names who wrote it, and `script_v
   `sceMcGetEntSpace` was the game's own and asked a server that is not there, and the slot items were read at retail offsets (`SLOTITEM`). Seen: slot 1
   saved from the pause menu, then "Press START button to Resume Game" in the next run, and the game goes on. The owner reports
   that the autosave works and loads again (Mac, 2026-12-31).
-- *Inverting the camera* is the mod `invert-camera` (OpenThievius-mods); the port has the Options rows and the camera's turn for mods (`options_menu.cpp`).
-- *Movies play, with sound* ([SLY2_MOVIES.md](SLY2_MOVIES.md) names all 46). Skipping any of them is the mod `skip-movies`.
-- *A scripted binocucom scene can be skipped* (`host/scene_skip.cpp`, asked by the mod `skip-scenes`): the sequence's waits for a voice, a button or a time end after one
+- *Inverting the camera* is built in: a row on the Options page (`options_menu.cpp`) and a switch in the launcher, kept in `settings.txt`.
+- *Movies play, with sound* ([SLY2_MOVIES.md](SLY2_MOVIES.md) names all 46). Start held skips any of them (a switch in the launcher).
+- *A scripted binocucom scene can be skipped* (`host/scene_skip.cpp`, a switch in the launcher): the sequence's waits for a voice, a button or a time end after one
   tick and it starts no voice, so everything else still runs. While the scene plays Start does not open the pause menu. Seen: the first briefing in Paris
   (`first_paris_level.txt` with Start held from read 2060) ends in about 3 s and play goes on with the job's marker. Other briefings are not tried; nor is the
   sign without a graphics card doing the drawing. While skipping, waits of other sequences that run at the same time end too. Not done: the same for the

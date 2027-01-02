@@ -8,6 +8,7 @@ import type {
   AppSnapshot,
   BuildFinished,
   BuildProgress,
+  Change,
   DisplayMode,
   FoundVersion,
   GameId,
@@ -161,6 +162,10 @@ class Launcher {
     return Object.values(this.offers).some((offers) =>
       offers.some((offer) => offer.update && !offer.problem)
     );
+  }
+
+  changesOf(game: GameId): Change[] {
+    return this.snapshot?.changes[game] ?? [];
   }
 
   playsWithMods(game: GameId): boolean {
@@ -570,6 +575,13 @@ class Launcher {
   switchMod(game: GameId, enabled: boolean, name: string | null = null) {
     return this.attempt(async () => {
       await invoke('switch_mod', { gameId: game, name, enabled });
+      await this.refresh();
+    });
+  }
+
+  switchChange(game: GameId, key: string, on: boolean) {
+    return this.attempt(async () => {
+      await invoke('switch_change', { gameId: game, key, on });
       await this.refresh();
     });
   }

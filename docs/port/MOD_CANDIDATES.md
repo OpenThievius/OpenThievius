@@ -3,7 +3,7 @@
 
 What a port could add to a game that the original does not have, to make as mods in
 [OpenThievius-mods](https://github.com/OpenThievius/OpenThievius-mods). What the port needs to run on a computer (window, saves,
-controllers, graphics) is not listed. The camera's inversion, and the skipping of movies and binocucom scenes, are mods there.
+controllers, graphics) is not listed. The camera's inversion, and the skipping of movies and binocucom scenes, are built into the port.
 
 ## Potential additions
 

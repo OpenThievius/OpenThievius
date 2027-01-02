@@ -195,6 +195,7 @@ std::string check(const Mods::Implementation &loader, const Entry &entry, const 
     if (!json::parse_file((folder / "openthievius-mod.json").string(), manifest, error)) return error;
     state.version = manifest["version"].string();
     if (manifest["format"].number() != 1) return "its manifest has a format this port does not read";
+    if (entry.id == "invert-camera" || entry.id == "skip-movies" || entry.id == "skip-scenes") return "the port has it built in now";
     if (manifest["id"].string() != entry.id) return "its manifest names another id than its folder";
     if (state.version.empty() || manifest["name"].string().empty()) return "its manifest lacks a name or a version";
     const json::Value &discs = manifest["games"][loader.game];

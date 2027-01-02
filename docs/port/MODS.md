@@ -29,7 +29,8 @@ A mod exports `openthievius_mod_query` and `openthievius_mod_load` and uses only
 | `set_camera_reversed` | turns the camera's left and right the other way round |
 | `on_cutscene` | asked once a tick while a movie or binocucom scene runs: may skip it, and sets the port's "hold start to skip" sign |
 
-Mods the project keeps are in [OpenThievius-mods](https://github.com/OpenThievius/OpenThievius-mods).
+The camera inversion and the two skips are built into the port (switches in the launcher, **Fixes and changes**); installed mods
+named `invert-camera`, `skip-movies` or `skip-scenes` are left out. Mods the project keeps are in [OpenThievius-mods](https://github.com/OpenThievius/OpenThievius-mods).
 
 ## Install one
 

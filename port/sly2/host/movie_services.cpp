@@ -9,7 +9,7 @@
 // The thread shows each picture for two vertical blanks. That is a little faster than the movie (60 instead of 59.94 a second) and wrong at another
 // rate, so the sound keeps the time: a picture that is early waits, one that is late is left out.
 //
-// On the console only the first movies can be skipped, and only once they have been seen. That stays; a mod may skip the others (cutscene.h).
+// On the console only the first movies can be skipped, and only once they have been seen. That stays; Start held may skip the others (cutscene.h).
 
 #include "movie_services.h"
 

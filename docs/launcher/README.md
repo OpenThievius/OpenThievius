@@ -32,6 +32,10 @@ list of games. `src/lib/launcher.svelte.ts` holds the state and
 the commands; the components in `src/components/` only show it. The pictures in
 `public/` are drawn for this project. Never add game art or scans of discs.
 
+**Fixes and changes** (Sly 2) switches what the port does differently from the console: skipping any movie, skipping
+binocucom scenes and inverting the camera. The switches are lines of `settings.txt` in the game's data folder
+(`src/changes.rs`), which the port reads at start.
+
 ## Controller
 
 Everything can be done with a controller, as on a Steam Deck, or with the arrow keys.
