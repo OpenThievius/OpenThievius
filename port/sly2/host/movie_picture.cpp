@@ -64,6 +64,15 @@ void convert_colours(const VideoPicture& picture, MoviePixels& out) {
     }
 }
 
+void cover_left_edge(MoviePixels& out) {
+    constexpr int kSpoiled = 2;
+    if (out.width <= kSpoiled) return;
+    for (int row = 0; row < out.height; ++row) {
+        std::uint32_t* pixels = out.pixels.data() + static_cast<std::size_t>(row) * out.width;
+        std::fill(pixels, pixels + kSpoiled, pixels[kSpoiled]);
+    }
+}
+
 void draw_skip_sign(MoviePixels& out, float held, float strength) {
     // for a picture of 640 by 480, whose edges a television hides: well inside
     constexpr float kLetterScale = 2.0f, kLetterStep = 6.4f * kLetterScale, kPenRadius = 1.15f, kPanelRadius = 26.0f, kRingRadius = 18.0f, kRingWidth = 2.6f;
