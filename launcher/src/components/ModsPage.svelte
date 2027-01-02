@@ -12,6 +12,7 @@
   const game = $derived(gameById(launcher.selectedGame));
   const moddable = $derived(launcher.isModdable(game.id));
   const mods = $derived(launcher.modsOf(game.id));
+  const offers = $derived(launcher.offers[game.id]?.filter((offer) => offer.installed === null));
   const withMods = $derived(launcher.playsWithMods(game.id));
 
   function remove(name: string) {
@@ -36,7 +37,46 @@
 
   {#if moddable}
     <section class="panel">
-      <h2>Add a mod</h2>
+      <div class="heading">
+        <h2>Get mods</h2>
+        <button
+          disabled={launcher.lookingForMods || !!launcher.installing}
+          onclick={() => launcher.lookForMods(game.id, true)}
+        >
+          {#if launcher.lookingForMods}<span class="spinner"></span>Looking…{:else}<Icon
+              name="scan"
+              size={16}
+            />Look again{/if}
+        </button>
+      </div>
+      {#if launcher.offersError}<p class="problem" role="status">{launcher.offersError}</p>{/if}
+      {#each offers ?? [] as offer (offer.id)}
+        <div class="setting">
+          <div class="about">
+            <h3>{offer.title}</h3>
+            <p>{offer.description ?? 'Mod'}</p>
+            <p>{offer.version}, {sizeText(offer.bytes)}</p>
+            {#if offer.problem}<p class="problem">{offer.problem}.</p>{/if}
+          </div>
+          <button
+            disabled={!!launcher.installing || !!offer.problem}
+            onclick={() => launcher.installMod(game.id, offer)}
+          >
+            {#if launcher.installing === offer.id}<span class="spinner"
+              ></span>Installing…{:else}<Icon name="update" size={16} />Install{/if}
+          </button>
+        </div>
+      {:else}
+        {#if offers}<p class="muted">
+            {launcher.offers[game.id]?.length
+              ? 'You have every mod there is.'
+              : 'No mods are published yet.'}
+          </p>{/if}
+      {/each}
+    </section>
+
+    <section class="panel">
+      <h2>Add your own</h2>
       <div class="setting">
         <div>
           <h3>Mod or texture pack</h3>
@@ -67,6 +107,7 @@
         </button>
       </div>
       {#each mods as entry (entry.name)}
+        {@const newer = launcher.updateOf(game.id, entry.name)}
         <div class="setting">
           <Switch
             on={entry.enabled}
@@ -77,6 +118,9 @@
             <h3>{entry.title ?? entry.name}</h3>
             {#if entry.kind === 'native'}
               <p>{entry.description ?? 'Mod'}</p>
+              {#if entry.version}<p>
+                  {entry.version}{newer ? `, ${newer.version} is out` : ''}
+                </p>{/if}
               {#if entry.problem}<p class="problem">
                   The game left it out: {entry.problem}.
                 </p>{/if}
@@ -89,6 +133,14 @@
               </p>
             {/if}
           </div>
+          {#if newer && entry.kind === 'native'}<button
+              class="primary"
+              disabled={!!launcher.installing}
+              onclick={() => launcher.installMod(game.id, newer)}
+            >
+              {#if launcher.installing === entry.name}<span class="spinner"
+                ></span>Updating…{:else}<Icon name="update" size={16} />Update{/if}
+            </button>{/if}
           <button
             class={{ sure: removing === entry.name }}
             onclick={() => remove(entry.name)}

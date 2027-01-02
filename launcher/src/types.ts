@@ -35,11 +35,27 @@ export interface Mod {
   kind: 'textures' | 'native';
   title: string | null;
   description: string | null;
+  version: string | null;
   /** Why the game left a native mod out, the last time it ran. */
   problem: string | null;
   textures: number;
   bytes: number;
   enabled: boolean;
+}
+
+/** A mod that the project publishes. */
+export interface ModOffer {
+  id: string;
+  title: string;
+  description: string | null;
+  version: string;
+  bytes: number;
+  /** The version the player has. */
+  installed: string | null;
+  /** Whether this version is newer than the player's. */
+  update: boolean;
+  /** Why it cannot be used with this launcher. */
+  problem: string | null;
 }
 
 export interface LauncherConfig {

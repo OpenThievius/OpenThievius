@@ -133,6 +133,16 @@ Mods are for Sly 2 only. A mod is a texture pack ([format](../port/SLY2_TEXTURE_
 ([format](../port/MODS.md)). Adding one copies it into a folder of its own under `sly2/mods/` in the data folder,
 named by the mod's id for a native mod; a native mod added again is written over and keeps what it stored.
 
+**Get mods** lists the mods the project publishes. At its start, and with **Look again**, the launcher reads the
+releases of [OpenThievius-mods](https://github.com/OpenThievius/OpenThievius-mods), without an account, and takes the newest
+version of each mod that has an archive for this computer. **Install** downloads it, compares it with the release's
+`SHA256SUMS` and adds it as above. When a version is newer than the one you have, the Mods tab has a dot and the mod an
+**Update** button; nothing is updated by itself. A mod made for a later interface than the launcher's is listed but cannot
+be installed. The checksums find a damaged download; that the files are the project's rests on GitHub.
+
+A Sly 2 program compiled before native mods existed stops at their arguments. The launcher then asks you to rebuild it or
+to turn mods off.
+
 When the game starts, the pictures of every texture pack that is on are linked into `sly2/active-mods/`, which the game
 gets as `SLY2_TEXTURE_PACK`. If two packs replace the same texture, the first by name is used. With a native mod
 installed, the launcher writes `sly2/mods/plugins.json` and passes it as `--mods`, or passes `--no-mods` while mods are
