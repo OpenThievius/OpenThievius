@@ -159,7 +159,10 @@
 <div class="page">
   {#key game.id}
     <section class="band">
-      <span class="picture" style={`background-image: url('/background-${game.id}.svg')`}></span>
+      <span
+        class="picture"
+        style={`background-image: url('${game.art?.banner ?? `/background-${game.id}.svg`}')`}
+      ></span>
       <div class="title">
         <div class="chips">
           <span class="chip">{game.year}</span>

@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- A drawn disc. Its shape (the mask, the clear ring, the sheen) is adapted from OpenRAC's launcher/src/components/Disc.svelte at
-     79f28d33cb275df8342a91a02ae62d5740355675; the label is the launcher's own picture, not the retail print. -->
+     79f28d33cb275df8342a91a02ae62d5740355675; the label is the retail print where the game has art, else the launcher's own picture. -->
 <script lang="ts">
   import type { Game } from '../lib/games';
 
@@ -9,9 +9,13 @@
 
 <span class="disc">
   <span class="face">
-    <span class="label" style={`background-image: url('/background-${game.id}.svg')`}></span>
-    <span class="number">{game.number}</span>
-    <span class="ring"></span>
+    {#if game.art}
+      <span class="label print" style={`background-image: url('${game.art.disc}')`}></span>
+    {:else}
+      <span class="label" style={`background-image: url('/background-${game.id}.svg')`}></span>
+      <span class="number">{game.number}</span>
+      <span class="ring"></span>
+    {/if}
     <span class="sheen"></span>
   </span>
 </span>
@@ -45,6 +49,9 @@
     background-position: 72% 40%;
     background-size: cover;
     box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--soft) 45%, transparent);
+  }
+  .print {
+    background-position: center;
   }
   .number {
     position: absolute;
