@@ -62,6 +62,8 @@ own AGENTS.md.
 - **No proprietary material ever touches the repository**: disc images, executables, extracted
   data, build output, dumps, compilers or links to them, SDK headers. `tools/proprietary.py`
   (run by `tests/check_repository.py` and CI) checks this; never weaken it to get a file in.
+  One exception, approved by the maintainer: the official art and disc prints in
+  `launcher/public/img/` (THIRD_PARTY_NOTICES.md). It covers nothing else.
 - **Licence.** OpenThievius-authored work is AGPL-3.0-or-later. New source
   files start with `SPDX-License-Identifier: AGPL-3.0-or-later`. The mod SDK
   (`port/sdk/`) is MIT, so that mods can be under any license. Credited

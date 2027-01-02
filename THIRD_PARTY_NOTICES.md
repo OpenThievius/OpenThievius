@@ -53,6 +53,14 @@ Authors) from the npm package `@fontsource-variable/inter`, under the SIL Open
 Font License 1.1. The license ships with it as
 [`launcher/public/inter-license.txt`](launcher/public/inter-license.txt).
 
+## Game art
+
+The pictures in [`launcher/public/img/`](launcher/public/img/) are official
+artwork and disc prints of *Sly Cooper and the Thievius Raccoonus* and *Sly 2:
+Band of Thieves*, taken from the LaunchBox Games Database. They belong to Sony
+Interactive Entertainment. They are not covered by this project's license, which
+gives no right to reuse them.
+
 ## From sly1-nx
 
 The project is licensed AGPL-3.0-or-later. Its maintainer has approved use in
