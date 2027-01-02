@@ -86,17 +86,21 @@ EDGES = (0, 0x80000000, 1, 0x807FFFFF, 0x00800000, 0x80800001, 0x1F800000, 0x9F9
          0xFF7FFFFF, 0x7F800000, 0xFFFF9000, 0x7FC00000)
 
 
-def edge_program():
+def edge_program(reads_flags=False):
     """Every arithmetic operation, and the conversions to whole numbers, on two vectors from the memory: 2 and 3 come from vi1 and vi2, and the
-    results go to 100 and on. Nothing reads the flags."""
+    results go to 100 and on. With `reads_flags` the flags of each operation go to 200 and on; without, nothing reads them."""
     every = 0xF << 21
     special = lambda number: (number & 0x7C) << 4 | 0x3C | number & 3  # noqa: E731
     operations = [every | 2 << 16 | 1 << 11 | 3 << 6 | code for code in (*range(0x00, 0x10), *range(0x18, 0x1C), 0x28, 0x29, 0x2A, 0x2C, 0x2D)]
     operations.append(0xE << 21 | 2 << 16 | 1 << 11 | 3 << 6 | 0x2E)
     code = [(lower(0x00, 1, 1, 0, 15), UPPER_NOP), (lower(0x00, 2, 2, 0, 15), UPPER_NOP), (lower(0x00, 4, 3, 0, 15), UPPER_NOP)]
+    if reads_flags:
+        code.append((lower(0x09, 8, 0, 1), UPPER_NOP))                    # vi8 = 0xFFFF
     for number, operation in enumerate(operations):
         code += [(NOP, every | 0 << 16 | 4 << 11 | special(0x03)),        # ACC = vf4 + vf0.w
                  (NOP, operation), (lower(0x01, 0, 3, 100 + number, 15), UPPER_NOP)]
+        if reads_flags:
+            code += [(NOP, UPPER_NOP)] * 4 + [(lower(0x1A, 7, 8), UPPER_NOP), (lower(0x05, 7, 0, 200 + number, 15), UPPER_NOP)]
     for number in range(4):
         code += [(NOP, every | 3 << 16 | 1 << 11 | special(0x14 + number)), (lower(0x01, 0, 3, 140 + number, 15), UPPER_NOP)]
     code += [(NOP, UPPER_NOP | END), (NOP, UPPER_NOP)]
@@ -122,7 +126,7 @@ int main(int argument_count, char **arguments) {
     for (uint32_t one = 0; one < kCount; one++) for (uint32_t two = 0; two < kCount; two++) {
         vu.vi[1] = one, vu.vi[2] = two, vu.vi[3] = (one + two) % kCount;
         printf("%u %u %d:", one, two, vu.run(0));
-        for (uint32_t index = 100; index < 144; index++) for (uint32_t word : vu.data[index]) printf(" %x", word);
+        for (uint32_t first : {100, 200}) for (uint32_t index = first; index < first + 44; index++) for (uint32_t word : vu.data[index]) printf(" %x", word);
         printf("\n");
     }
     fprintf(stderr, "%d", vu.native != nullptr);
@@ -170,7 +174,7 @@ class TranslatedProgramTest(unittest.TestCase):
     def setUpClass(cls):
         cls.directory = tempfile.TemporaryDirectory()
         cls.build = Path(cls.directory.name)
-        vu1_programs.translate([program(), edge_program()], [(0, 1), (0,)], cls.build / "vu1_translated.cpp")
+        vu1_programs.translate([program(), edge_program(), edge_program(reads_flags=True)], [(0, 1), (0,), (0,)], cls.build / "vu1_translated.cpp")
         for name, text in (("driver", DRIVER), ("edge_driver", EDGE_DRIVER)):
             (cls.build / (name + ".cpp")).write_text(text)
             subprocess.run(["clang++", "-std=c++20", "-O1", "-w", "-ffp-contract=off", "-I", str(HOST), str(cls.build / (name + ".cpp")), str(cls.build / "vu1_translated.cpp"),
@@ -200,6 +204,14 @@ class TranslatedProgramTest(unittest.TestCase):
         ways = [subprocess.run([str(self.build / "edge_driver"), str(self.build / "vu1_program_1.bin"), how], capture_output=True, text=True, timeout=60)
                 for how in ("interpreted", "native")]
         self.assertEqual([way.stderr for way in ways], ["0", "1"])
+        self.assertEqual(ways[1].stdout.splitlines(), ways[0].stdout.splitlines())
+
+    def test_flags_at_the_limits_come_out_as_the_interpreter_has_them(self):
+        ways = [subprocess.run([str(self.build / "edge_driver"), str(self.build / "vu1_program_2.bin"), how], capture_output=True, text=True, timeout=60)
+                for how in ("interpreted", "native")]
+        self.assertEqual([way.stderr for way in ways], ["0", "1"])
+        flags = {word for line in ways[0].stdout.splitlines() for word in line.split()[2 + 44 * 4 + 1:]}
+        self.assertGreater(len(flags), 100)  # the vectors bring about many of them
         self.assertEqual(ways[1].stdout.splitlines(), ways[0].stdout.splitlines())
 
     def test_flags_are_left_out_only_where_nothing_reads_them(self):
