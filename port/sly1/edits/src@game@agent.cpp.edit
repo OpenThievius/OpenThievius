@@ -1,0 +1,14 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+Host edits of src/game/agent.cpp (sly1-decomp, CC0-1.0).
+
+A leap looks farther and farther toward the goal for a landing point that is not too near, and never ends where even the goal's own is: a goal set before
+the level gave the agent its path graph is not on that graph, and is not set anew while the player goes down. It stops once the whole way is tried.
+
+<<<<<<< old
+            leapLength = MinF(leapLength + AGENT_LEAP_LENGTH_STEP, goalDistance);
+=======
+            if (leapLength >= goalDistance) {
+                break;
+            }
+            leapLength = MinF(leapLength + AGENT_LEAP_LENGTH_STEP, goalDistance);
+>>>>>>> new
