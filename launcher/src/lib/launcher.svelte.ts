@@ -638,6 +638,28 @@ class Launcher {
     });
   }
 
+  createBackup(game: GameId) {
+    return this.changeBackups('create_backup', { gameId: game }, 'Saves backed up.');
+  }
+
+  restoreBackup(game: GameId, name: string) {
+    const done = 'Backup restored. The saves it replaced are a backup too.';
+
+    return this.changeBackups('restore_backup', { gameId: game, name }, done);
+  }
+
+  deleteBackup(game: GameId, name: string) {
+    return this.changeBackups('delete_backup', { gameId: game, name }, 'Backup deleted.');
+  }
+
+  private changeBackups(command: string, values: Record<string, string>, done: string) {
+    return this.attempt(async () => {
+      await invoke(command, values);
+      this.say(done, 'success');
+      await this.refresh();
+    });
+  }
+
   switchChange(game: GameId, key: string, on: boolean) {
     return this.attempt(async () => {
       await invoke('switch_change', { gameId: game, key, on });

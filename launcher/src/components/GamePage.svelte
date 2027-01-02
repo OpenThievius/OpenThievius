@@ -1,15 +1,17 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <script lang="ts">
-  import { sizeText } from '../lib/format';
+  import { namedTime, sizeText } from '../lib/format';
   import { gameById } from '../lib/games';
   import { launcher, type Step } from '../lib/launcher.svelte';
+  import type { DisplayMode } from '../types';
+  import Backups from './Backups.svelte';
   import BuildProgress from './BuildProgress.svelte';
   import Differences from './Differences.svelte';
   import Icon, { type IconName } from './Icon.svelte';
   import Menu, { type MenuItem } from './Menu.svelte';
   import SteamSetting from './SteamSetting.svelte';
 
-  type Tile = 'saves' | 'logs' | 'display' | 'program';
+  type Tile = 'saves' | 'backups' | 'logs' | 'storage';
 
   const resolutions = [1, 2, 3, 4, 5, 6, 7, 8];
 
@@ -28,6 +30,10 @@
   const display = $derived(launcher.displayOf(game.id));
   const resolution = $derived(launcher.resolutionOf(game.id));
   const saves = $derived(launcher.snapshot?.saves[game.id]);
+  const backups = $derived(launcher.snapshot?.backups[game.id] ?? []);
+  const parts = $derived(launcher.snapshot?.storage[game.id] ?? []);
+  const total = $derived(parts.reduce((sum, part) => sum + part.bytes, 0));
+  const biggest = $derived(parts.toSorted((a, b) => b.bytes - a.bytes).at(0));
   const logs = $derived(launcher.snapshot?.logs[game.id]);
   const mods = $derived(launcher.modsOf(game.id).filter((entry) => entry.enabled).length);
   const withMods = $derived(launcher.playsWithMods(game.id));
@@ -101,6 +107,13 @@
         line: saves?.modified ? `Changed ${dateText(saves.modified)}` : 'Made when you play'
       },
       {
+        id: 'backups',
+        name: 'Backups',
+        icon: 'copy',
+        value: String(backups.length),
+        line: backups.length ? namedTime(backups[0].name) : 'Back up your saves any time'
+      },
+      {
         id: 'logs',
         name: 'Logs',
         icon: 'logs',
@@ -108,30 +121,17 @@
         line: logs?.crashed ? 'See what to send us' : 'What the game printed'
       },
       {
-        id: 'display',
-        name: 'Display',
-        icon: 'display',
-        value: display === 'windowed' ? 'Window' : 'Full screen',
-        line: resolution ? `${resolution}× resolution` : 'Automatic resolution'
-      },
-      {
-        id: 'program',
-        name: 'Program',
-        icon: 'program',
-        value: chosen ? 'Your own' : included ? 'Included' : program ? 'Built' : 'Not built',
+        id: 'storage',
+        name: 'Storage',
+        icon: 'folder',
+        value: total ? sizeText(total) : '0',
         line:
-          included && !chosen
-            ? 'Comes with the launcher'
-            : program
-              ? fileName(program)
-              : 'Compiled on this computer'
+          total && biggest
+            ? `${biggest.label} ${Math.round((biggest.bytes / total) * 100)}%`
+            : 'Nothing installed yet'
       }
     ]
   );
-
-  function fileName(path: string) {
-    return path.split(/[\\/]/).pop() ?? path;
-  }
 
   function dateText(seconds: number) {
     return new Date(seconds * 1000).toLocaleString(undefined, {
@@ -175,7 +175,7 @@
           <span>{game.year}</span>
           {#if playable && versions.length > 1}
             <select
-              class="region"
+              class="fact"
               aria-label="Version"
               value={version?.id}
               onchange={(event) => (launcher.selectedVersions[game.id] = event.currentTarget.value)}
@@ -184,6 +184,32 @@
                 <option value={entry.id}>
                   {entry.label}{launcher.runs(game.id, entry.id) ? '' : ' (not playable yet)'}
                 </option>
+              {/each}
+            </select>
+          {/if}
+          {#if playable}
+            <select
+              class="fact"
+              aria-label="Start in"
+              title="Alt+Enter switches between the two while you play"
+              value={display === 'windowed' ? 'windowed' : 'borderless_fullscreen'}
+              onchange={(event) =>
+                launcher.setDisplay(game.id, event.currentTarget.value as DisplayMode)}
+            >
+              <option value="borderless_fullscreen">Full screen</option>
+              <option value="windowed">Window</option>
+            </select>
+            <select
+              class="fact"
+              aria-label="Resolution"
+              title="Auto matches the screen. Choose a lower one if the game is slow."
+              value={resolution ?? 0}
+              onchange={(event) =>
+                launcher.setResolution(game.id, Number(event.currentTarget.value) || null)}
+            >
+              <option value={0}>Auto resolution</option>
+              {#each resolutions as times (times)}
+                <option value={times}>{times}× resolution</option>
               {/each}
             </select>
           {/if}
@@ -271,6 +297,8 @@
             <Icon name="folder" size={16} />Open folder
           </button>
         </div>
+      {:else if tile === 'backups'}
+        <Backups game={game.id} {busy} />
       {:else if tile === 'logs'}
         <h2>Logs</h2>
         <div class="setting">
@@ -286,52 +314,17 @@
             <Icon name="folder" size={16} />Open folder
           </button>
         </div>
-      {:else if tile === 'display'}
-        <h2>Display</h2>
-        <div class="setting">
-          <div>
-            <h3>Start in</h3>
-            <p>Alt+Enter switches between the two while you play.</p>
-          </div>
-          <div class="segmented">
-            <button
-              aria-pressed={display !== 'windowed'}
-              onclick={() => launcher.setDisplay(game.id, 'borderless_fullscreen')}
-            >
-              Full screen
-            </button>
-            <button
-              aria-pressed={display === 'windowed'}
-              onclick={() => launcher.setDisplay(game.id, 'windowed')}
-            >
-              Window
-            </button>
-          </div>
-        </div>
-        <div class="setting">
-          <div>
-            <h3>Resolution</h3>
-            <p>
-              Auto matches the screen or window you play on. Choose a lower one if the game is slow.
-            </p>
-          </div>
-          <select
-            aria-label="Resolution"
-            value={resolution ?? 0}
-            onchange={(event) =>
-              launcher.setResolution(game.id, Number(event.currentTarget.value) || null)}
-          >
-            <option value={0}>Auto</option>
-            {#each resolutions as times (times)}
-              <option value={times}>{times}×</option>
-            {/each}
-          </select>
-        </div>
       {:else}
-        <h2>Game program</h2>
+        <h2>Storage</h2>
+        {#each parts as part (part.label)}
+          <div class="setting">
+            <div><h3>{part.label}</h3></div>
+            <p>{sizeText(part.bytes)}</p>
+          </div>
+        {/each}
         <div class="setting">
           <div>
-            <h3>{program ? 'In use' : 'Not built yet'}</h3>
+            <h3>{program ? 'Game program' : 'Game program: not built yet'}</h3>
             <p class="path" title={program}>
               {program || 'It is compiled on this computer from your own disc.'}
             </p>
@@ -437,10 +430,10 @@
     line-height: 1.15;
   }
   .title h1 span {
-    display: inline-block;
+    display: block;
   }
   .facts,
-  .facts select.region {
+  .facts select.fact {
     color: var(--accent-text);
     font: 600 0.75rem/1.2 var(--font);
     letter-spacing: 0.14em;
@@ -448,6 +441,8 @@
   }
   .facts {
     display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
     align-items: center;
     gap: 10px;
   }
@@ -467,7 +462,8 @@
     background-repeat: no-repeat;
     background-size: 13px;
   }
-  .facts select.region {
+  .facts select.fact {
+    field-sizing: content;
     min-width: 0;
     min-height: 24px;
     padding: 2px 20px 2px 4px;

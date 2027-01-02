@@ -40,7 +40,7 @@ pub fn summary(folder: &Path) -> LogsSummary {
 }
 
 /// The time in UTC as `2026-12-31_21-05-09`, which sorts by age and is a file name on every system.
-fn file_time(time: SystemTime) -> String {
+pub fn file_time(time: SystemTime) -> String {
     let seconds = time
         .duration_since(UNIX_EPOCH)
         .map_or(0, |age| age.as_secs());
