@@ -17,3 +17,8 @@ extern "C" struct MEMBER *sly2_host_hnd_member(void *object); /* host: hnd/InitH
         if (pmember->field_0xC == 0)
             AddSafePointOnMember(0.0f, self->PvPart9E0(), pmember);
 >>>>>>> new
+<<<<<<< old
+                if (!(pcontact->axpd[1].pso->grfso & 0x20000000UL)) {
+=======
+                if (pcontact->axpd[1].pso && !(pcontact->axpd[1].pso->grfso & 0x20000000UL)) {
+>>>>>>> new
