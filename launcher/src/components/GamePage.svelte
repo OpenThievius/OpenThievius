@@ -376,10 +376,13 @@
   .band {
     position: relative;
     display: flex;
-    flex-direction: column;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    /* the name shrinks to stay beside the button; the steps and the progress take lines of their own */
     align-items: center;
-    gap: 16px;
-    padding: 34px 28px 30px;
+    gap: 16px 24px;
+    min-height: 240px;
+    padding: 28px;
     overflow: hidden;
     border-radius: var(--radius);
     background: var(--ink-deep);
@@ -416,8 +419,9 @@
   .title {
     display: grid;
     justify-items: center;
+    flex: 0 1 auto;
     gap: 6px;
-    max-width: 100%;
+    min-width: 0;
     padding: 18px 30px;
     border-radius: var(--radius);
     background: var(--panel);
@@ -474,7 +478,7 @@
     display: grid;
     justify-items: center;
     gap: 10px;
-    margin-top: 8px;
+    margin-left: auto;
     --control: var(--control-panel);
     --control-high: var(--control-panel-high);
   }
@@ -581,6 +585,8 @@
 
   .steps {
     position: relative;
+    flex: 1 0 100%;
+    justify-content: flex-end;
     display: flex;
     flex-wrap: wrap;
     gap: 6px 22px;
@@ -616,7 +622,14 @@
   }
 
   /* Four across; two where they would be cut. */
-  @media (max-width: 960px) {
+  @media (max-width: 1100px) {
+    .title {
+      max-width: calc(100% - 17rem);
+    }
+    .main {
+      min-width: 10rem;
+      padding-inline: 28px;
+    }
     .tiles {
       grid-auto-flow: row;
       grid-template-columns: repeat(2, minmax(0, 1fr));
