@@ -442,7 +442,13 @@ extern "C" void CSo_Clone(SO *object, SO *base) {
         GEOM *source = &base->ageom[index];
         CloneBspc(reinterpret_cast<GEOMBSP *>(source->field_0x68), reinterpret_cast<BSPC *>(source->field_0x90),
                   reinterpret_cast<GEOMBSP *>(shape->field_0x68), reinterpret_cast<BSPC *>(shape->field_0x90));
-        // retail also copies a cloth's block of per-vertex data (a pointer in the first word of the shape's flags); no cloth is built on the host yet
+        if (shape->plvo != nullptr) {  // the block of a shape whose vertices move: their speeds and accelerations, and a triangle for each face
+            const int vertices = shape->shapeLocal.cpos * static_cast<int>(sizeof(VECTOR));
+            shape->plvo = static_cast<GEOMLVO *>(CopyOf(shape->plvo, static_cast<int>(sizeof(GEOMLVO))));
+            shape->plvo->avel = static_cast<VECTOR *>(CopyOf(shape->plvo->avel, vertices));
+            shape->plvo->field_0x4 = static_cast<VECTOR *>(CopyOf(shape->plvo->field_0x4, vertices));
+            shape->plvo->atri = static_cast<GEOMTRI *>(CopyOf(shape->plvo->atri, shape->shapeLocal.csurf * static_cast<int>(sizeof(GEOMTRI))));
+        }
     }
     if (object->pphys != nullptr) {
         object->pphys = static_cast<PHYS *>(CopyOf(object->pphys, static_cast<int>(sizeof(PHYS))));

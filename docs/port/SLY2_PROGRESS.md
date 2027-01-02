@@ -354,7 +354,9 @@ unit defines, a pointer array, or an array of structs holding pointers; 12-byte 
 `this + 0xNNNN` accessors; a pointer field declared `s32` (the option loader prints `stores an object in a member of 4 bytes`).
 
 - A member shared by a pointer and flags (`GEOM::plvo` and `grf`, `LO::pgrfentry` and `grfSw`): the wide pointer covers the bits after it, or
-  the word reads half the pointer. Give the pointer a member of its own, or widen the word.
+  the word reads half the pointer. Give the pointer a member of its own, or widen the word. Then search for every test of the old word:
+  `ProjectSoTransform` asked the low word of `grf` whether a shape's vertices move, which was 0 from then on. After a crawl Sly's hull stayed
+  flat, and every slope held him (fixed 2027-01-02).
 - A part embedded as `u8 name[N]` with later members that are really inside it (`SLY::carry`): reserve `sizeof` the part and alias them.
 
 Found on 2026-12-30:
