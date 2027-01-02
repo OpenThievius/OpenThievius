@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
-/* The game data the program takes from the boot executable of the player's own disc: constants, text and the VU1 microprograms that
-   sly2-decomp reads by address without defining them. port/tools/disc_data.py writes the table of them into the build. C and C++. */
+/* The game data the program takes from the boot executable of the player's own disc: constants, text, the VU1 microprograms and
+   the pictures of the built-in fonts, which the host's copy of sly2-decomp's source does not define. port/tools/disc_data.py writes the table of them into the build. C and C++. */
 #ifndef SLY2_HOST_DISC_DATA_H
 #define SLY2_HOST_DISC_DATA_H
 #include <stdint.h>
@@ -14,6 +14,8 @@ typedef struct Sly2DiscDatum {
     uint32_t address;    /* in the executable's memory */
     uint32_t size;
     uint32_t may_point;  /* 32-bit integers that may be addresses: left alone when one looks like it */
+    uint32_t code;       /* not 0: the executable has no bytes for the datum, the function at this address stores them one by one */
+    uint32_t code_size;
 } Sly2DiscDatum;
 
 extern const Sly2DiscDatum sly2_host_disc_data[]; /* ends with a null destination */

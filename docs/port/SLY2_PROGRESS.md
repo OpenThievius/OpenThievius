@@ -12,6 +12,10 @@ are the only place for them, and the reason for an edit is written above its blo
 `sly2_loop.py check --seconds 90` at this commit: milestone 9 of 9 in three runs, 5496 functions, picture 98.7 %, sound 73 to 81 % (the loudest
 sample; 82 to 86 % before the sound processor's interpolation, which softens the highs), 0 units fail, no edit skipped. Always pass `--seconds 90` and keep `SLY2_INPUT` (start_without_card.txt): the saved best was made so, and the default 30 s says WORSE.
 
+**The built-in fonts come from the player's disc** (`port/tools/disc_data.py`). Staging drops their pixels and colours from the host's copy of the
+source (`without_font_pictures`), since sly2-decomp writes that artwork out as numbers and a build would carry it. The second font's colours are
+in no table of the executable: the program reads them out of the instructions of `InitStaticBitmapB`. Without a disc both fonts are empty.
+
 **The prologue plays to its end and the first Paris job starts, both with scripts that move the player between places.** By input alone: opening,
 title (about 40 s), START, briefing, then control: run, jump, climb, camera, cane, gadget grid, pause menu; a hit returns the player to the safe
 point. The owner has played from the first hall to the den in Paris by hand; no script does. Keyboard and gamepads work with `--show`; the owner played on a Mac

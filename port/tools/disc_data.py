@@ -7,6 +7,10 @@ stand-ins for them (link_report.write_stubs). This module lists the stand-ins th
 same on a host, with their retail address and size; the program copies them out of the boot executable of the disc it runs
 (port/sly2/host/disc_data.cpp), so no byte of the game is in the repository or in the build.
 
+The pictures of the built-in fonts are such stand-ins too: staging drops their pixels and colours from the host's copy of the source
+(stage_sly2.without_font_pictures). The executable has no table of the second font's colours: its startup code stores them one byte at a
+time, and the program reads them out of those instructions (BUILT_BY_CODE).
+
 A stand-in declared as a pointer, or as a structure that may hold one, is left as zeros: retail's words would not fit a host's layout.
 The microprograms are one block here as in the executable, since the game takes a program's size from the distance between two names.
 Standard library only.
@@ -23,8 +27,11 @@ MICROCODE_BLOCK = "sly2_host_microcode"
 
 # types whose bytes are the same on a host: numbers, text, and the records of floats alone (clq.h, lm.h)
 BYTE_TYPES = frozenset(("char", "unsigned char", "signed char", "u8", "s8", "u16", "s16", "short", "unsigned short", "float", "f32", "s64", "u64", "QW",
-                        "VECTOR", "CLQ", "LM", "Text8", "Text9"))
+                        "VECTOR", "CLQ", "LM", "Text8", "Text9", "QUADWORD"))
 WORD_TYPES = frozenset(("int", "unsigned int", "unsigned", "s32", "u32"))  # may hold an address: the program checks before it copies
+
+# {retail address of a table: (its bytes, the function whose instructions store them, that function's bytes)}
+BUILT_BY_CODE = {0x2A2900: (0x400, 0x114AE0, 0x1E18)}  # the second font's 256 colours, InitStaticBitmapB
 
 STAND_IN = re.compile(r"^unsigned char (\w+)\[0x([0-9A-F]+)\] __attribute__\(\(aligned\(16\)\)\);$", re.MULTILINE)
 DECLARATION = re.compile(r"\bextern\s+(?:\"C\"\s+)?((?:(?:const|volatile|struct|unsigned|signed)\s+)*\w+)\s*([^;{}()]*);")
@@ -81,15 +88,19 @@ def write_table(stubs_path, texts, address_of, known_addresses):
     rows = []
     if microcode:
         first = address_of(MICROCODE_FIRST)
-        rows.append((MICROCODE_BLOCK, first, address_of(MICROCODE_END) - first, 0))
+        rows.append((MICROCODE_BLOCK, first, address_of(MICROCODE_END) - first, 0, 0, 0))
     for name, address in sorted(addresses.items(), key=lambda item: item[1]):
+        if address in BUILT_BY_CODE:
+            size, code, code_size = BUILT_BY_CODE[address]
+            rows.append((name, address, size, 0, code, code_size))
+            continue
         size = min(retail_size(address, ordered), rooms[name])
         if not size or not types.get(name) or not types[name] <= BYTE_TYPES | WORD_TYPES:
             continue
-        rows.append((name, address, size, 0 if types[name] <= BYTE_TYPES else 1))
+        rows.append((name, address, size, 0 if types[name] <= BYTE_TYPES else 1, 0, 0))
     lines = ["", "/* What the program copies from the boot executable of the player's disc (host/disc_data.h). */", '#include "disc_data.h"',
              "const Sly2DiscDatum sly2_host_disc_data[] = {"]
-    lines += ["    {%s, 0x%X, 0x%X, %d}," % row for row in rows]
-    lines += ["    {0, 0, 0, 0}", "};", ""]
+    lines += ["    {%s, 0x%X, 0x%X, %d, 0x%X, 0x%X}," % row for row in rows]
+    lines += ["    {0, 0, 0, 0, 0, 0}", "};", ""]
     Path(stubs_path).write_text(text + "\n".join(lines))
     return [row[0] for row in rows]

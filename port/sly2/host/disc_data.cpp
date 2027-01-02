@@ -46,6 +46,50 @@ const uint8_t* FileBytes(const uint8_t* elf, uint32_t elf_size, uint32_t address
     return nullptr;
 }
 
+int32_t SignedImmediate(uint32_t instruction) { return static_cast<int16_t>(instruction & 0xFFFF); }
+
+// The bytes that straight-line startup code stores in [address, address + size), each a constant: follows the constants through the
+// registers (lui, addiu, ori) up to the store of the last byte. False when a byte is not stored, or is not a constant.
+bool BytesStoredByCode(const uint8_t* code, uint32_t code_size, uint32_t address, uint32_t size, std::vector<uint8_t>& stored) {
+    constexpr uint32_t kBranchEqual = 4, kBranchNotEqual = 5, kAddImmediate = 9, kOrImmediate = 13, kLoadUpper = 15, kStoreQuad = 31, kStoreByte = 40,
+                       kStoreWord = 43, kStoreDouble = 63, kCall = 3;
+    uint32_t values[32] = {};
+    bool known[32] = {true};  // register 0 is always 0
+    std::vector<bool> written(size);
+    stored.assign(size, 0);
+    uint32_t left = size;
+    uint32_t end = code_size;
+    for (uint32_t offset = 0; offset + 4 <= end && left != 0; offset += 4) {
+        const uint32_t instruction = Word(code + offset);
+        const uint32_t operation = instruction >> 26, source = instruction >> 21 & 31, target = instruction >> 16 & 31;
+        if (operation == kBranchEqual || operation == kBranchNotEqual || operation == kStoreQuad || operation == kStoreWord || operation == kStoreDouble) continue;
+        if (operation == kStoreByte) {
+            const uint32_t at = values[source] + static_cast<uint32_t>(SignedImmediate(instruction)) - address;
+            if (!known[source] || at >= size) continue;
+            if (!known[target]) return false;
+            stored[at] = static_cast<uint8_t>(values[target]);
+            if (!written[at]) --left;
+            written[at] = true;
+            continue;
+        }
+        if (operation == kCall) {  // the instruction after a call runs before it; what the function leaves in the registers is not known
+            end = end < offset + 8 ? end : offset + 8;
+            continue;
+        }
+        if (operation != kLoadUpper && operation != kAddImmediate && operation != kOrImmediate) {
+            // what else the code does is not followed: no register it may change is a constant any more
+            for (uint32_t index = 1; index < 32; ++index) known[index] = false;
+            continue;
+        }
+        if (target == 0) continue;
+        known[target] = operation == kLoadUpper || known[source];
+        values[target] = operation == kLoadUpper      ? instruction << 16
+                         : operation == kAddImmediate ? values[source] + static_cast<uint32_t>(SignedImmediate(instruction))
+                                                      : values[source] | (instruction & 0xFFFF);
+    }
+    return left == 0;
+}
+
 }  // namespace
 
 extern "C" {
@@ -55,6 +99,14 @@ int sly2_host_copy_disc_data(const Sly2DiscDatum* table, const uint8_t* elf, uin
     if (elf_size < 52 || std::memcmp(elf, kIdentity, sizeof kIdentity) != 0) return -1;
     int copied = 0;
     for (const Sly2DiscDatum* datum = table; datum->destination != nullptr; ++datum) {
+        if (datum->code != 0) {
+            const uint8_t* code = FileBytes(elf, elf_size, datum->code, datum->code_size);
+            std::vector<uint8_t> stored;
+            if (code == nullptr || !BytesStoredByCode(code, datum->code_size, datum->address, datum->size, stored)) continue;
+            std::memcpy(datum->destination, stored.data(), stored.size());
+            ++copied;
+            continue;
+        }
         const uint8_t* bytes = FileBytes(elf, elf_size, datum->address, datum->size);
         if (bytes == nullptr || (datum->may_point && HoldsAddress(bytes, datum->size))) continue;
         std::memcpy(datum->destination, bytes, datum->size);
