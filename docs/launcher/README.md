@@ -27,17 +27,17 @@ definitions or native port yet. It is marked as not playable yet.
 The layout and look follow OpenRAC's launcher (credited in
 `THIRD_PARTY_NOTICES.md`): the games on the left, the open game beside them with
 one main button that always does the next step, a menu of three dots beside it,
-and tiles with its saves, display and game program. The Mods tab has the same
+and tiles with its saves, logs, display and game program. The Mods tab has the same
 list of games. `src/lib/launcher.svelte.ts` holds the state and
 the commands; the components in `src/components/` only show it. The pictures in
-`public/` are drawn for this project. Never add game art or scans of discs.
+`public/` are drawn for this project, but for the official art in `public/img/`. Add no other game art or scans of discs.
 
 **Fixes and changes** (Sly 2) switches what the port does differently from the console: skipping any movie, skipping
 binocucom scenes and inverting the camera. The switches are lines of `settings.txt` in the game's data folder
 (`src/changes.rs`), which the port reads at start.
 
 **Settings** has General (theme, title bar, game colours, Steam), Updates (looking at start, mods
-updated before play, the channel) and Folders. A game's **Game program** tile adds it to Steam or puts a shortcut on the
+updated before play, the channel) and Folders. Under a game's tiles it can be added to Steam or given a shortcut on the
 desktop; both start the launcher with `--play sly2`, which plays the game without the launcher's window.
 
 ## Controller

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 //! What a game printed while it ran: a file for each run, named after its start, for a player to send along with a report.
+use serde::Serialize;
 use std::{
     env,
     ffi::OsStr,
@@ -14,6 +15,28 @@ const CRASH: &str = "_crash.txt";
 
 pub fn folder(data_root: &Path, game_id: &str) -> PathBuf {
     data_root.join(game_id).join("logs")
+}
+
+#[derive(Serialize)]
+pub struct LogsSummary {
+    pub runs: usize,
+    /// Whether the newest run ended in a crash.
+    pub crashed: bool,
+}
+
+pub fn summary(folder: &Path) -> LogsSummary {
+    let mut names = fs::read_dir(folder)
+        .into_iter()
+        .flatten()
+        .filter_map(|entry| entry.ok()?.file_name().into_string().ok())
+        .filter(|name| name.ends_with(".txt"))
+        .collect::<Vec<_>>();
+    // a name starts with the time of its run
+    names.sort();
+    LogsSummary {
+        runs: names.len(),
+        crashed: names.last().is_some_and(|name| name.ends_with(CRASH)),
+    }
 }
 
 /// The time in UTC as `2026-12-31_21-05-09`, which sorts by age and is a file name on every system.
@@ -145,6 +168,15 @@ mod tests {
         RunLog::begin(directory.path(), Path::new("sly2")).unwrap();
         assert_eq!(fs::read_dir(directory.path()).unwrap().count(), RUNS_KEPT);
         assert!(!directory.path().join("2025-01-20.txt").exists());
+    }
+
+    #[test]
+    fn only_the_newest_run_says_whether_the_game_crashed() {
+        let directory = tempfile::tempdir().unwrap();
+        File::create(directory.path().join("2025-01-01_crash.txt")).unwrap();
+        File::create(directory.path().join("2025-01-02.txt")).unwrap();
+        let found = summary(directory.path());
+        assert_eq!((found.runs, found.crashed), (2, false));
     }
 
     #[test]

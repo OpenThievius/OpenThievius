@@ -99,6 +99,7 @@ export interface AppSnapshot {
   installed_versions: string[];
   port_versions: string[];
   saves: Record<string, SavesSummary>;
+  logs: Record<string, { runs: number; crashed: boolean }>;
   programs: Record<string, string>;
   included: GameId[];
   mods: Record<string, Mod[]>;

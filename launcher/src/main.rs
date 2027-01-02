@@ -20,6 +20,7 @@ use config::{DisplayMode, InstalledVersion, LauncherConfig, Preferences, PutOff}
 use disc::{FoundVersion, ScanEvent, VersionDefinition};
 use downloads::{Offer, Published};
 use folders::{Entry, Listing};
+use logs::LogsSummary;
 use mods::Mod;
 use port::Launch;
 use saves::SavesSummary;
@@ -77,6 +78,7 @@ struct AppSnapshot {
     installed_versions: Vec<String>,
     port_versions: Vec<String>,
     saves: BTreeMap<String, SavesSummary>,
+    logs: BTreeMap<String, LogsSummary>,
     /// The program that plays each game: the one the user chose, the one the launcher came with, or the one compiled here.
     programs: BTreeMap<String, PathBuf>,
     /// The games whose program the launcher came with: they need no compiler.
@@ -258,6 +260,12 @@ fn get_state(app: AppHandle, state: State<'_, LauncherState>) -> Result<AppSnaps
             .map(|game| {
                 let folder = core.data_root.join(game).join("saves");
                 (game.to_owned(), saves::summary(&folder))
+            })
+            .into(),
+        logs: GAMES
+            .map(|game| {
+                let folder = logs::folder(&core.data_root, game);
+                (game.to_owned(), logs::summary(&folder))
             })
             .into(),
         changes: GAMES

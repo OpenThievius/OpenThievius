@@ -24,6 +24,7 @@ Later imports list their specific OpenRAC revision in the corresponding row.
 | `LICENSE.md` | `LICENSE.md` | one license, the AGPL-3.0-or-later |
 | `tools/openthievius.py` | `tools/openrac.py` (`discs`, `setup`, `tables`) | written anew for game.json's shape here, with `check` |
 | `port/tools/hostgen/`, `tools/openrac_common/` | `port/tools/hostgen/`, `tools/openrac_common/` | imported for Sly host generation; upstream GPL notices retained |
+| `launcher/src/components/Differences.svelte`, and the layout of `GamePage.svelte` and `GameList.svelte` | `launcher/src/components/DifferencesBlock.svelte`, `GameTiles.svelte`, `SideList.svelte` and `launcher/src/pages/GamePlayer.svelte` at `294bb624a647d0d5395a0b1554922fa75c3a502d` | the fix rows, and the arrangement and measures of the game page and list; GPL notice on the adapted component |
 | `port/common/`, `port/runtime/` | `port/common/`, `port/runtime/` | imported as the generic native runtime foundation; RAC-specific expanded memory constants removed from the guest header |
 | `port/platform/audio.cpp`, `port/platform/audio.h`, `port/platform/audio_ring.h` | same paths at `6786a882d6b385458e05dc732af3c1bcd51e7437` | imported as game-agnostic SDL3 PCM output and callback buffering; upstream GPL notices retained |
 | `port/platform/pad.cpp`, `port/platform/pad.h` | same paths at `6786a882d6b385458e05dc732af3c1bcd51e7437` | adapted from the generic DualShock 2 state and read-buffer serialization; RAC-specific stick shaping omitted; upstream GPL notices retained |
