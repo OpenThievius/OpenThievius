@@ -8,7 +8,7 @@
     "repository": "https://github.com/OpenThievius/sly2-decomp",
     "dir": "../sly2-decomp",
     "env": "OPENTHIEVIUS_SOURCE_SLY2",
-    "port_revision": "9d97bda038dc7a9b5c1be630064ff46de267b752",
+    "port_revision": "32d8f4a92461c674b3d81daa123515db17317f9d",
     "versions_file": null,
     "setup_next": "./setup.sh && make elf",
     "license": "GPL-3.0-or-later"
@@ -38,7 +38,7 @@
         "sha256": "225ab9d824e15d8f985c8cc16bd6210f1fb174d36b56cd2abbdac2dba1fc1830"
       },
       "baserom": "work/elf/SCUS_973.16",
-      "decompiles": "The boot executable SCUS_973.16; all 6,463 functions matched in C, 100.00% of code and data, beside 373 that stay assembly, at sly2-decomp 9d97bda0 (2026-12-31)."
+      "decompiles": "The boot executable SCUS_973.16; all 6,463 functions matched in C, 100.00% of code and data, beside 373 that stay assembly, at sly2-decomp 32d8f4a9 (2027-01-02)."
     },
     "eu": {
       "label": "PAL v2.01",
@@ -63,7 +63,7 @@
         "sha256": "3b1109a3307912dbbdea46c08f926a15d89b673144489cbe2cdd5f5373f62bdc"
       },
       "baserom": "work/elf/SCES_525.29",
-      "decompiles": "The boot executable SCES_525.29, checked against the US-matched C (`make pal`): 6,460 of 6,463 functions, 99.87% of code and 68.04% of data at sly2-decomp 9d97bda0 (2026-12-31)."
+      "decompiles": "The boot executable SCES_525.29, checked against the US-matched C (`make pal`): 6,460 of 6,463 functions, 99.87% of code and 89.65% of data at sly2-decomp 32d8f4a9 (2027-01-02)."
     }
   }
 }

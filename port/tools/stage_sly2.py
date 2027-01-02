@@ -47,6 +47,8 @@ Rewrites, each keyed to the text it expects and refusing to run when that text i
                    with the address of the caller's file (g_2f6384_1AE168), takes the start of its range from
                    port/sly2/host/heap.cpp (one registered block) and drops its stubs malloc and free (they return 0 and nothing, and on
                    a host would replace the C library's); all the edits apply or none does (TYPED_EDITS)
+    artwork        the tables the decompilation leaves without values on a host (the built-in fonts' pictures, the loading logo) are
+                   declared and not defined: the program fills them from the player's disc (disc_data.py)
     sound library  989snd's client (the transport that batches commands to the IOP and reads their results, and the data it keeps
                    them in) is left out: port/sly2/host/sound_services.cpp answers the commands, and the game's own
                    wrappers that only pack a command (snd_PlaySoundVolPanPMPB, snd_SetMasterVolume, ...) stay
@@ -438,6 +440,17 @@ def apply_typed_edits(text, relative):
             SKIPPED_EDITS.add(relative)
             return text, 0
     return edited, len(edits)
+
+
+# The artwork in the executable (the built-in fonts' pictures, the loading logo) is not in the decompilation: it includes the values from a file
+# it generates, for the console only, and defines the table empty for a host (docs/PORTING.md there, "Tables without values").
+TABLE_WITHOUT_VALUES = re.compile(r"^#else\n(/\* [^\n]* on a host: a port fills [^\n]* from the player's disc [^\n]*\*/)\n((?:\w+ )+\w+\[\w+\];)\n#endif$", re.MULTILINE)
+
+
+def without_empty_tables(text):
+    """(text, count): a file with its tables without values declared and not defined, so that they are stand-ins that the program fills from the
+    player's disc. The build checks that each one is (disc_data.generated_tables)."""
+    return TABLE_WITHOUT_VALUES.subn(r"#else\n\1\nextern \2\n#endif", text)
 
 
 # {source file: {address}}: pointer casts of a constant that no symbol of the source starts at (port/tools/address_tables.py: the data is
@@ -1509,7 +1522,9 @@ def stage(source, out, classified):
     for file in list(staged_files) + staged_data:
         destination = staged_root / "src" / file
         destination.parent.mkdir(parents=True, exist_ok=True)
-        original = read_source(file)
+        original, count = without_empty_tables(read_source(file))
+        if count:
+            unit_rewrites["tables left to the disc"] += count
         edited, edits = apply_typed_edits(widen_xfm_padding(original), file)
         if file in chain_units:
             destination.write_text(chain_units[file])

@@ -699,5 +699,24 @@ class ClassOffsetsTest(unittest.TestCase):
         self.assertEqual(self.offsets_of("    /* 0x0 */ f32 w;\n    /* 0x4 */ virtual void Method(int first);"), [("0x0", "w")])
 
 
+class EmptyTableTests(unittest.TestCase):
+    TABLE = """#ifdef __mips__
+extern const QUADWORD g_pixels[0x20] = {
+#include "../build/retail/g_pixels.inc"
+};
+#else
+/* no values on a host: a port fills the table from the player's disc (docs/PORTING.md) */
+%s g_pixels[0x20];
+#endif
+"""
+
+    def test_a_table_without_values_is_declared_and_not_defined(self):
+        text, count = stage_sly2.without_empty_tables(self.TABLE % "QUADWORD" + self.TABLE % "unsigned char")
+        self.assertEqual((text.count("\nextern QUADWORD g_pixels[0x20];\n#endif\n"), text.count("\nextern unsigned char g_pixels[0x20];\n#endif\n"), count), (1, 1, 2))
+
+    def test_another_table_for_a_host_is_left_alone(self):
+        self.assertEqual(stage_sly2.without_empty_tables("#else\n/* a host's own */\nint other[4];\n#endif\n"), ("#else\n/* a host's own */\nint other[4];\n#endif\n", 0))
+
+
 if __name__ == "__main__":
     unittest.main()
