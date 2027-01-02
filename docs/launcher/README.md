@@ -27,7 +27,7 @@ definitions or native port yet. It is marked as not playable yet.
 The layout and look follow OpenRAC's launcher (credited in
 `THIRD_PARTY_NOTICES.md`): the games on the left, the open game beside them with
 one main button that always does the next step, a menu of three dots beside it,
-and tiles with its saves, backups, logs and storage. The display mode and the resolution are picked under the game's name. The Mods tab has the same
+and tiles with its saves, backups, logs and storage. The Mods tab has the same
 list of games. `src/lib/launcher.svelte.ts` holds the state and
 the commands; the components in `src/components/` only show it. The pictures in
 `public/` are drawn for this project, but for the official art in `public/img/`. Add no other game art or scans of discs.

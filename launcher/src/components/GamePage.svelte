@@ -3,7 +3,6 @@
   import { namedTime, sizeText } from '../lib/format';
   import { gameById } from '../lib/games';
   import { launcher, type Step } from '../lib/launcher.svelte';
-  import type { DisplayMode } from '../types';
   import Backups from './Backups.svelte';
   import BuildProgress from './BuildProgress.svelte';
   import Differences from './Differences.svelte';
@@ -12,8 +11,6 @@
   import SteamSetting from './SteamSetting.svelte';
 
   type Tile = 'saves' | 'backups' | 'logs' | 'storage';
-
-  const resolutions = [1, 2, 3, 4, 5, 6, 7, 8];
 
   let tile = $state<Tile>('saves');
 
@@ -27,8 +24,6 @@
   const program = $derived(launcher.programOf(game.id));
   const included = $derived(launcher.isIncluded(game.id));
   const chosen = $derived(launcher.isChosen(game.id));
-  const display = $derived(launcher.displayOf(game.id));
-  const resolution = $derived(launcher.resolutionOf(game.id));
   const saves = $derived(launcher.snapshot?.saves[game.id]);
   const backups = $derived(launcher.snapshot?.backups[game.id] ?? []);
   const parts = $derived(launcher.snapshot?.storage[game.id] ?? []);
@@ -184,32 +179,6 @@
                 <option value={entry.id}>
                   {entry.label}{launcher.runs(game.id, entry.id) ? '' : ' (not playable yet)'}
                 </option>
-              {/each}
-            </select>
-          {/if}
-          {#if playable}
-            <select
-              class="fact"
-              aria-label="Start in"
-              title="Alt+Enter switches between the two while you play"
-              value={display === 'windowed' ? 'windowed' : 'borderless_fullscreen'}
-              onchange={(event) =>
-                launcher.setDisplay(game.id, event.currentTarget.value as DisplayMode)}
-            >
-              <option value="borderless_fullscreen">Full screen</option>
-              <option value="windowed">Window</option>
-            </select>
-            <select
-              class="fact"
-              aria-label="Resolution"
-              title="Auto matches the screen. Choose a lower one if the game is slow."
-              value={resolution ?? 0}
-              onchange={(event) =>
-                launcher.setResolution(game.id, Number(event.currentTarget.value) || null)}
-            >
-              <option value={0}>Auto resolution</option>
-              {#each resolutions as times (times)}
-                <option value={times}>{times}× resolution</option>
               {/each}
             </select>
           {/if}
