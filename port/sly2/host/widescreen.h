@@ -31,4 +31,11 @@ constexpr int kStretchedMovie = 863;
 void set_picture_wider(float wider);  // by the window, from the shape it shows the picture at
 float picture_wider_now();
 
+// a video is made for the television: while one plays, the picture has that shape, with black at its sides
+void set_video_playing(bool playing);
+bool video_playing();
+
+// the pause menu is drawn on the television's shape: while it is up, what a wider picture shows beside that is black
+bool pause_menu_up();
+
 }  // namespace sly2::host

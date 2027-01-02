@@ -7,6 +7,8 @@
 namespace {
 std::atomic<float> g_wider{1.0f};  // set by the window's thread, read by the game's
 std::atomic<bool> g_changed{false};
+std::atomic<bool> g_video{false};
+std::atomic<bool> g_paused{false};
 // the movie being drawn, on the game's thread
 sly2::host::HudSpread g_spread;
 bool g_stretched = false;
@@ -17,11 +19,16 @@ void set_picture_wider(float wider) {
     if (g_wider.exchange(wider) != wider) g_changed = true;
 }
 float picture_wider_now() { return g_wider; }
+void set_video_playing(bool playing) { g_video = playing; }
+bool video_playing() { return g_video; }
+bool pause_menu_up() { return g_paused; }
 }  // namespace sly2::host
 
 extern "C" {
 // for the game's units (port/sly2/edits)
 float sly2_host_picture_wider(void) { return g_wider; }
+
+void sly2_host_pause_menu(int up) { g_paused = up != 0; }
 
 int sly2_host_take_picture_change(void) { return g_changed.exchange(false); }
 

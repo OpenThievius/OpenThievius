@@ -11,7 +11,7 @@ Not in the port yet.
 
 | Game | Addition | What is known |
 | --- | --- | --- |
-| Sly 2 | Widescreen videos and markers | with the widescreen switch, full-screen videos and text drawn in the world are still stretched |
+| Sly 2 | Widescreen markers | with the widescreen switch, text drawn in the world is still stretched |
 
 ## To decide
 
