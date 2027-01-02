@@ -23,6 +23,37 @@ pub struct LauncherConfig {
     /// Without one, the launcher stays on the channel it was released on.
     pub update_channel: Option<Channel>,
     pub update_put_off: Option<PutOff>,
+    pub preferences: Preferences,
+}
+
+/// What the player chose on the Settings page.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Preferences {
+    pub theme: String,
+    /// The launcher's accent is the picked game's.
+    pub game_colors: bool,
+    pub christmas: bool,
+    /// The system's title bar, and not the launcher's top bar with the window buttons in it.
+    pub system_title_bar: bool,
+    pub check_updates: bool,
+    pub check_mod_updates: bool,
+    /// Newer versions of mods go in by themselves before a game starts.
+    pub auto_update_mods: bool,
+}
+
+impl Default for Preferences {
+    fn default() -> Self {
+        Self {
+            theme: "openthievius".to_owned(),
+            game_colors: false,
+            christmas: false,
+            system_title_bar: true,
+            check_updates: true,
+            check_mod_updates: true,
+            auto_update_mods: false,
+        }
+    }
 }
 
 /// A release of the launcher that the user put off, and when, in seconds after 1970.

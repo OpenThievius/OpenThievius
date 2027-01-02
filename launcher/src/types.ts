@@ -58,7 +58,21 @@ export interface ModOffer {
   problem: string | null;
 }
 
+export interface Preferences {
+  theme: string;
+  game_colors: boolean;
+  christmas: boolean;
+  system_title_bar: boolean;
+  check_updates: boolean;
+  check_mod_updates: boolean;
+  auto_update_mods: boolean;
+}
+
+export type SteamState =
+  'noSteam' | 'flatpakSteam' | 'noUser' | 'notAdded' | 'added' | 'outdated' | 'startedBySteam';
+
 export interface LauncherConfig {
+  preferences: Preferences;
   disc_folder: string | null;
   game_ports: Record<string, string>;
   display_mode: Record<string, DisplayMode>;

@@ -2,6 +2,7 @@
 // What the launcher knows and does. The components only show it.
 import { invoke } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
+import { getCurrentWindow } from '@tauri-apps/api/window';
 import { open } from '@tauri-apps/plugin-dialog';
 
 import type {
@@ -15,6 +16,7 @@ import type {
   LaunchFinished,
   Mod,
   ModOffer,
+  Preferences,
   ScanFinished,
   SetupFinished,
   SetupProgress,
@@ -71,6 +73,7 @@ class Launcher {
   build = $state<Build | null>(null);
   running = $state<GameId | null>(null);
   movingData = $state(false);
+  private fromShortcut = false;
   message = $state<{ text: string; tone: Tone } | null>(null);
   /** The release of the launcher that can be installed. */
   update = $state<UpdateOffer | null>(null);
@@ -166,6 +169,49 @@ class Launcher {
 
   changesOf(game: GameId): Change[] {
     return this.snapshot?.changes[game] ?? [];
+  }
+
+  get preferences(): Preferences | undefined {
+    return this.snapshot?.config.preferences;
+  }
+
+  savePreferences(change: Partial<Preferences>) {
+    return this.attempt(async () => {
+      if (!this.preferences) return;
+      await invoke('set_preferences', { preferences: { ...this.preferences, ...change } });
+      await this.refresh();
+    });
+  }
+
+  openReleases() {
+    return this.attempt(() => invoke('open_releases'));
+  }
+
+  createShortcut(game: GameId) {
+    return this.attempt(async () => {
+      const path = await invoke<string>('create_shortcut', { gameId: game });
+
+      this.say(`Shortcut written to ${path}.`, 'success');
+    });
+  }
+
+  /** A start from a shortcut (--play): the game without the launcher's window, which then closes. */
+  private async playShortcut() {
+    const game = await invoke<GameId | null>('take_play_request');
+
+    if (!game) return;
+    this.selectedGame = game;
+    // Anything left to set up or compile is shown, not done unseen.
+    if (this.stepOf(game) !== 'play') return;
+    this.fromShortcut = true;
+    await getCurrentWindow().hide();
+    await this.advance(game);
+    if (this.running !== game) await this.showAfterShortcut();
+  }
+
+  private async showAfterShortcut() {
+    this.fromShortcut = false;
+    await getCurrentWindow().show();
   }
 
   playsWithMods(game: GameId): boolean {
@@ -293,6 +339,12 @@ class Launcher {
       });
       await on<LaunchFinished>('launch-finished', (result) => {
         this.running = null;
+
+        if (this.fromShortcut) {
+          if (result.success) void getCurrentWindow().close();
+          else void this.showAfterShortcut();
+        }
+
         if (!result.success) this.say(result.message, 'error');
         else this.message = null;
         void this.attempt(() => this.refresh());
@@ -303,9 +355,11 @@ class Launcher {
       });
       await this.refresh();
       if (this.snapshot?.handheld) controller.use('xbox');
-      void this.checkUpdate(false);
-      for (const game of Object.keys(this.snapshot?.mods ?? {}))
-        void this.lookForMods(game as GameId);
+      if (this.preferences?.check_updates) void this.checkUpdate(false);
+      if (this.preferences?.check_mod_updates)
+        for (const game of Object.keys(this.snapshot?.mods ?? {}))
+          void this.lookForMods(game as GameId);
+      await this.playShortcut();
       if (this.snapshot?.startup_status) this.say(this.snapshot.startup_status, 'error');
       if (this.snapshot?.config.disc_folder) await this.scan();
     });
@@ -553,6 +607,14 @@ class Launcher {
     }
   }
 
+  /** Puts in the newer versions of the game's mods. Without a network the game starts with those it has. */
+  private async updateMods(game: GameId) {
+    await this.lookForMods(game);
+
+    for (const offer of this.offers[game] ?? [])
+      if (offer.update && !offer.problem) await this.installMod(game, offer);
+  }
+
   /** Downloads a mod, or its newer version in place of the one that is there. */
   installMod(game: GameId, offer: ModOffer) {
     if (this.installing) return;
@@ -626,6 +688,7 @@ class Launcher {
     else if (step === 'build' || step === 'play') {
       if (!(await this.ready(game, version))) return;
       if (step === 'build' && !(await this.compile(game, version))) return;
+      if (this.preferences?.auto_update_mods) await this.updateMods(game);
       await this.play(game, version);
     }
   }

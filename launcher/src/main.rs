@@ -6,14 +6,17 @@ mod config;
 mod disc;
 mod downloads;
 mod folders;
+mod library;
 mod logs;
 mod mods;
 mod port;
 mod saves;
+mod shortcut;
+mod steam;
 mod update;
 
 use changes::Change;
-use config::{DisplayMode, InstalledVersion, LauncherConfig, PutOff};
+use config::{DisplayMode, InstalledVersion, LauncherConfig, Preferences, PutOff};
 use disc::{FoundVersion, ScanEvent, VersionDefinition};
 use downloads::{Offer, Published};
 use folders::{Entry, Listing};
@@ -56,6 +59,8 @@ struct LauncherState {
     update: Arc<Mutex<Option<Update>>>,
     /// The mods that can be downloaded, once they were asked for.
     published: Arc<Mutex<Option<Vec<Published>>>>,
+    /// The game asked for on the command line, until the window has taken it.
+    play: Arc<Mutex<Option<String>>>,
 }
 
 /// The build that runs: its process and whether the user stopped it.
@@ -284,6 +289,35 @@ fn set_update_channel(channel: Channel, state: State<'_, LauncherState>) -> Resu
     core.config.update_channel = Some(channel);
     core.config.update_put_off = None;
     config::save(&core.data_root, &core.config).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+fn set_preferences(
+    preferences: Preferences,
+    state: State<'_, LauncherState>,
+) -> Result<(), String> {
+    let mut core = state.core.lock().map_err(lock_error)?;
+    core.config.preferences = preferences;
+    config::save(&core.data_root, &core.config).map_err(|error| error.to_string())
+}
+
+/// The game a shortcut asked for with `--play`, once.
+#[tauri::command]
+fn take_play_request(state: State<'_, LauncherState>) -> Result<Option<String>, String> {
+    Ok(state.play.lock().map_err(lock_error)?.take())
+}
+
+#[tauri::command]
+fn open_releases() -> Result<(), String> {
+    bundle::system_command(if cfg!(target_os = "macos") {
+        "open"
+    } else {
+        "xdg-open"
+    })
+    .arg("https://github.com/OpenThievius/OpenThievius/releases")
+    .spawn()
+    .map(|mut child| drop(thread::spawn(move || child.wait())))
+    .map_err(|error| format!("Could not open the releases page: {error}."))
 }
 
 #[tauri::command]
@@ -1136,6 +1170,7 @@ fn main() {
         game_running: Arc::new(AtomicBool::new(false)),
         update: Arc::new(Mutex::new(None)),
         published: Arc::new(Mutex::new(None)),
+        play: Arc::new(Mutex::new(shortcut::play_arg(std::env::args()))),
     };
     let running = state.clone();
 
@@ -1154,6 +1189,12 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             get_state,
             set_update_channel,
+            set_preferences,
+            take_play_request,
+            open_releases,
+            library::steam_state,
+            library::steam_add,
+            library::create_shortcut,
             put_off_update,
             check_update,
             install_update,
@@ -1209,6 +1250,7 @@ mod tests {
             game_running: Arc::default(),
             update: Arc::default(),
             published: Arc::default(),
+            play: Arc::default(),
         }
     }
 

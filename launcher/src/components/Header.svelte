@@ -1,5 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <script lang="ts">
+  import { getCurrentWindow } from '@tauri-apps/api/window';
+
   import { launcher } from '../lib/launcher.svelte';
   import Icon from './Icon.svelte';
 
@@ -10,6 +12,14 @@
     { id: 'mods', name: 'Mods' },
     { id: 'settings', name: 'Settings' }
   ] as const;
+
+  // The top bar takes the place of the system's title bar, with the window buttons in it.
+  const ownTitleBar = $derived(!onMac && launcher.preferences?.system_title_bar === false);
+
+  $effect(() => {
+    if (!onMac && launcher.preferences)
+      void getCurrentWindow().setDecorations(launcher.preferences.system_title_bar);
+  });
 </script>
 
 <header class:mac={onMac} data-region="bar" data-tauri-drag-region>
@@ -47,6 +57,13 @@
     {#if launcher.scanning}<span class="spinner"></span>Scanning…{:else}<Icon name="scan" />Scan
       discs{/if}
   </button>
+  {#if ownTitleBar}
+    <button aria-label="Minimize" onclick={() => void getCurrentWindow().minimize()}>–</button>
+    <button aria-label="Maximize" onclick={() => void getCurrentWindow().toggleMaximize()}>
+      □
+    </button>
+    <button aria-label="Close" onclick={() => void getCurrentWindow().close()}>✕</button>
+  {/if}
 </header>
 
 <style>
