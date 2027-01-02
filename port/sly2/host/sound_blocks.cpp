@@ -415,6 +415,12 @@ void BlockSounds::play_tone(Sound& sound, const std::uint8_t* tone) {
     if (sound.gives_no_tones || sound.notes.size() >= kMaximumNotes) {
         return;
     }
+    // The sound processor has one noise generator for each half of its voices. A looping sound whose noise still plays does not get another: in the
+    // original the voices of the first pass go on alone (read in its state), and are as loud as one of these.
+    const bool noise = (read_number<std::uint16_t>(tone + 14) & kToneNoise) != 0;
+    if (noise && std::any_of(sound.notes.begin(), sound.notes.end(), [](const std::unique_ptr<Note>& other) { return other->noise; })) {
+        return;
+    }
     auto note = std::make_unique<Note>();
     note->bank = sound.bank;
     int volume = static_cast<std::int8_t>(tone[1]);
@@ -437,7 +443,7 @@ void BlockSounds::play_tone(Sound& sound, const std::uint8_t* tone) {
     note->above = static_cast<std::int8_t>(tone[9]);
     note->envelope.first = read_number<std::uint16_t>(tone + 10);
     note->envelope.second = read_number<std::uint16_t>(tone + 12);
-    note->noise = (read_number<std::uint16_t>(tone + 14) & kToneNoise) != 0;
+    note->noise = noise;
     note->at = read_number<std::uint32_t>(tone + 16);
     update_note(sound, *note);
     sound.notes.push_back(std::move(note));

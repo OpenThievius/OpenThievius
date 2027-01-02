@@ -201,6 +201,9 @@ In task 1680 the original's log needs `--bank 531a0`; the port's recording is ab
   9 % (45/3 at 21 s is 47 % louder here: speech starts at the same moment and probably hides part of the original's, not
   proven; the tones it takes in turn come in the original's order); 11 of the 12 sound handles the game names are the ones
   the driver's numbering gives. Quieter tones are hidden under the original's music and speech.
+- A sound that loops over a noise step (0xc1 of the bank 5cfc0) keeps the noise of its first pass. In the original's state after 30 s of it, two
+  voices play it, one on each half of the sound processor, both begun with the sound. Here each pass added a voice, up to 16: 14 dB too loud in one
+  ear while Sly speaks in the cellar of task 1773. With one voice it is 2 dB above the original, and its colour is a little darker: not explained.
 - Gaps: no reverb, no ducking, no 48-voice limit or theft, a smooth pan (command 0x21, flag 4) is set at once, the streams do not
   follow the specification yet, the answers to extension commands 0xB and 0xC. The mixer's
   output has not been diffed against snd989 in its simulator.
