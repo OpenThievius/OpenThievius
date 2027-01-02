@@ -27,6 +27,9 @@ constexpr float hud_place(float at, float anchor, float wider) { return anchor +
 
 // The binocucom's frame (its object id): drawn over the whole of a wider picture, where its bars would otherwise end short of it.
 constexpr int kStretchedMovie = 863;
+// The movie with the black bars of a scene: its shapes are drawn over the whole picture too, its words keep theirs.
+constexpr int kBarsMovie = 883;
+constexpr int kTextPiece = 3;  // MOVIE_CHARACTER_TEXT
 
 void set_picture_wider(float wider);  // by the window, from the shape it shows the picture at
 float picture_wider_now();

@@ -7,11 +7,7 @@ controllers, graphics) is not listed. The camera's inversion, and the skipping o
 
 ## Potential additions
 
-Not in the port yet.
-
-| Game | Addition | What is known |
-| --- | --- | --- |
-| Sly 2 | Widescreen markers | with the widescreen switch, text drawn in the world is still stretched |
+Not in the port yet: none at the moment.
 
 ## To decide
 

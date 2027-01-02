@@ -1,0 +1,30 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of font-break/CMovieText_Draw.cpp (sly2-decomp, GPL-3.0-or-later).
+
+Widescreen is the port's: a text drawn outside a movie keeps its shape, about the side of its box it is aligned to.
+
+<<<<<<< old
+void CMovieText_Draw(CMOVIETEXT *pmt, CTextBox *ptextbox, int order)
+{
+=======
+float sly2_host_picture_wider(void);
+
+void CMovieText_Draw(CMOVIETEXT *pmt, CTextBox *ptextbox, int order)
+{
+>>>>>>> new
+<<<<<<< old
+        xf.f[4] = pmt->x;
+        xf.f[0] = pmt->scaleX * pmt->glyphScale;
+=======
+        float wider = sly2_host_picture_wider(), across = pmt->scaleX;
+        float aligned = pmt->horizontalJustify == 0 ? 0.0f : pmt->horizontalJustify == 2 ? 1.0f : 0.5f;
+        xf.f[4] = pmt->x + aligned * pmt->width * across * (1.0f - 1.0f / wider);
+        pmt->scaleX = across / wider;
+        xf.f[0] = pmt->scaleX * pmt->glyphScale;
+>>>>>>> new
+<<<<<<< old
+        CMovieText_DrawGlyphs(pmt, matrix, &param);
+=======
+        CMovieText_DrawGlyphs(pmt, matrix, &param);
+        pmt->scaleX = across;
+>>>>>>> new
