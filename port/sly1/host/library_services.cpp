@@ -91,27 +91,16 @@ void AnswerSoundCommands(s32 command, const u8* data, s32 size)
     reply[words + 1] = kReplyMarker;
 }
 
-// VIF0 takes one chain, at start-up: the upload of VU0's microprograms and their first run.
+// VIF0 takes VU0's microprograms at start-up, and the volumes of the world's lights in every frame (UploadLightVolumes).
+// Each is a chain of one count tag.
 void RunVif0(void*, const Sly2DmaTransfer* transfer)
 {
-    constexpr u32 kUpload = 0x4A, kStart = 0x14;
     const u32* tag = static_cast<const u32*>(sly2_host_dma_pointer(transfer->tag_address));
     if (!tag) {
         return;
     }
-    const u32* word = tag + 2;  // the tag's upper half holds the first codes
-    const u32* const end = tag + 4 + (tag[0] & 0xFFFF) * 4;
-    while (word < end) {
-        const u32 code = *word++;
-        const u32 name = code >> 24 & 0x7F, address = code & 0xFFFF;
-        if (name == kUpload) {
-            const u32 count = (code >> 16 & 0xFF) ? (code >> 16 & 0xFF) : 256;
-            std::memcpy(&sly1_host::vu0::Vu0().micro[address * 2], word, count * 8);
-            word += count * 2;
-        } else if (name == kStart) {
-            sly1_host::vu0::Run(address * 8);
-        }
-    }
+    // the tag's upper half holds the first codes, or zeros, which are codes that do nothing
+    sly1_host::vu0::FeedVif(tag + 2, tag + 4 + (tag[0] & 0xFFFF) * 4);
 }
 
 }  // namespace

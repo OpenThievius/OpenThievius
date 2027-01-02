@@ -26,7 +26,8 @@ follows was seen in runs that a script played, and the game's first minutes by s
 - **Mods and texture packs**: for Sly 2 only.
 - **A real PC or Steam Deck**: Linux ran in a container on a Mac, which does not show the speed, nor every fault of an address that is not a
   multiple of 16 ([SLY2_LINUX.md](SLY2_LINUX.md)).
-- **The picture against the original's**: looked at, not compared with a console or an emulator.
+- **The picture against the original's**: the start of levels 1.0 and 1.1 was compared with the original in an emulator; the other levels were only
+  looked at.
 
 ## Building and running
 
@@ -88,4 +89,7 @@ Worth checking first when something else does:
 - **A copy through another type.** A `ModelPartRequest` is queued as a `DeferredRequest`. x86-64 does not copy the padding at a structure's end, and
   the last pointer lost its upper half there, on Linux only.
 - **A buffer on the stack** for a packet has to ask for its alignment.
+- **A device that is asked for more than it does.** VIF0 was written for the start-up upload alone, and dropped the lights' volumes that the game sends
+  it in every frame: no point or spot light reached anything, and the levels were dark and nearly without colour. `FeedVif` reports a code it does not
+  know.
 - **Order of two DMA channels.** The sky's images go through the GIF channel, the drawing that needs them through VIF1: the sender waits.
