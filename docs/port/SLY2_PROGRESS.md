@@ -231,8 +231,10 @@ ours with a typo that dropped a whole function. Three checks, before reading any
 - `<build>/left_out_functions.txt`: a game function there other than `LoadGlobsetBndTreeFromBrx_file` (sdk ones are known) is our bug.
 - `host replaces ...` lines in `scratch/loop/build.log`, and `shadow.py` (below): each stand-in whose comment says "draft" or "not
   decompiled" should be compared with the staged source and removed when the game's is typed. Left to do in `so_services.cpp`: CSo_Clone,
-  ClonePo, RemapSoXfRef, MeasureCrv, FillCrvcCache, ConstrFromCnstr, SetXfKind, EnsureSoOxa, PxfFromAloRef; also CAseg_LoadFromBrx,
+  ClonePo, RemapSoXfRef, MeasureCrv, FillCrvcCache, ConstrFromCnstr, EnsureSoOxa, PxfFromAloRef; also CAseg_LoadFromBrx,
   HookupCg, SetStepGravityRatio, LoadOptionFromBrx. Not every one is wrong: some exist for the host's layout.
+- Example (2027-01-02): our `GetXfLocalRateMatrix` swapped two axes, so a point under a turning body seemed to move at the spin times its distance.
+  Dimitri walked at twice his speed in each turn and fell off the boat of his job.
 - `typed edits skipped` in `build.log`: one block that misses drops all the unit's edits. Staging widens padding arrays of view structs
   before edits apply, so an edit must not quote a `u8 unknown_...[...]` line of a view: add a new struct and edit the uses.
 

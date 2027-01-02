@@ -55,13 +55,6 @@ struct CRV;
 void MeasureCrv(struct CRV *curve);
 void FillCrvcCache(struct CRV *curve, int segment);
 
-/* a transform's rate matrix (GetXfLocalRateMatrix) and its change of kind (SetXfKind): the draft reads the transform through retail's offsets */
-struct XF;
-struct ALO;
-struct MATRIX4;
-void GetXfLocalRateMatrix(struct MATRIX4 *rate, struct XF *transform);
-void SetXfKind(struct ALO *object, struct XF *transform, int kind);
-
 /* a constraint's axis (ConstrFromCnstr): `cnstr` picks a lock kind and a local axis; the transform's rotation takes the axis into the world, normalised
    (a short one gives the zero vector), and the kind's lock count goes four bytes after... at `output` + 0x10 (PHYS::ctForce / ctTorque) */
 void ConstrFromCnstr(struct SO *object, struct XF *transform, int cnstr, void *output);
