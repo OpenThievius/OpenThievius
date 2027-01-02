@@ -38,8 +38,8 @@ class RecordViews(unittest.TestCase):
                                              sly2.read_tsv(source / sly2.BLOCKERS))
         cls.staged = Path(stage_sly2.stage(source, Path(directory.name), classified)["staged_root"])
 
-    def check(self, headers, *claims):
-        program = "".join('#include "%s"\n' % header for header in headers) + "".join("static_assert(%s);\n" % claim for claim in claims)
+    def check(self, headers, *claims, before=""):
+        program = before + "".join('#include "%s"\n' % header for header in headers) + "".join("static_assert(%s);\n" % claim for claim in claims)
         done = subprocess.run(["clang++", "-std=c++20", "-w", "-fsyntax-only", "-I", str(self.staged / "include"), "-I", str(HOST), "-x", "c++", "-"],
                               input=program, capture_output=True, text=True)
         self.assertEqual(done.returncode, 0, done.stderr[:3000])
@@ -148,6 +148,56 @@ class RecordViews(unittest.TestCase):
                 UpdateBeaconHeight((BEACON *)room);
                 printf("%zx %x", (size_t)face.apedgeFirst[1], face.grf);
             }"""), ["7f28deadbeef", "1"])
+
+    def test_an_animation_keeps_the_guard_states_from_32_on(self):
+        self.objects = tempfile.TemporaryDirectory()
+        self.addCleanup(self.objects.cleanup)
+        states = [self.game_object(name) for name in ("GrfsgsFromRef.cpp", "GrfsgsFromAsgs.cpp", "GrfsgsFromSgs.cpp")]
+        for unit, parameters, arguments in (("UseGuardAnimation.c", "void *, void *, void *, unsigned", "room, 0, 0, 0"),
+                                            ("UseGuardAnimationImmediate.c", "void *, void *, void *, unsigned", "room, 0, 0, 0"),
+                                            ("UseGuardDirAnimations.cpp", "void *, void *, int, int, int, int", "room, 0, 0, 0, 0, 0"),
+                                            ("UseGuardDirAnimationsImmediate.cpp", "void *, void *, int, int, int, int", "room, 0, 0, 0, 0, 0"),
+                                            ("UseGuardJumpAnimation.cpp", "void *, void *, int, float, float, float, float", "room, 0, 0, 0, 0, 0, 0"),
+                                            ("UseGuardJumpAnimationImmediate.cpp", "void *, void *, int, float, float, float, float", "room, 0, 0, 0, 0, 0, 0")):
+            with self.subTest(unit=unit):
+                # the level names states 9, 33 and 46; the animation is looked up by the set of them
+                program = """
+                    #include <stdio.h>
+                    #include <stdlib.h>
+                    extern "C" {
+                    void *RefSetArgArrayFromList(void *slot, void *, int, int, int *count, int *states) {
+                        *count = 3; states[0] = 9; states[1] = 33; states[2] = 46;
+                        return slot;
+                    }
+                    void CRef_Destruct(void *) {}
+                    void *PguardanimEnsure(void *, unsigned long states) { printf("%%lx", states); exit(0); }
+                    void %s(%s);
+                    }
+                    alignas(16) char room[0x4000];
+                    int main() { %s(%s); }""" % (Path(unit).stem, parameters, Path(unit).stem, arguments)
+                self.assertEqual(self.run_objects(program, [self.game_object(unit), *states]), "400200000200")
+
+    def game_object(self, name):
+        """A unit of step-rwm, compiled in its own language."""
+        made = Path(self.objects.name) / (name + ".o")
+        language = ["clang", "-std=gnu89"] if name.endswith(".c") else ["clang++", "-std=c++20"]
+        done = subprocess.run([*language, "-w", "-c", "-I", str(self.staged / "include"), "-I", str(HOST),
+                               str(self.staged / "src" / "step-rwm" / name), "-o", str(made)], capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stderr[:3000])
+        return made
+
+    def run_objects(self, program, objects):
+        source, made = Path(self.objects.name) / "program.cpp", Path(self.objects.name) / "program"
+        source.write_text(program)
+        done = subprocess.run(["clang++", "-std=c++20", "-w", *self.LINK_ONLY_WHAT_IS_USED, str(source), *map(str, objects), "-o", str(made)],
+                              capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stderr[:3000])
+        return subprocess.run([str(made)], capture_output=True, text=True, check=True).stdout
+
+    def test_a_zone_guard_looks_in_the_worlds_list_of_guards(self):
+        # the unit declares the game's own memset, which is not the host's
+        self.check(["sw.h", "../src/mpeg-memcard/mpeg_memcard_1ba0b8.cpp"], "&g_sw_dlStepguard == &g_sw.dlStepguard",
+                   before='#include <string.h>\nextern "C" void *game_memset(void *, int, unsigned int);\n#define memset game_memset\n')
 
     def test_the_camera_policy_finds_whether_the_scene_asks_for_a_reset(self):
         self.check(["sly2.h", "cplcy.h", "seqnode.h"],

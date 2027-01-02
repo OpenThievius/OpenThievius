@@ -8,6 +8,7 @@
 #include "cm.h"
 #include "button.h"
 #include "goalpatrol.h"
+#include "guard.h"
 #include "goals.h"
 #include "guardscriptbeh.h"
 #include "job.h"
@@ -280,6 +281,7 @@ void print_character(JT *character) {
 
 constexpr int kSequenceClass = 114;
 constexpr int kPatrolGuardClass = 63;
+constexpr int kSensorClass = 16;
 constexpr int kAnyDerivedClass = 0x405;  // CploFindSwObjectsByClass: the whole world, and the classes made from the one named
 constexpr int kArgumentsShown = 5;
 
@@ -346,6 +348,35 @@ void trace_guard_state(unsigned long long read, LO *guard) {
     const Point place = place_of(guard);
     std::fprintf(stderr, "play: read %llu guard %d is in states %#llx at %.0f %.0f %.0f, %s\n", read, guard->oid, now, place.x, place.y, place.z,
                  FIsLoInWorld(guard) ? "in the world" : "hidden");
+}
+
+// What each sensor watches and whether it senses it (0 no, 1 yes, 2 lost a moment ago), when that has changed; then what the player's icon is made from.
+void trace_sensors(unsigned long long read) {
+    static std::map<const void *, std::string> known;
+    static LO *sensors[kTaskLimit];
+    const int count = CploFindSwObjectsByClass(&g_sw, 5, kSensorClass, nullptr, kTaskLimit, sensors);
+    for (int index = 0; index < count && index < kTaskLimit; ++index) {
+        const SENSOR *sensor = static_cast<SENSOR *>(sensors[index]);
+        const LO *parent = reinterpret_cast<const LO *>(sensor->psoParent);
+        std::string line = "sensor " + std::to_string(sensor->oid) + " of " + std::to_string(parent ? parent->oid : -1);
+        if (!FIsLoInWorld(sensors[index])) line += ", hidden";
+        for (int entry = 0; entry < sensor->centry; ++entry)
+            line += ", object " + std::to_string(sensor->aentry[entry].plo ? sensor->aentry[entry].plo->oid : -1) + " state " + std::to_string(sensor->aentry[entry].state);
+        std::string &before = known[sensor];
+        if (before == line) continue;
+        before = line;
+        const Point place = place_of(sensors[index]);
+        std::fprintf(stderr, "play: read %llu %s, at %.0f %.0f %.0f\n", read, line.c_str(), place.x, place.y, place.z);
+    }
+}
+
+// How far the player is noticed: what the icon of the health meter shows (UpdateMeter).
+void trace_notice(unsigned long long read, const JT *character) {
+    static int mode = -2, warning = -2;
+    if (character->focusMode == mode && character->field_0x10C8 == warning) return;
+    mode = character->focusMode;
+    warning = character->field_0x10C8;
+    std::fprintf(stderr, "play: read %llu player noticed, mode %d by %d, warning %d\n", read, mode, character->pguardBest ? character->pguardBest->oid : -1, warning);
 }
 
 void trace_patrols(unsigned long long read) {
@@ -615,6 +646,8 @@ void play_trace(unsigned long long read) {
     if (player == nullptr) return;
     trace_sequences(read, states.empty());
     trace_patrols(read);
+    trace_sensors(read);
+    if (FIsBasicDerivedFrom(player, CID_JT)) trace_notice(read, static_cast<JT *>(player));
     static LO *tasks[kTaskLimit];
     const int count = CploFindSwObjectsByClass(&g_sw, 5, CID_TASK, nullptr, kTaskLimit, tasks);
     for (int index = 0; index < count && index < kTaskLimit; ++index) {
