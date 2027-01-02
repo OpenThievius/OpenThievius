@@ -9,16 +9,14 @@
   import SteamSetting from './SteamSetting.svelte';
   import Switch from './Switch.svelte';
 
-  type Tile = 'saves' | 'display' | 'changes' | 'program';
+  type Tile = 'saves' | 'display' | 'program';
 
   const resolutions = [1, 2, 3, 4, 5, 6, 7, 8];
 
-  let chosenTile = $state<Tile>('saves');
+  let tile = $state<Tile>('saves');
 
   const game = $derived(gameById(launcher.selectedGame));
   const changes = $derived(launcher.changesOf(game.id));
-  // A game without switches has no tile for them.
-  const tile = $derived(chosenTile === 'changes' && !changes.length ? 'saves' : chosenTile);
   const versions = $derived(launcher.versionsOf(game.id));
   const version = $derived(launcher.versionOf(game.id));
   const playable = $derived(launcher.isPlayable(game.id));
@@ -108,17 +106,6 @@
         value: display === 'windowed' ? 'Window' : 'Full screen',
         line: resolution ? `${resolution}× resolution` : 'Automatic resolution'
       },
-      ...(changes.length
-        ? [
-            {
-              id: 'changes' as const,
-              name: 'Fixes and changes',
-              icon: 'build' as const,
-              value: `${changes.filter((change) => change.on).length} of ${changes.length} on`,
-              line: 'What the port does differently'
-            }
-          ]
-        : []),
       {
         id: 'program',
         name: 'Game program',
@@ -152,8 +139,8 @@
     event.preventDefault();
     const index = tiles.findIndex((entry) => entry.id === tile);
 
-    chosenTile = tiles[(index + change + tiles.length) % tiles.length].id;
-    document.getElementById(`tile-${chosenTile}`)?.focus();
+    tile = tiles[(index + change + tiles.length) % tiles.length].id;
+    document.getElementById(`tile-${tile}`)?.focus();
   }
 </script>
 
@@ -165,6 +152,7 @@
         style={`background-image: url('${game.art?.banner ?? `/background-${game.id}.svg`}')`}
       ></span>
       <div class="title">
+        <h1><span>{game.series}</span> <span>{game.name}</span></h1>
         <div class="chips">
           <span class="chip">{game.year}</span>
           {#if playable && versions.length > 1}
@@ -182,8 +170,6 @@
             </select>
           {/if}
         </div>
-        <h1>{game.series}</h1>
-        <p>{game.name}</p>
       </div>
       <div class="go">
         <div class="go-row">
@@ -239,7 +225,7 @@
           aria-selected={tile === entry.id}
           aria-controls="tile-panel"
           tabindex={tile === entry.id ? 0 : -1}
-          onclick={() => (chosenTile = entry.id)}
+          onclick={() => (tile = entry.id)}
         >
           <span class="tile-name"><Icon name={entry.icon} size={16} />{entry.name}</span>
           <span class="tile-value">{entry.value}</span>
@@ -301,21 +287,6 @@
             {/each}
           </select>
         </div>
-      {:else if tile === 'changes'}
-        <h2>Fixes and changes</h2>
-        {#each changes as change (change.key)}
-          <div class="setting">
-            <div>
-              <h3>{change.title}</h3>
-              <p>{change.description}</p>
-            </div>
-            <Switch
-              label={change.title}
-              on={change.on}
-              onchange={(on) => void launcher.switchChange(game.id, change.key, on)}
-            />
-          </div>
-        {/each}
       {:else}
         <h2>Game program</h2>
         <div class="setting">
@@ -342,16 +313,39 @@
             </button>
           {/if}
         </div>
-        <SteamSetting game={game.id} />
-        <div class="setting">
-          <div>
-            <h3>Desktop shortcut</h3>
-            <p>A shortcut on your desktop that starts this game without this window.</p>
-          </div>
-          <button onclick={() => void launcher.createShortcut(game.id)}>Create shortcut</button>
-        </div>
       {/if}
     </div>
+
+    <section class="panel" aria-label="Start it from elsewhere">
+      <SteamSetting game={game.id} />
+      <div class="setting">
+        <div>
+          <h3>Desktop shortcut</h3>
+          <p>A shortcut on your desktop that starts this game without this window.</p>
+        </div>
+        <button onclick={() => void launcher.createShortcut(game.id)}>Create shortcut</button>
+      </div>
+    </section>
+
+    {#if changes.length}
+      <section class="panel" aria-labelledby="changes-title">
+        <h2 id="changes-title">Fixes and changes</h2>
+        <p class="muted">What the port does differently from the PlayStation 2 game.</p>
+        {#each changes as change (change.key)}
+          <div class="setting">
+            <div>
+              <h3>{change.title}</h3>
+              <p>{change.description}</p>
+            </div>
+            <Switch
+              label={change.title}
+              on={change.on}
+              onchange={(on) => void launcher.switchChange(game.id, change.key, on)}
+            />
+          </div>
+        {/each}
+      </section>
+    {/if}
   {/if}
 </div>
 
@@ -366,30 +360,33 @@
   .band {
     position: relative;
     display: flex;
-    flex-wrap: wrap;
+    flex-direction: column;
     align-items: center;
-    justify-content: space-between;
-    gap: 24px;
-    min-height: 240px;
-    padding: 28px 30px;
+    gap: 16px;
+    padding: 34px 28px 30px;
     overflow: hidden;
     border-radius: var(--radius);
     background: var(--ink-deep);
+    box-shadow: 0 22px 36px -20px rgb(0 0 0 / 0.6);
   }
   .picture {
     position: absolute;
     inset: 0;
-    background-position: 50% 60%;
+    /* The band is wider than the picture, and the faces are in its upper part. */
+    background-position: 50% 25%;
     background-size: cover;
+    opacity: 0.6;
     animation: arrive 0.5s var(--ease);
   }
   .picture::after {
     content: '';
     position: absolute;
     inset: 0;
-    background:
-      linear-gradient(90deg, color-mix(in srgb, var(--ink) 72%, transparent), transparent 62%),
-      linear-gradient(0deg, color-mix(in srgb, var(--ink) 65%, transparent), transparent 45%);
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--ink) 30%, transparent),
+      color-mix(in srgb, var(--ink) 70%, transparent)
+    );
   }
   @keyframes arrive {
     from {
@@ -401,19 +398,23 @@
     position: relative;
   }
   .title {
-    flex: 1;
-    min-width: 0;
+    display: grid;
+    justify-items: center;
+    gap: 10px;
+    max-width: 100%;
+    padding: 18px 30px 14px;
+    border-radius: var(--radius);
+    background: color-mix(in srgb, var(--panel) 92%, transparent);
+    text-align: center;
   }
   .title h1 {
-    margin-top: 8px;
     color: var(--text);
-    font-size: 2.5rem;
+    font-size: clamp(1.625rem, 3.4vw, 2.5rem);
     line-height: 1.15;
     letter-spacing: -0.01em;
   }
-  .title p {
-    color: var(--text);
-    font-size: 1.0625rem;
+  .title h1 span {
+    display: inline-block;
   }
   .chips {
     display: flex;
@@ -455,14 +456,14 @@
   }
   .go {
     display: grid;
-    flex: none;
-    gap: 8px;
+    justify-items: center;
+    gap: 10px;
     --control: var(--control-panel);
     --control-high: var(--control-panel-high);
   }
   .go-row {
     display: flex;
-    gap: 8px;
+    gap: 10px;
   }
   .main {
     min-width: 264px;
@@ -476,7 +477,6 @@
     translate: 0 -2px;
   }
   .mods {
-    justify-self: start;
     min-width: 128px;
     color: var(--soft);
   }
