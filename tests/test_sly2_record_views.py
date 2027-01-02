@@ -115,6 +115,40 @@ class RecordViews(unittest.TestCase):
                 printf("%%d", PvAllocGlobalImpl__Fi(arena, 0x10) == memory);
             }""" % (self.staged / "src" / "slotheap" / "PvAllocSlotheapClearImpl_file.cpp")), ["1"])
 
+    def test_a_beacon_leaves_the_edges_of_the_faces_it_looked_at(self):
+        self.assertEqual(self.run_unit("so-wr/UpdateBeaconHeight.cpp", """
+            static GEOMSURF face;
+            static GEOM shape, *shapes[] = {&shape};
+            alignas(16) static char memory[0x40000];
+            CM g_cm;
+            CStackFrame::CStackFrame() {}
+            CStackFrame::~CStackFrame() {}
+            extern "C" {
+            SW g_sw;
+            QW g_2a2dc0;
+            float g_dzBeaconSight;
+            void *func_002564C0(void *holder) { return holder; }
+            s128 PosLoWorld(LO *) { return (s128)VectorFromFloats3(100, 0, 0); }
+            void *AllocateBackMemory(ALLOCREQ *) { return memory; }
+            void BuildPlane(PLANE *, QW, QW, QW) {}
+            void InitPlaneFromNormalPos(QW *, QW, QW) {}
+            int func_0014F030(void *, BSPHOLDER *) { return 1; }
+            void bevy_camera_follow_push_out(void *, QW, QW, void *, void *, int *count, GEOM ***found) { *count = 1; *found = shapes; }
+            s32 bevy_physics_point_118d08(BSP *, BSP *, s32, QW *, s32 *, PLN ***end) {
+                *(*end)++ = (PLN *)&face;
+                face.grf |= 0x4000;
+                return BSP_WALK_FACES;
+            }
+            }
+            alignas(16) char room[sizeof(BEACON)];
+            int main() {
+                face.apedgeFirst[1] = (GEOMEDGE *)0x7f28deadbeef;
+                face.grf = 1;
+                g_cm.cplook.cActivate = 1;
+                UpdateBeaconHeight((BEACON *)room);
+                printf("%zx %x", (size_t)face.apedgeFirst[1], face.grf);
+            }"""), ["7f28deadbeef", "1"])
+
     def test_the_camera_policy_finds_whether_the_scene_asks_for_a_reset(self):
         self.check(["sly2.h", "cplcy.h", "seqnode.h"],
                    "__builtin_offsetof(SEQNODE, field_0x90) - __builtin_offsetof(SEQNODE, apvCamPose) == __builtin_offsetof(CPSOURCE, field_0xC)")
