@@ -7,6 +7,8 @@ export interface Game {
   series: string;
   name: string;
   year: number;
+  /** The versions that were released in another year than the first. */
+  laterYears?: Record<string, number>;
   /** Official art. A game without it shows its drawn background. */
   art?: { banner: string; disc: string };
 }
@@ -18,6 +20,7 @@ const gamesById: Record<GameId, Game> = {
     series: 'Sly Cooper',
     name: 'The Thievius Raccoonus',
     year: 2002,
+    laterYears: { eu: 2003 },
     art: { banner: '/img/sly1-bg.webp', disc: '/img/discs/sly1-ntsc.webp' }
   },
   sly2: {

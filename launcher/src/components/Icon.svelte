@@ -9,6 +9,8 @@
     save: 'M4 4h12l4 4v12H4zM8 4v5h7V4M8 20v-6h8v6',
     display: 'M3 5h18v11H3zM8 20h8M12 16v4',
     program: 'M3 5h18v14H3zM7 10l3 2.5L7 15M12.5 15H17',
+    copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
+    logs: 'M6 3h12v18H6zM9 8h6M9 12h6M9 16h4',
     folder: 'M3 6h6l2 2.5h10V19H3z',
     close: 'M6 6l12 12M18 6L6 18',
     mods: 'M4 20l1-4.5L16 4.5l3.5 3.5L8.5 19zM13.5 7l3.5 3.5',

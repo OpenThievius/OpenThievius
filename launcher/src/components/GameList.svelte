@@ -21,6 +21,15 @@
     play: { text: 'Ready to play', tone: 'ok' }
   };
 
+  let list = $state<HTMLElement | null>(null);
+  let marker = $state<{ top: number; height: number } | null>(null);
+
+  $effect(() => {
+    const on = list?.querySelector<HTMLElement>(`[data-game="${launcher.selectedGame}"]`);
+
+    marker = on ? { top: on.offsetTop, height: on.offsetHeight } : null;
+  });
+
   function stateOf(game: GameId): State {
     if (launcher.page === 'mods')
       return launcher.isModdable(game)
@@ -31,10 +40,16 @@
   }
 </script>
 
-<nav aria-label="Games">
+<nav aria-label="Games" bind:this={list}>
+  {#if marker}<span
+      class="marker"
+      style={`translate: 0 ${marker.top}px; height: ${marker.height}px`}
+      aria-hidden="true"
+    ></span>{/if}
   {#each games as game (game.id)}
     {@const state = stateOf(game.id)}
     <button
+      data-game={game.id}
       aria-current={launcher.selectedGame === game.id ? 'page' : undefined}
       onclick={() => (launcher.selectedGame = game.id)}
     >
@@ -49,12 +64,25 @@
 
 <style>
   nav {
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: 4px;
     padding: 20px 10px;
   }
+  .marker {
+    position: absolute;
+    top: 0;
+    right: 10px;
+    left: 10px;
+    border-radius: var(--radius-small);
+    background: color-mix(in srgb, var(--accent) 22%, transparent);
+    transition:
+      translate 0.28s var(--ease),
+      height 0.28s var(--ease);
+  }
   button {
+    position: relative;
     justify-content: flex-start;
     gap: 12px;
     width: 100%;
@@ -64,20 +92,38 @@
     white-space: normal;
   }
   button:hover:not([aria-current]) {
-    background: color-mix(in srgb, var(--text) 6%, transparent);
+    background: var(--control);
+    translate: 2px 0;
   }
-  button[aria-current],
   button[aria-current]:hover {
-    background: color-mix(in srgb, var(--accent) 24%, transparent);
+    background: none;
   }
   .disc {
     flex: none;
-    width: 56px;
-    height: 56px;
-    transition: scale 0.28s var(--ease);
+    width: 58px;
+    height: 58px;
+    margin: -2px 0;
+    opacity: 0.85;
+    transition:
+      width 0.28s var(--ease),
+      height 0.28s var(--ease),
+      margin 0.28s var(--ease),
+      rotate 0.5s cubic-bezier(0.34, 1.45, 0.64, 1),
+      opacity 0.2s;
+  }
+  button:hover .disc {
+    rotate: 10deg;
+    opacity: 1;
   }
   [aria-current] .disc {
-    scale: 1.08;
+    width: 64px;
+    height: 64px;
+    margin: -5px 0;
+    opacity: 1;
+  }
+  [aria-current] .disc,
+  [aria-current]:hover .disc {
+    rotate: -8deg;
   }
   .text {
     display: grid;

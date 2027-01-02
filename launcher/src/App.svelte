@@ -57,7 +57,7 @@
   }
   .columns {
     display: grid;
-    grid-template-columns: 264px minmax(0, 1fr);
+    grid-template-columns: 248px minmax(0, 1fr);
     min-height: 0;
   }
   aside,

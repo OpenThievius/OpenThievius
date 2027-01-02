@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+mod backups;
 mod builder;
 mod bundle;
 mod changes;
@@ -15,11 +16,13 @@ mod shortcut;
 mod steam;
 mod update;
 
+use backups::{Backup, Part};
 use changes::Change;
 use config::{DisplayMode, InstalledVersion, LauncherConfig, Preferences, PutOff};
 use disc::{FoundVersion, ScanEvent, VersionDefinition};
 use downloads::{Offer, Published};
 use folders::{Entry, Listing};
+use logs::LogsSummary;
 use mods::Mod;
 use port::Launch;
 use saves::SavesSummary;
@@ -77,6 +80,9 @@ struct AppSnapshot {
     installed_versions: Vec<String>,
     port_versions: Vec<String>,
     saves: BTreeMap<String, SavesSummary>,
+    logs: BTreeMap<String, LogsSummary>,
+    backups: BTreeMap<String, Vec<Backup>>,
+    storage: BTreeMap<String, Vec<Part>>,
     /// The program that plays each game: the one the user chose, the one the launcher came with, or the one compiled here.
     programs: BTreeMap<String, PathBuf>,
     /// The games whose program the launcher came with: they need no compiler.
@@ -260,6 +266,24 @@ fn get_state(app: AppHandle, state: State<'_, LauncherState>) -> Result<AppSnaps
                 (game.to_owned(), saves::summary(&folder))
             })
             .into(),
+        logs: GAMES
+            .map(|game| {
+                let folder = logs::folder(&core.data_root, game);
+                (game.to_owned(), logs::summary(&folder))
+            })
+            .into(),
+        backups: GAMES
+            .map(|game| {
+                let folder = core.data_root.join(game);
+                (game.to_owned(), backups::list(&folder))
+            })
+            .into(),
+        storage: GAMES
+            .map(|game| {
+                let folder = core.data_root.join(game);
+                (game.to_owned(), backups::storage(&folder))
+            })
+            .into(),
         changes: GAMES
             .map(|game| {
                 let folder = core.data_root.join(game);
@@ -427,6 +451,41 @@ fn open_saves_folder(game_id: String, state: State<'_, LauncherState>) -> Result
     let core = state.core.lock().map_err(lock_error)?;
     saves::open_folder(&core.data_root.join(game_id).join("saves"))
         .map_err(|error| format!("Could not open the save folder: {error}"))
+}
+
+/// Makes, restores or deletes a backup of a game's saves, which the game must not be writing meanwhile.
+fn change_backups(
+    state: &LauncherState,
+    game_id: &str,
+    change: impl FnOnce(&Path) -> std::io::Result<()>,
+) -> Result<(), String> {
+    validate_game_id(game_id)?;
+    refuse_while_busy(state, "changing the backups")?;
+    let core = state.core.lock().map_err(lock_error)?;
+    change(&core.data_root.join(game_id)).map_err(|error| error.to_string())
+}
+
+#[tauri::command]
+fn create_backup(game_id: String, state: State<'_, LauncherState>) -> Result<(), String> {
+    change_backups(&state, &game_id, backups::create)
+}
+
+#[tauri::command]
+fn restore_backup(
+    game_id: String,
+    name: String,
+    state: State<'_, LauncherState>,
+) -> Result<(), String> {
+    change_backups(&state, &game_id, |folder| backups::restore(folder, &name))
+}
+
+#[tauri::command]
+fn delete_backup(
+    game_id: String,
+    name: String,
+    state: State<'_, LauncherState>,
+) -> Result<(), String> {
+    change_backups(&state, &game_id, |folder| backups::delete(folder, &name))
 }
 
 #[tauri::command]
@@ -1190,6 +1249,9 @@ fn main() {
             save_disc_folder,
             open_saves_folder,
             open_logs_folder,
+            create_backup,
+            restore_backup,
+            delete_backup,
             open_mods_folder,
             add_mod,
             remove_mod,

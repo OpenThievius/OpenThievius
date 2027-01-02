@@ -10,7 +10,6 @@ import type {
   BuildFinished,
   BuildProgress,
   Change,
-  DisplayMode,
   FoundVersion,
   GameId,
   LaunchFinished,
@@ -212,15 +211,6 @@ class Launcher {
 
   playsWithMods(game: GameId): boolean {
     return this.snapshot?.config.mods[game]?.enabled ?? true;
-  }
-
-  displayOf(game: GameId): DisplayMode {
-    return this.snapshot?.config.display_mode[game] ?? 'borderless_fullscreen';
-  }
-
-  /** Times the console's resolution, or null when the game chooses for its window. */
-  resolutionOf(game: GameId): number | null {
-    return this.snapshot?.config.resolution[game] ?? null;
   }
 
   stepOf(game: GameId): Step {
@@ -462,20 +452,6 @@ class Launcher {
     });
   }
 
-  setDisplay(game: GameId, mode: DisplayMode) {
-    return this.attempt(async () => {
-      await invoke('set_display_mode', { gameId: game, mode });
-      await this.refresh();
-    });
-  }
-
-  setResolution(game: GameId, times: number | null) {
-    return this.attempt(async () => {
-      await invoke('set_resolution', { gameId: game, times });
-      await this.refresh();
-    });
-  }
-
   openLogs(game: GameId) {
     return this.attempt(() => invoke('open_logs_folder', { gameId: game }));
   }
@@ -634,6 +610,28 @@ class Launcher {
   switchMod(game: GameId, enabled: boolean, name: string | null = null) {
     return this.attempt(async () => {
       await invoke('switch_mod', { gameId: game, name, enabled });
+      await this.refresh();
+    });
+  }
+
+  createBackup(game: GameId) {
+    return this.changeBackups('create_backup', { gameId: game }, 'Saves backed up.');
+  }
+
+  restoreBackup(game: GameId, name: string) {
+    const done = 'Backup restored. The saves it replaced are a backup too.';
+
+    return this.changeBackups('restore_backup', { gameId: game, name }, done);
+  }
+
+  deleteBackup(game: GameId, name: string) {
+    return this.changeBackups('delete_backup', { gameId: game, name }, 'Backup deleted.');
+  }
+
+  private changeBackups(command: string, values: Record<string, string>, done: string) {
+    return this.attempt(async () => {
+      await invoke(command, values);
+      this.say(done, 'success');
       await this.refresh();
     });
   }
