@@ -1,0 +1,20 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+Host edits of src/game/particle_system.cpp (sly1-decomp, CC0-1.0).
+
+The null that ends a list of variable arguments is passed as the pointer it is read as.
+
+<<<<<<< old
+                    count * sizeof(ParticleLook), bank->look, 0, 0);
+=======
+                    (s32)(count * sizeof(ParticleLook)), bank->look, 0, (void*)NULL);
+>>>>>>> new
+<<<<<<< old
+    StartToSprChain(count * sizeof(Vec4), bank->pos, count * sizeof(Vec4), bank->vel,
+=======
+    StartToSprChain(count * sizeof(Vec4), bank->pos, (s32)(count * sizeof(Vec4)), bank->vel,
+>>>>>>> new
+<<<<<<< old
+        StartFromSprChain(bank->pos, bank->vel, bank->look, 0);
+=======
+        StartFromSprChain(bank->pos, bank->vel, bank->look, (void*)NULL);
+>>>>>>> new

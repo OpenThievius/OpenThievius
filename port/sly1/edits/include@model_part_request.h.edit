@@ -1,0 +1,19 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+Host edits of include/model_part_request.h (sly1-decomp, CC0-1.0).
+
+It is queued through a DeferredRequest, and has to fit in one.
+
+<<<<<<< old
+#include "vu0.h"
+=======
+#include "vu0.h"
+#include "deferred_request.h"
+>>>>>>> new
+<<<<<<< old
+    ModelPartState* state;  // null for none
+};
+=======
+    ModelPartState* state;  // null for none
+};
+static_assert(sizeof(ModelPartRequest) <= sizeof(DeferredRequest), "a part's request does not fit in the queue");
+>>>>>>> new

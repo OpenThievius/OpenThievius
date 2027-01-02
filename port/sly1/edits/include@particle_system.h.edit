@@ -1,0 +1,13 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+Host edits of include/particle_system.h (sly1-decomp, CC0-1.0).
+
+The list's link to the system before has a field of its own: on the console it is in the padding at the structure's end.
+
+<<<<<<< old
+    ParticleSystem* next;   // in the world's list of free systems or of those in use
+};
+=======
+    ParticleSystem* next;   // in the world's list of free systems or of those in use
+    ParticleSystem* previous;
+};
+>>>>>>> new

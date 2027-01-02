@@ -1,0 +1,17 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+Host edits of src/game/iop_commands.cpp (sly1-decomp, CC0-1.0).
+
+The sound driver's side of the shared packet is the host's: it gets the pointer itself.
+
+<<<<<<< old
+    spin = (s32)&g_iopSharedPacket;
+    SendIopCommandAndWait(IOP_CMD_SET_SHARED_PACKET, sizeof(spin), &spin);
+=======
+    sly1_host_set_shared_packet((void*)&g_iopSharedPacket);
+>>>>>>> new
+<<<<<<< old
+#include "common.h"
+=======
+#include "common.h"
+#include "sly1_host.h"
+>>>>>>> new

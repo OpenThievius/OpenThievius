@@ -1,0 +1,19 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+Host edits of src/game/object_host_functions.cpp (sly1-decomp, CC0-1.0).
+
+A sound level's handle is a pointer a script holds as an int: the value keeps it whole, and it is read from the value, not through
+StoreScriptArguments, which stores an int's 32 bits.
+
+<<<<<<< old
+    SetScriptValueInt(&result, (s32)PushSoundLevelBuiltin(obj, level));
+=======
+    SetScriptValueInt(&result, 0);
+    result.p = PushSoundLevelBuiltin(obj, level);
+>>>>>>> new
+<<<<<<< old
+    SoundLevelEntry* handle; // the handle PushSoundLevelFromScript returned as an int
+    s32 kinds[] = { ARG_INT };
+    result = StoreScriptArgumentsVa(1, args, kinds, &handle);
+=======
+    SoundLevelEntry* handle = (SoundLevelEntry*)args[0].p; // the handle PushSoundLevelFromScript returned as an int
+>>>>>>> new

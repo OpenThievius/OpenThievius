@@ -1,0 +1,12 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+Host edits of include/spr_transfer.h (sly1-decomp, CC0-1.0).
+
+A block's place is a host address.
+
+<<<<<<< old
+    u32 base;               // the scratchpad address of the first block's tag
+    u32 addrs[SPR_TRANSFER_BLOCK_CAPACITY]; // each block's address, after its 16-byte tag
+=======
+    uptr base;              // the address of the first block's tag
+    uptr addrs[SPR_TRANSFER_BLOCK_CAPACITY]; // each block's address, after its 16-byte tag
+>>>>>>> new

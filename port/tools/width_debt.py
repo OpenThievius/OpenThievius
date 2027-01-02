@@ -210,10 +210,11 @@ def is_layout_assertion(path, line):
 
 
 def compile_unit(modern_check, clang, mirror, unit, target):
+    unit, defines = unit if isinstance(unit, tuple) else (unit, ())  # sly1-decomp names a unit's own definitions beside it
     language = ["-x", "c", "-std=gnu89"] if unit.endswith(".c") else ["-x", "c++", "-std=gnu++98"]
     flags = [flag for flag in modern_check.FLAGS if flag not in ("-w", "--target=mipsel-linux-gnu")]
     result = subprocess.run(
-        [clang, "--target=" + target] + flags + WIDTH_WARNINGS + language + [unit],
+        [clang, "--target=" + target] + flags + WIDTH_WARNINGS + list(defines) + language + [unit],
         capture_output=True, text=True, cwd=mirror,
     )
     sites = {}

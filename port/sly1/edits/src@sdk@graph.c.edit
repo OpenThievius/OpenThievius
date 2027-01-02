@@ -1,0 +1,29 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+Host edits of src/sdk/graph.c (sly1-decomp, CC0-1.0).
+
+The paths to the GS are the host's, with nothing to reset, and a packet's address is given in its short form.
+
+<<<<<<< old
+    EE_REGISTER(VIF1_FBRST) = VIF_FBRST_RST;
+    EE_REGISTER(VIF1_ERR) = VIF_ERR_ME0;
+    ResetVu1();
+    *(volatile u128*)VIF1_FIFO = *(u128*)g_vif1ResetCodes;
+    *(volatile u128*)VIF1_FIFO = *(u128*)g_vif1ResetPathCodes;
+    EE_REGISTER(GIF_CTRL) = GIF_CTRL_RST;
+=======
+>>>>>>> new
+<<<<<<< old
+        if (ReadVpuStat() & VPU_STAT_VBS1) {
+            busy |= PATH_BUSY_VU1;
+        }
+=======
+>>>>>>> new
+<<<<<<< old
+    if (((u32)packet & EE_SCRATCHPAD) == EE_SCRATCHPAD) {
+        EE_REGISTER(DMA_GIF_MADR) = ((u32)packet & EE_PHYSICAL_MASK) | DMA_MADR_SPR;
+    } else {
+        EE_REGISTER(DMA_GIF_MADR) = (u32)packet & EE_PHYSICAL_MASK;
+    }
+=======
+    EE_REGISTER(DMA_GIF_MADR) = sly2_host_dma_address(packet);
+>>>>>>> new

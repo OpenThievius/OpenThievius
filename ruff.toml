@@ -2,6 +2,7 @@
 # Real mistakes only: syntax, names that do not exist, imports and variables that are not used. The layout is left to its authors.
 line-length = 160
 extend-exclude = [
+    "port/sly1/scratch",
     "port/sly2/scratch",
     # imported from OpenRAC, kept as they are there
     "port/tools/hostgen",

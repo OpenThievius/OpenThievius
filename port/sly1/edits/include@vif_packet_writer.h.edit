@@ -1,0 +1,10 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+Host edits of include/vif_packet_writer.h (sly1-decomp, CC0-1.0).
+
+A microprogram is named by its address in VU1's memory, a number the linker gives as a symbol's address.
+
+<<<<<<< old
+        Word(w, ((u32)program >> 3) | mscal);
+=======
+        Word(w, ((u32)(uptr)program >> 3) | mscal);
+>>>>>>> new

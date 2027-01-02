@@ -1,6 +1,9 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 # Native PC implementation plan
 
+> This is the first port, for Linux/i386, which is no longer worked on. The 64-bit port that replaced it is in
+> [SLY1_PROGRESS.md](SLY1_PROGRESS.md).
+
 **First playable milestone:** A player can complete the Paris opening on
 Linux using normal controls, with a coherent scene, working camera, collision
 and checkpoint recovery. No developer input or forced level change is needed

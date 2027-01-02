@@ -1,0 +1,18 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+Host edits of include/deferred_request.h (sly1-decomp, CC0-1.0).
+
+A request of another type is queued through this one (ModelPartRequest), so a copy has to carry every byte of it. The bytes past the last field
+are not copied on every processor: with the host's longer pointers, the reserved ones have to reach the structure's end.
+
+<<<<<<< old
+    u8 reserved[28];
+=======
+    u8 reserved[40];
+>>>>>>> new
+<<<<<<< old
+// How many wait at most; the rest are not drawn.
+=======
+static_assert(__builtin_offsetof(DeferredRequest, reserved) + 40 == sizeof(DeferredRequest), "a copied request has padding");
+
+// How many wait at most; the rest are not drawn.
+>>>>>>> new

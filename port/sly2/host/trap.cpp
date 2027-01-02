@@ -34,7 +34,7 @@ void CrashBoundary(int signal_number, siginfo_t* info, void*) {
     for (int index = length - 1; index >= 0; index--) ignored = write(2, &digits[index], 1);
     ignored = write(2, "\n", 1);
     if (info != nullptr) {  // the address the access faulted on, in hex
-        char address[2 + 16 + 1] = "at 0x";
+        char address[5 + 16 + 1] = "at 0x";
         const unsigned long long value = reinterpret_cast<unsigned long long>(info->si_addr);
         int count = 5;
         for (int shift = 60; shift >= 0; shift -= 4) address[count++] = "0123456789abcdef"[(value >> shift) & 0xF];

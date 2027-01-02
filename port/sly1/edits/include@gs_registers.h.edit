@@ -1,0 +1,11 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+Host edits of include/gs_registers.h (sly1-decomp, CC0-1.0).
+
+The GS's own registers are words of the host's model of them.
+
+<<<<<<< old
+#define GS_PRIV_REGISTER(address) (*(volatile u64*)(address))
+=======
+#include "sly1_host.h"
+#define GS_PRIV_REGISTER(address) (*(volatile u64*)sly1_host_register(address))
+>>>>>>> new

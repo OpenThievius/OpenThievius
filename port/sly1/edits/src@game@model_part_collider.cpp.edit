@@ -1,0 +1,17 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+Host edits of src/game/model_part_collider.cpp (sly1-decomp, CC0-1.0).
+
+The null that ends a list of variable arguments is passed as the pointer it is read as.
+
+<<<<<<< old
+    StartToSprChain(blockCount * sizeof(ModelPart), self->model.parts, blockCount * sizeof(ModelPartState),
+                    self->model.partStates, 0, 0);
+=======
+    StartToSprChain(blockCount * sizeof(ModelPart), self->model.parts, (s32)(blockCount * sizeof(ModelPartState)),
+                    self->model.partStates, 0, (void*)NULL);
+>>>>>>> new
+<<<<<<< old
+                        nextCount * sizeof(ModelPartState), &self->model.partStates[nextStart], 0, 0);
+=======
+                        (s32)(nextCount * sizeof(ModelPartState)), &self->model.partStates[nextStart], 0, (void*)NULL);
+>>>>>>> new

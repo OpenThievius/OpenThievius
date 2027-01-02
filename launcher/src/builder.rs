@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-//! Compiles a game's native port with the port's own tool (port/tools/prepare_sly2.py).
+//! Compiles a game's native port with the port's own tool for it (port/tools/prepare_sly1.py, prepare_sly2.py).
 use crate::bundle::system_command;
 use std::{
     env,
@@ -9,7 +9,10 @@ use std::{
     thread,
 };
 
-const PREPARE_TOOL: &str = "port/tools/prepare_sly2.py";
+/// The port's tool that makes a game's program, in the project's folder.
+fn prepare_tool(game_id: &str) -> PathBuf {
+    Path::new("port/tools").join(format!("prepare_{game_id}.py"))
+}
 
 /// Where a build of the game keeps its source, its cache and its program, under the launcher's data folder.
 pub fn build_folder(data_root: &Path, game_id: &str) -> PathBuf {
@@ -25,8 +28,8 @@ pub fn included_program(resources: &Path, game_id: &str) -> PathBuf {
     resources.join("programs").join(game_id)
 }
 
-/// The OpenThievius folder with the port's tools: OPENTHIEVIUS_ROOT, or the one the launcher was built in.
-pub fn project_folder() -> Option<PathBuf> {
+/// The OpenThievius folder with the port's tool for the game: OPENTHIEVIUS_ROOT, or the one the launcher was built in.
+pub fn project_folder(game_id: &str) -> Option<PathBuf> {
     let candidates = [
         env::var_os("OPENTHIEVIUS_ROOT").map(PathBuf::from),
         Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -36,7 +39,7 @@ pub fn project_folder() -> Option<PathBuf> {
     candidates
         .into_iter()
         .flatten()
-        .find(|folder| folder.join(PREPARE_TOOL).is_file())
+        .find(|folder| folder.join(prepare_tool(game_id)).is_file())
 }
 
 /// What one line of the tool says.
@@ -74,10 +77,10 @@ fn search_path() -> std::ffi::OsString {
     env::join_paths(folders).unwrap_or_default()
 }
 
-pub fn start(project: &Path, folder: &Path) -> io::Result<Child> {
+pub fn start(project: &Path, folder: &Path, game_id: &str) -> io::Result<Child> {
     let mut command = system_command(if cfg!(windows) { "python" } else { "python3" });
     command
-        .arg(project.join(PREPARE_TOOL))
+        .arg(project.join(prepare_tool(game_id)))
         .arg("--out")
         .arg(folder)
         .current_dir(project)
@@ -168,6 +171,11 @@ mod tests {
 
     #[test]
     fn the_checkout_the_launcher_is_built_in_has_the_tools() {
-        assert!(project_folder().is_some());
+        assert!(
+            ["sly1", "sly2"]
+                .map(project_folder)
+                .iter()
+                .all(Option::is_some)
+        );
     }
 }

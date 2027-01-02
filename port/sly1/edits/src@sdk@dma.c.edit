@@ -1,0 +1,63 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+Host edits of src/sdk/dma.c (sly1-decomp, CC0-1.0).
+
+The channels' registers are words of the host's model of them, and a tag's address is given in the host's short form. A wait for a channel lasts until it is done: the library gives up after a number of polls, which a computer of today makes in a few milliseconds.
+
+<<<<<<< old
+DmaChannel* g_dmaChannels[DMA_CHANNEL_COUNT] = {
+    (DmaChannel*)DMA_VIF0_CHCR, (DmaChannel*)DMA_VIF1_CHCR, (DmaChannel*)DMA_GIF_CHCR, (DmaChannel*)DMA_FROM_IPU_CHCR,
+    (DmaChannel*)DMA_TO_IPU_CHCR, (DmaChannel*)DMA_FROM_SIF0_CHCR, (DmaChannel*)DMA_TO_SIF1_CHCR, (DmaChannel*)DMA_SIF2_CHCR,
+    (DmaChannel*)DMA_FROM_SPR_CHCR, (DmaChannel*)DMA_TO_SPR_CHCR,
+};
+=======
+extern char sly2_host_mmio[];
+#define CHANNEL_AT(address) ((DmaChannel*)(sly2_host_mmio + ((address) - 0x10000000u)))
+DmaChannel* g_dmaChannels[DMA_CHANNEL_COUNT] = {
+    CHANNEL_AT(DMA_VIF0_CHCR), CHANNEL_AT(DMA_VIF1_CHCR), CHANNEL_AT(DMA_GIF_CHCR), CHANNEL_AT(DMA_FROM_IPU_CHCR),
+    CHANNEL_AT(DMA_TO_IPU_CHCR), CHANNEL_AT(DMA_FROM_SIF0_CHCR), CHANNEL_AT(DMA_TO_SIF1_CHCR), CHANNEL_AT(DMA_SIF2_CHCR),
+    CHANNEL_AT(DMA_FROM_SPR_CHCR), CHANNEL_AT(DMA_TO_SPR_CHCR),
+};
+>>>>>>> new
+<<<<<<< old
+        channel->tadr = (u32)tagAddress;
+=======
+        channel->tadr = sly2_host_dma_address(tagAddress);
+>>>>>>> new
+<<<<<<< old
+    s32 timeout = DMA_SYNC_TIMEOUT;
+
+    while (channel->chcr.word & DMA_CHCR_STR) {
+        if (--timeout < 0) {
+            StopChannel(channel);
+        }
+    }
+=======
+    while (channel->chcr.word & DMA_CHCR_STR) {
+        sly1_host_wait();
+    }
+>>>>>>> new
+<<<<<<< old
+    if (timeout == 0) {
+        timeout = DMA_SYNC_TIMEOUT;
+    }
+    while (channel->chcr.word & DMA_CHCR_STR) {
+        if (--timeout < 0) {
+            StopChannel(channel);
+        }
+    }
+=======
+    while (channel->chcr.word & DMA_CHCR_STR) {
+        sly1_host_wait();
+    }
+>>>>>>> new
+<<<<<<< old
+    channel->chcr.word = (channel->chcr.word & ~DMA_CHCR_MODE_MASK) | DMA_CHCR_STR | DMA_CHCR_CHAIN | DMA_CHCR_FROM_MEMORY;
+=======
+    __sync_synchronize();
+    channel->chcr.word = (channel->chcr.word & ~DMA_CHCR_MODE_MASK) | DMA_CHCR_STR | DMA_CHCR_CHAIN | DMA_CHCR_FROM_MEMORY;
+>>>>>>> new
+<<<<<<< old
+    rbor = (u32)settings->ring;
+=======
+    rbor = 0;
+>>>>>>> new

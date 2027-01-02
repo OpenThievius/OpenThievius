@@ -504,7 +504,7 @@ fn build_game(
     if !port::runs_version(&game_id, &version_id) {
         return Err("The native port does not run this version of the game yet.".to_owned());
     }
-    let project = builder::project_folder().ok_or_else(|| {
+    let project = builder::project_folder(&game_id).ok_or_else(|| {
         "The port's tools are not here to compile the game. Set OPENTHIEVIUS_ROOT to your OpenThievius folder, or use a game program that is already built (the menu beside the main button).".to_owned()
     })?;
     let core = state.core.lock().map_err(lock_error)?;
@@ -514,7 +514,7 @@ fn build_game(
     if build.is_some() {
         return Err("A game is being compiled already.".to_owned());
     }
-    let mut child = builder::start(&project, &folder)
+    let mut child = builder::start(&project, &folder, &game_id)
         .map_err(|error| format!("Could not start the build (it needs Python 3): {error}"))?;
     *build = Some(Build {
         process: child.id(),

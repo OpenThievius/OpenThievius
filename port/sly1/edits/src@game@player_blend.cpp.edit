@@ -1,0 +1,26 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+Host edits of src/game/player_blend.cpp (sly1-decomp, CC0-1.0).
+
+The host compiler's variable arguments.
+
+<<<<<<< old
+    char* arguments = VA_START(out);
+=======
+    va_list arguments;
+    va_start(arguments, out);
+>>>>>>> new
+<<<<<<< old
+        rows[i] = VA_ARG_WORD(arguments, double);
+=======
+        rows[i] = va_arg(arguments, double);
+>>>>>>> new
+<<<<<<< old
+        columns[j] = VA_ARG_WORD(arguments, double);
+        weight += columns[j];
+    }
+=======
+        columns[j] = va_arg(arguments, double);
+        weight += columns[j];
+    }
+    va_end(arguments);
+>>>>>>> new

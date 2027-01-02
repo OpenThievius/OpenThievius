@@ -1,0 +1,10 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+Host edits of include/shared_buffers.h (sly1-decomp, CC0-1.0).
+
+A light capture is four pointers.
+
+<<<<<<< old
+#define LIGHT_CAPTURE_BYTES 0x10600
+=======
+#define LIGHT_CAPTURE_BYTES (0x10600 / 4 * sizeof(void*))
+>>>>>>> new

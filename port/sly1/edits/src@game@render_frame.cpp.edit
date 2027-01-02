@@ -1,0 +1,26 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+Host edits of src/game/render_frame.cpp (sly1-decomp, CC0-1.0).
+
+The checksum is of the console executable's code, which a host program does not have: the check finds nothing changed.
+
+<<<<<<< old
+    s32 remaining = (s32)g_codeChecksumSize;
+    u32 crc = CRC32_INITIAL;
+=======
+    s32 remaining = 0;
+    u32 crc = 0;
+>>>>>>> new
+<<<<<<< old
+        StartDmaChain(g_gifChannel, g_skyImagesPacket);
+=======
+        StartDmaChain(g_gifChannel, g_skyImagesPacket);
+        WaitDmaChannel(g_gifChannel, DMA_WAIT_BLOCK, 0);
+>>>>>>> new
+<<<<<<< old
+    while (g_renderThreadWaiting == 0) {
+    }
+=======
+    while (g_renderThreadWaiting == 0) {
+        sly1_host_wait();
+    }
+>>>>>>> new

@@ -1,0 +1,10 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+Host edits of src/sdk/sort.cpp (sly1-decomp, CC0-1.0).
+
+The elements' alignment is tested on their address's low bits.
+
+<<<<<<< old
+    SortSwapKind kind = (u32)elements % sizeof(s64) != 0 || size % sizeof(s64) != 0 ? SORT_SWAP_BYTES
+=======
+    SortSwapKind kind = (uptr)elements % sizeof(s64) != 0 || size % sizeof(s64) != 0 ? SORT_SWAP_BYTES
+>>>>>>> new

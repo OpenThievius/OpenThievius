@@ -1,0 +1,69 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+Host edits of src/game/movie_player.cpp (sly1-decomp, CC0-1.0).
+
+The movie's audio goes to the host's ring by pointer, and its video to the host's decoder.
+The checksum is of the console executable's code, which a host program does not have: the check finds nothing changed.
+
+<<<<<<< old
+    IopDmaTransfer span;
+    span.src = (s32)src;
+    span.dst = dst;
+    span.size = size;
+    span.mode = 0;
+    SyncCache(CACHE_WRITE_BACK_DATA);
+    s32 transfer = StartIopDma(&span, 1);
+    while (GetIopDmaStatus(transfer) >= 0) {
+    }
+=======
+    sly1_host_write_iop_memory(dst, src, size);
+>>>>>>> new
+<<<<<<< old
+    u32 savedEnable = EE_REGISTER(DMA_ENABLEW);
+    EE_REGISTER(DMA_ENABLEW) = DMA_ENABLE_SUSPEND;
+    EE_REGISTER(DMA_TO_IPU_QWC) = (u32)bytes / sizeof(u128);
+    u32 physical = (u32)data & EE_PHYSICAL_MASK;
+    EE_REGISTER(DMA_TO_IPU_MADR) = physical;
+    EE_REGISTER(DMA_TO_IPU_CHCR) = DMA_CHCR_STR | DMA_CHCR_FROM_MEMORY;
+    EE_REGISTER(DMA_ENABLEW) = savedEnable;
+=======
+    sly1_host_movie_video(data, bytes);
+>>>>>>> new
+<<<<<<< old
+        InitIopRingSink(&self->sink, MOVIE_IOP_RING_SIZE, ringBase);
+    }
+#endif
+}
+=======
+        InitIopRingSink(&self->sink, MOVIE_IOP_RING_SIZE, ringBase);
+    }
+#endif
+    return 0;
+}
+>>>>>>> new
+<<<<<<< old
+    while (self->threadStep != MOVIE_THREAD_IDLE) {
+    }
+=======
+    while (self->threadStep != MOVIE_THREAD_IDLE) {
+        sly1_host_wait();
+    }
+>>>>>>> new
+<<<<<<< old
+    while (self->threadStep == MOVIE_THREAD_UPLOADING) {
+=======
+    while (self->threadStep == MOVIE_THREAD_UPLOADING) {
+        sly1_host_wait();
+>>>>>>> new
+<<<<<<< old
+    while (self->threadStep != MOVIE_THREAD_IDLE) {
+        FeedMovieDecoder(self, 0);
+=======
+    while (self->threadStep != MOVIE_THREAD_IDLE) {
+        sly1_host_wait();
+        FeedMovieDecoder(self, 0);
+>>>>>>> new
+<<<<<<< old
+    g_moviePlayer.checksumRemaining = (s32)g_movieChecksumLength;
+=======
+    g_moviePlayer.checksumRemaining = 0;
+>>>>>>> new

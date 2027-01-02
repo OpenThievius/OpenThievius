@@ -1,0 +1,21 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+Host edits of src/game/sound_system.cpp (sly1-decomp, CC0-1.0).
+
+The voice callback's argument holds a sound's serial over its address: the address is given in the host's short form.
+
+<<<<<<< old
+                                 ((s64)sound->serial << 32) | (s64)(s32)sound);
+=======
+                                 ((s64)sound->serial << 32) | (s64)sly2_host_dma_address(sound));
+>>>>>>> new
+<<<<<<< old
+        PlayingSound* sound = (PlayingSound*)(s32)(callbackArg & 0xFFFFFFFFu);
+=======
+        PlayingSound* sound = (PlayingSound*)sly2_host_dma_pointer((u32)callbackArg);
+>>>>>>> new
+<<<<<<< old
+#include "common.h"
+=======
+#include "common.h"
+#include "sly1_host.h"
+>>>>>>> new

@@ -1,8 +1,8 @@
 name: Checks
 
 # Checks that need no disc: the tools' tests, the generated tables, the
-# no-game-data check, the launcher, and Sly 2 built from its source, started
-# and tested.
+# no-game-data check, the launcher, and both games built from their source and
+# started, Sly 2's own code tested too.
 
 on:
   push:
@@ -104,6 +104,25 @@ jobs:
       - name: Test the Rust application
         working-directory: launcher
         run: cargo test --locked
+
+  sly1-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Prepare the compilers
+        run: docker build --tag openthievius-linux port/packaging/linux
+      - name: Build the Sly 1 program
+        run: |
+          mkdir --parents build/linux
+          docker run --rm --volume "$PWD:/project:ro" --volume "$PWD/build/linux:/out" --workdir /project \
+            openthievius-linux python3 port/tools/prepare_sly1.py --out /out
+      - name: Start it without a disc
+        run: |
+          docker run --rm --volume "$PWD:/project:ro" --workdir /project \
+            openthievius-linux python3 port/tools/sly1_start_check.py build/linux/sly1
 
   sly2-build:
     runs-on: ubuntu-24.04

@@ -1,0 +1,10 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+Host edits of src/game/display.cpp (sly1-decomp, CC0-1.0).
+
+The GS's own registers are words of the host's model of them.
+
+<<<<<<< old
+#define GS_PRIV ((GsPrivRegs*)GS_REG_PMODE)
+=======
+#define GS_PRIV ((GsPrivRegs*)sly1_host_register(GS_REG_PMODE))
+>>>>>>> new

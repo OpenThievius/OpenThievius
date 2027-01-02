@@ -1,0 +1,19 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+Host edits of src/game/object_properties.cpp (sly1-decomp, CC0-1.0).
+
+The host compiler's variable arguments.
+
+<<<<<<< old
+    char* ap = VA_START(kinds);
+=======
+    va_list ap;
+    va_start(ap, kinds);
+>>>>>>> new
+<<<<<<< old
+        values[i] = VA_ARG_WORD(ap, void*);
+    }
+=======
+        values[i] = va_arg(ap, void*);
+    }
+    va_end(ap);
+>>>>>>> new

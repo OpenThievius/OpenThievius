@@ -1,0 +1,63 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+Host edits of src/game/heap.cpp (sly1-decomp, CC0-1.0).
+
+The heap is a block of the host's, which notices when it is full; a build that checks addresses finds what runs over a block of it. Alignment is tested on the addresses' low bits.
+
+<<<<<<< old
+    g_heapStart = (u8*)((s32)g_heapBaseRoundUp & -HEAP_ALIGNMENT);
+    g_heapEnd = (u8*)HEAP_TOP;
+=======
+    g_heapStart = (u8*)sly1_host_heap_begin();
+    g_heapEnd = (u8*)sly1_host_heap_end();
+>>>>>>> new
+<<<<<<< old
+    u32 alignment = (u32)dst | (u32)src | size;
+=======
+    u32 alignment = (u32)(uptr)dst | (u32)(uptr)src | size;
+>>>>>>> new
+<<<<<<< old
+    u8* result = g_permanentCursor;
+    g_frontResetMark = g_frontCursor = g_permanentCursor = result + ALIGN_UP(size, HEAP_ALIGNMENT);
+=======
+    u8* result = g_permanentCursor;
+    g_frontResetMark = g_frontCursor = g_permanentCursor = result + ALIGN_UP(size, HEAP_ALIGNMENT) + SLY1_HOST_BLOCK_GAP;
+    sly1_host_open_block(result, ALIGN_UP(size, HEAP_ALIGNMENT));
+>>>>>>> new
+<<<<<<< old
+    u8* result = g_frontCursor;
+    g_frontCursor = result + ALIGN_UP(size, HEAP_ALIGNMENT);
+=======
+    u8* result = g_frontCursor;
+    g_frontCursor = result + ALIGN_UP(size, HEAP_ALIGNMENT) + SLY1_HOST_BLOCK_GAP;
+    if (g_frontCursor > g_backCursor) {
+        sly1_host_fail("the heap is full");
+    }
+    sly1_host_open_block(result, ALIGN_UP(size, HEAP_ALIGNMENT));
+>>>>>>> new
+<<<<<<< old
+    g_frontCursor = g_frontResetMark;
+}
+=======
+    sly1_host_close_blocks(g_frontResetMark, g_backCursor);
+    g_frontCursor = g_frontResetMark;
+}
+>>>>>>> new
+<<<<<<< old
+    u8* result = g_backCursor - ALIGN_UP(size, HEAP_ALIGNMENT);
+    g_backCursor = result;
+=======
+    u8* result = g_backCursor - ALIGN_UP(size, HEAP_ALIGNMENT) - SLY1_HOST_BLOCK_GAP;
+    g_backCursor = result;
+    sly1_host_open_block(result, ALIGN_UP(size, HEAP_ALIGNMENT));
+>>>>>>> new
+<<<<<<< old
+    g_backCursor = g_backMarks[g_backMarkIndex--];
+=======
+    sly1_host_close_blocks(g_backCursor, g_backMarks[g_backMarkIndex]);
+    g_backCursor = g_backMarks[g_backMarkIndex--];
+>>>>>>> new
+<<<<<<< old
+#include "link_symbols.h"
+=======
+#include "sly1_host.h"
+>>>>>>> new

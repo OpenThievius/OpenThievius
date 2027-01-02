@@ -1,0 +1,50 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+Host edits of src/game/script_value.cpp (sly1-decomp, CC0-1.0).
+
+A value's word is copied and compared whole: it may hold a pointer.
+
+<<<<<<< old
+    AddRefScriptValuePayload(&src);
+    tag = src.tag;
+    i = src.i;
+}
+=======
+    AddRefScriptValuePayload(&src);
+    tag = src.tag;
+    p = src.p;
+}
+>>>>>>> new
+<<<<<<< old
+    ReleaseScriptValuePayload(this);
+    tag = src.tag;
+    i = src.i;
+=======
+    ReleaseScriptValuePayload(this);
+    tag = src.tag;
+    p = src.p;
+>>>>>>> new
+<<<<<<< old
+    case SCRIPT_TAG_BUILTIN:
+    case SCRIPT_TAG_LIST:
+    case SCRIPT_TAG_CLOSURE:
+    case SCRIPT_TAG_OBJECT:
+    case SCRIPT_TAG_METHOD:
+        return a->i == b->i;
+=======
+    case SCRIPT_TAG_BUILTIN:
+        return a->i == b->i;
+    case SCRIPT_TAG_LIST:
+    case SCRIPT_TAG_CLOSURE:
+    case SCRIPT_TAG_OBJECT:
+    case SCRIPT_TAG_METHOD:
+        return a->p == b->p;
+>>>>>>> new
+<<<<<<< old
+    default:
+        dst->i = src->i;
+        break;
+=======
+    default:
+        dst->p = src->p;
+        break;
+>>>>>>> new

@@ -1,6 +1,9 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 # Sly 1 native port: design
 
+> This is the first port, for Linux/i386, which is no longer worked on. The 64-bit port that replaced it is in
+> [SLY1_PROGRESS.md](SLY1_PROGRESS.md).
+
 This note describes the architecture for the OpenThievius port. It uses
 OpenRAC as a process and architecture reference. Sly-specific work is based
 on retail Sly 1 and public PlayStation 2 documentation, with the explicit

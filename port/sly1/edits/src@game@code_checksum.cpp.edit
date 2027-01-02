@@ -1,0 +1,10 @@
+SPDX-License-Identifier: AGPL-3.0-or-later
+Host edits of src/game/code_checksum.cpp (sly1-decomp, CC0-1.0).
+
+The checksum is of the console executable's code, which a host program does not have: the check finds nothing changed.
+
+<<<<<<< old
+    self->remaining = (s32)g_codeChecksumLength;
+=======
+    self->remaining = 0;
+>>>>>>> new
