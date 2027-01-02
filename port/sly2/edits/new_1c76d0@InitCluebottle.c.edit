@@ -1,0 +1,10 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edit of new_1c76d0/InitCluebottle.c (sly2-decomp, GPL-3.0-or-later).
+
+The prize view starts with the DPRIZE base.
+
+<<<<<<< old
+    InitDprize(pdprize);
+=======
+    InitDprize((struct DPRIZE *)pdprize);
+>>>>>>> new
