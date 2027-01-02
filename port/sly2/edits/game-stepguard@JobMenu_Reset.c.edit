@@ -1,0 +1,28 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of game-stepguard/JobMenu_Reset.c (sly2-decomp, GPL-3.0-or-later).
+
+The menu view points at the beginning of the job menu. Pass that address
+with the types expected by the two operations.
+
+Declare the tags at file scope so the C prototypes and casts refer to
+the same types.
+
+<<<<<<< old
+void Menu_Reset(struct MENU *self);
+void JobMenu_InitPage(struct JOBMENU *menu);
+=======
+struct MENU;
+struct JOBMENU;
+void Menu_Reset(struct MENU *self);
+void JobMenu_InitPage(struct JOBMENU *menu);
+>>>>>>> new
+<<<<<<< old
+    Menu_Reset(menu);
+=======
+    Menu_Reset((struct MENU *)menu);
+>>>>>>> new
+<<<<<<< old
+    JobMenu_InitPage(menu);
+=======
+    JobMenu_InitPage((struct JOBMENU *)menu);
+>>>>>>> new

@@ -1,0 +1,10 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of sensor/GoalFollowCrvVjoy_Init.c (sly2-decomp, GPL-3.0-or-later).
+
+Initialize the follow-curve base at the start of the goal view.
+
+<<<<<<< old
+    GoalFollowCrv_Init(pgoal);
+=======
+    GoalFollowCrv_Init((struct GOALFOLLOWCRV *)pgoal);
+>>>>>>> new

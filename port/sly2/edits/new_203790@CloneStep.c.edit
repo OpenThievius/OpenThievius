@@ -1,0 +1,23 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of new_203790/CloneStep.c (sly2-decomp, GPL-3.0-or-later).
+
+The step view begins with its PO base. Declare the tags at file scope
+and convert the view to the base types expected by the clone operations.
+
+<<<<<<< old
+void ClonePo(struct POVIEW *ppo, struct POVIEW *ppoSource);
+=======
+struct POVIEW;
+struct STEP;
+void ClonePo(struct POVIEW *ppo, struct POVIEW *ppoSource);
+>>>>>>> new
+<<<<<<< old
+    ClonePo(pstep, pstepSource);
+=======
+    ClonePo((struct POVIEW *)pstep, (struct POVIEW *)pstepSource);
+>>>>>>> new
+<<<<<<< old
+    GoalStack_InitClone(&pstep->goalstack, pstep);
+=======
+    GoalStack_InitClone(&pstep->goalstack, (struct STEP *)pstep);
+>>>>>>> new

@@ -1,0 +1,10 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of new_203fc0/TranslateStepToPos.c (sly2-decomp, GPL-3.0-or-later).
+
+Convert the step view to its LO base for the coordinate conversion.
+
+<<<<<<< old
+    pstep->posWorld = ConvertAloPos(pstep, 0, pstep->posLocal);
+=======
+    pstep->posWorld = ConvertAloPos((struct LO *)pstep, 0, pstep->posLocal);
+>>>>>>> new

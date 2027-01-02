@@ -1,0 +1,12 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edit of new_17dd70/GoalFollowCurve_Update.c (sly2-decomp, GPL-3.0-or-later).
+
+Pass the embedded goal and its goto child to their base-specific APIs.
+
+<<<<<<< old
+    Goal_Update(pgoal);
+    if (GoalGoto_FArrived(pgoal->pgoalChild) != 0) {
+=======
+    Goal_Update((struct GOAL *)pgoal);
+    if (GoalGoto_FArrived((struct GOALGOTO *)pgoal->pgoalChild) != 0) {
+>>>>>>> new

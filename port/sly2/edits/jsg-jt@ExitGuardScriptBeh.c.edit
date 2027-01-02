@@ -1,0 +1,12 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edit of jsg-jt/ExitGuardScriptBeh.c (sly2-decomp, GPL-3.0-or-later).
+
+The script behavior begins with its goal base.
+
+<<<<<<< old
+    Goal_Deactivate(beh);
+    Goal_MarkInactive(beh);
+=======
+    Goal_Deactivate((struct GOAL *)beh);
+    Goal_MarkInactive((struct GOAL *)beh);
+>>>>>>> new

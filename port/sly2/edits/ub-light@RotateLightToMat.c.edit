@@ -1,0 +1,11 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of ub-light/RotateLightToMat.c (sly2-decomp, GPL-3.0-or-later).
+
+The light's transform fields occupy the same prefix as XFM's fields.
+The C view needs an explicit conversion for the shared transform code.
+
+<<<<<<< old
+    RotateXfmToMat(light, pmat);
+=======
+    RotateXfmToMat((struct XFM *)light, pmat);
+>>>>>>> new

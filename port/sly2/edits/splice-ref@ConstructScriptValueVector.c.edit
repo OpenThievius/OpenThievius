@@ -1,0 +1,10 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of splice-ref/ConstructScriptValueVector.c (sly2-decomp, GPL-3.0-or-later).
+
+The slot heap returns an untyped allocation for the corresponding box.
+
+<<<<<<< old
+    box = PvAllocSlotheapImpl(&g_slotheapVectorBox);
+=======
+    box = (struct VECTORBOX *)PvAllocSlotheapImpl(&g_slotheapVectorBox);
+>>>>>>> new

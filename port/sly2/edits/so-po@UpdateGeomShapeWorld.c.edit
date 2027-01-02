@@ -1,0 +1,10 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of so-po/UpdateGeomShapeWorld.c (sly2-decomp, GPL-3.0-or-later).
+
+The two opaque C fields occupy the GEOMSHAPE members of the C++ view.
+
+<<<<<<< old
+        TransformGeom(&pxf->matWorld, pgeom->field_0x78, pgeom->field_0x90);
+=======
+        TransformGeom(&pxf->matWorld, (struct GEOMSHAPE *)pgeom->field_0x78, (struct GEOMSHAPE *)pgeom->field_0x90);
+>>>>>>> new

@@ -1,10 +1,10 @@
 SPDX-License-Identifier: GPL-3.0-or-later
 Host edits of splice-gc-wipe/FindHudLabelBlot.c (sly2-decomp, GPL-3.0-or-later).
-The unit's own view of HUDLABEL follows the head that include@hudlabel.h.edit widens.
+
+The world is an SW object. Declare it with that type for the lookup.
 
 <<<<<<< old
-    u8 unknown_0x0[0x28];
+extern s32 g_sw;
 =======
-    void *host_basic[4];
-    s32 host_state[6]; /* state to tHoldNext */
+extern struct SW g_sw;
 >>>>>>> new

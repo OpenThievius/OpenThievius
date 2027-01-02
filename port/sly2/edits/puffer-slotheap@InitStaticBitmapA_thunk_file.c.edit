@@ -1,0 +1,17 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of puffer-slotheap/InitStaticBitmapA_thunk_file.c (sly2-decomp, GPL-3.0-or-later).
+
+The decompilation declares the templates as header types and the copy
+functions as taking full objects. The functions accept the header address.
+Cast at the call sites so Clang can compile the unit on the host.
+
+<<<<<<< old
+        CopyPaletteHeader(&B_002DD500, &RO_0027A778);
+=======
+        CopyPaletteHeader((struct PALETTE *)&B_002DD500, (struct PALETTE *)&RO_0027A778);
+>>>>>>> new
+<<<<<<< old
+        CopyBmpHeader(&B_002DD520, &RO_0029A790);
+=======
+        CopyBmpHeader((struct BMP *)&B_002DD520, (struct BMP *)&RO_0029A790);
+>>>>>>> new

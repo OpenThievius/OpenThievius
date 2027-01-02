@@ -1,0 +1,10 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edit of tn/OnTnRemove.c (sly2-decomp, GPL-3.0-or-later).
+
+TN starts with its LO base, which RemoveAloHierarchy accepts.
+
+<<<<<<< old
+    RemoveAloHierarchy(tn);
+=======
+    RemoveAloHierarchy((struct LO *)tn);
+>>>>>>> new

@@ -1,18 +1,24 @@
 SPDX-License-Identifier: GPL-3.0-or-later
 Host edits of alo/EnsureAloSfx__FP3ALO.c (sly2-decomp, GPL-3.0-or-later).
 
-<<<<<<< old
+This routine is called with SLY, whose carry part and state are located
+using the host C++ layout. The generic ALO view cannot locate them.
+The offsets are exported by the staged SLY update unit.
 
-void EnsureAloSfx__FP3ALO(struct ALO *palo) {
+<<<<<<< old
+void Carry_UpdateReach(struct CARRYPART *pcarry);
+=======
+struct CARRYPART;
+void Carry_UpdateReach(struct CARRYPART *pcarry);
+>>>>>>> new
+<<<<<<< old
     if (palo->sfx.field_0x108 == 0) {
         Carry_UpdateReach(&palo->sfx);
+    }
 =======
-
-/* host: the callers pass the player: the word is SLY::jtcs, the part SLY::carry (their offsets are in bevy_player_p5_states_18bce0.cpp) */
-extern const int sly2_host_sly_carry;
-extern const int sly2_host_sly_jtcs;
-
-void EnsureAloSfx__FP3ALO(struct ALO *palo) {
-    if (*(s32 *)((char *)palo + sly2_host_sly_jtcs) == 0) {
-        Carry_UpdateReach((struct CARRYPART *)((char *)palo + sly2_host_sly_carry));
+    extern const int sly2_host_sly_carry, sly2_host_sly_jtcs;
+    char *sly = (char *)palo;
+    if (*(s32 *)(sly + sly2_host_sly_jtcs) == 0) {
+        Carry_UpdateReach((struct CARRYPART *)(sly + sly2_host_sly_carry));
+    }
 >>>>>>> new

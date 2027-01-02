@@ -22,6 +22,10 @@ title (about 40 s), START, briefing, then control: run, jump, climb, camera, can
 point. The owner has played from the first hall to the den in Paris by hand; no script does. Keyboard and gamepads work with `--show`; the owner played on a Mac
 with an Xbox controller (reported 2026-12-31). Other controllers, and any on Linux or a Steam Deck, were not tried.
 
+The owner also reached first-level free roam from the prologue's end on the
+local Linux build. The cutscene transition passed after the focused sequence
+start fix. Further play was still in progress at this checkpoint.
+
 **Input scripts** in `port/sly2/input`: `start_without_card.txt`, `start_new_game.txt`, `random_play.txt`, `task_1680.txt` (about 125 s),
 `prologue_end.txt` (1689 to the episode selector, 60 s), `first_paris_level.txt` (row 2 to task 1762, 75 s), `paris_job_1760.txt` (the first Paris
 job to its end, 125 s), `paris_job_1771_cellar.txt` (1773 to 1780, 118 s), `paris_job_1771_theatre.txt` (1780 to 1788, 110 s). Also
@@ -222,7 +226,7 @@ In task 1680 the original's log needs `--bank 531a0`; the port's recording is ab
 other order than Sly 1: the swap is in `host/pad_source.cpp`, keep it out of the shared pad code.
 
 **Suite:** CI builds the game, starts it without a disc and runs the tests of its code. What a build leaves out is in `port/sly2/known_gaps.txt`, and
-`tests/game_code_known_failures.txt` is for tests that fail already: empty since 2027-01-01, keep it so. `test_port_renderer_e2e` does not build on a Mac. `test_sly2_host_dma` is killed at its start by the
+`tests/game_code_known_failures.txt` is for tests that fail already: empty since 2027-01-01, keep it so. `tests/sly2_pointer_types_known.txt` names the units whose pointer types a newer Clang refuses: it only shrinks. `test_port_renderer_e2e` does not build on a Mac. `test_sly2_host_dma` is killed at its start by the
 machine's security software on some days (2026-12-29 to 31): signal 9 and the program's file gone. That is not a failure of the code.
 On 2026-12-31 it also removed a small C++ measuring tool (`find_streams`, twice) and a copy of the game's program made for a comparison: measure in Python,
 and compare two versions by building each in the usual place.

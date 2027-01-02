@@ -1,0 +1,10 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edit of new_17cd00/GoalGoto_Deactivate.c (sly2-decomp, GPL-3.0-or-later).
+
+The derived goal begins with its GOAL base.
+
+<<<<<<< old
+    Goal_Deactivate(pgoal);
+=======
+    Goal_Deactivate((struct GOAL *)pgoal);
+>>>>>>> new

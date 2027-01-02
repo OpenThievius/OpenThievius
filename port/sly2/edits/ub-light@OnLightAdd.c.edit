@@ -1,0 +1,10 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of ub-light/OnLightAdd.c (sly2-decomp, GPL-3.0-or-later).
+
+LIGHT has LO as its first base.
+
+<<<<<<< old
+    AddLoGrfEntry(light);
+=======
+    AddLoGrfEntry((struct LO *)light);
+>>>>>>> new

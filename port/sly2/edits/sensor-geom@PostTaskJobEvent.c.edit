@@ -1,0 +1,14 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edit of sensor-geom/PostTaskJobEvent.c (sly2-decomp, GPL-3.0-or-later).
+
+Declare the global with the type expected by the job event function.
+
+<<<<<<< old
+struct CAMERAFOLLOW;
+void bevy_camera_follow_activity(struct JOBMGR *mgr, int event, void *arg);
+extern struct CAMERAFOLLOW g_jobmgr;
+=======
+struct JOBMGR;
+void bevy_camera_follow_activity(struct JOBMGR *mgr, int event, void *arg);
+extern struct JOBMGR g_jobmgr;
+>>>>>>> new

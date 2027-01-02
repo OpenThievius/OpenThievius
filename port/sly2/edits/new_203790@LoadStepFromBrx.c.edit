@@ -1,0 +1,22 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of new_203790/LoadStepFromBrx.c (sly2-decomp, GPL-3.0-or-later).
+
+The step view starts with its SO and LO bases. Declare the stream tag at
+file scope and convert the base addresses at the C call sites.
+
+<<<<<<< old
+struct SO;
+=======
+struct BufferedStream;
+struct SO;
+>>>>>>> new
+<<<<<<< old
+    pstep->posLocal = ConvertAloPos(pstep->psoParent, pstep, g_2a2dd0);
+=======
+    pstep->posLocal = ConvertAloPos((struct LO *)pstep->psoParent, (struct LO *)pstep, g_2a2dd0);
+>>>>>>> new
+<<<<<<< old
+    PlinkEnsureSo(pstep);
+=======
+    PlinkEnsureSo((struct SO *)pstep);
+>>>>>>> new
