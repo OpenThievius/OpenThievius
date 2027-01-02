@@ -7,6 +7,8 @@ export interface Game {
   series: string;
   name: string;
   year: number;
+  /** Official art. A game without it shows its drawn background. */
+  art?: { banner: string; disc: string };
 }
 
 const gamesById: Record<GameId, Game> = {
@@ -15,9 +17,17 @@ const gamesById: Record<GameId, Game> = {
     number: '1',
     series: 'Sly Cooper',
     name: 'The Thievius Raccoonus',
-    year: 2002
+    year: 2002,
+    art: { banner: '/img/sly1-bg.webp', disc: '/img/discs/sly1-ntsc.webp' }
   },
-  sly2: { id: 'sly2', number: '2', series: 'Sly 2', name: 'Band of Thieves', year: 2004 },
+  sly2: {
+    id: 'sly2',
+    number: '2',
+    series: 'Sly 2',
+    name: 'Band of Thieves',
+    year: 2004,
+    art: { banner: '/img/sly2-bg.webp', disc: '/img/discs/sly2-ntsc.webp' }
+  },
   sly3: { id: 'sly3', number: '3', series: 'Sly 3', name: 'Honor Among Thieves', year: 2005 }
 };
 
