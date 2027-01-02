@@ -1,0 +1,12 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of so-wr/UpdateBeaconHeight.cpp (sly2-decomp, GPL-3.0-or-later).
+
+The unit's own view of a face has the second edge list as a word it does not read. On a host that is a pointer (geom.h's GEOMSURF), so the marks were
+looked for in its upper half: taking the mark off a face cut a bit from the pointer, and the next search along the face's edges stopped the game.
+
+<<<<<<< old
+struct PLN { QW plane; GEOMEDGE *pedge; s32 reserved; s32 grf; s32 pad; };
+=======
+struct PLN { QW plane; GEOMEDGE *pedge; GEOMEDGE *reserved; s32 grf; s32 pad; };
+typedef char check_PLN[(sizeof(PLN) == sizeof(GEOMSURF) && __builtin_offsetof(PLN, grf) == __builtin_offsetof(GEOMSURF, grf)) ? 1 : -1];
+>>>>>>> new

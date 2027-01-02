@@ -85,6 +85,70 @@ class RecordViews(unittest.TestCase):
             int main() { printf("%d %d", width(CallSohitSlot82), width(&SOHIT::Slot82)); }
         """), ["1", "1"])
 
+    def test_a_menu_movie_takes_the_place_of_those_let_go(self):
+        self.assertEqual(self.run_unit("po-screen/PrepareBlotMovie.cpp", """
+            #define memset game_memset
+            #define strlen game_strlen
+            #include "%s"
+            SW g_sw;
+            char g_vtableGlobalArena[0x100];
+            extern "C" {
+            int g_2be538;
+            ARENAVIEW g_arenaBlotStream;
+            void sly2_host_set_vptr(void *, void *const *) {}
+            void *CStackFrame_Construct(void *frame) { return frame; }
+            void CStackFrame_Destructor(void *, int) {}
+            void *AllocateBackMemory(ALLOCREQ *) { return nullptr; }
+            void *BufferedStream_ConstructFromBuffer(STREAM *, int, void *, int) { return nullptr; }
+            int BufferedFileStream_FOpenLocation(STREAM *, CFileLocation *) { return 0; }
+            void BufferedFileStream_Destructor(STREAM *, int) {}
+            }
+            void CFileLocation::Clear() {}
+            void BufferedFileStream::Refill() {}
+            void BufferedFileStream::Close() {}
+            alignas(16) char memory[0x100], room[sizeof(BLOT)];
+            int main() {
+                Arena *arena = (Arena *)&g_arenaBlotStream;
+                InitArena(arena, sizeof memory, memory);
+                PvAllocGlobalImpl__Fi(arena, sizeof memory);
+                PrepareBlotMovie((BLOT *)room);
+                printf("%%d", PvAllocGlobalImpl__Fi(arena, 0x10) == memory);
+            }""" % (self.staged / "src" / "slotheap" / "PvAllocSlotheapClearImpl_file.cpp")), ["1"])
+
+    def test_a_beacon_leaves_the_edges_of_the_faces_it_looked_at(self):
+        self.assertEqual(self.run_unit("so-wr/UpdateBeaconHeight.cpp", """
+            static GEOMSURF face;
+            static GEOM shape, *shapes[] = {&shape};
+            alignas(16) static char memory[0x40000];
+            CM g_cm;
+            CStackFrame::CStackFrame() {}
+            CStackFrame::~CStackFrame() {}
+            extern "C" {
+            SW g_sw;
+            QW g_2a2dc0;
+            float g_dzBeaconSight;
+            void *func_002564C0(void *holder) { return holder; }
+            s128 PosLoWorld(LO *) { return (s128)VectorFromFloats3(100, 0, 0); }
+            void *AllocateBackMemory(ALLOCREQ *) { return memory; }
+            void BuildPlane(PLANE *, QW, QW, QW) {}
+            void InitPlaneFromNormalPos(QW *, QW, QW) {}
+            int func_0014F030(void *, BSPHOLDER *) { return 1; }
+            void bevy_camera_follow_push_out(void *, QW, QW, void *, void *, int *count, GEOM ***found) { *count = 1; *found = shapes; }
+            s32 bevy_physics_point_118d08(BSP *, BSP *, s32, QW *, s32 *, PLN ***end) {
+                *(*end)++ = (PLN *)&face;
+                face.grf |= 0x4000;
+                return BSP_WALK_FACES;
+            }
+            }
+            alignas(16) char room[sizeof(BEACON)];
+            int main() {
+                face.apedgeFirst[1] = (GEOMEDGE *)0x7f28deadbeef;
+                face.grf = 1;
+                g_cm.cplook.cActivate = 1;
+                UpdateBeaconHeight((BEACON *)room);
+                printf("%zx %x", (size_t)face.apedgeFirst[1], face.grf);
+            }"""), ["7f28deadbeef", "1"])
+
     def test_the_camera_policy_finds_whether_the_scene_asks_for_a_reset(self):
         self.check(["sly2.h", "cplcy.h", "seqnode.h"],
                    "__builtin_offsetof(SEQNODE, field_0x90) - __builtin_offsetof(SEQNODE, apvCamPose) == __builtin_offsetof(CPSOURCE, field_0xC)")
