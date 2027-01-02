@@ -10,6 +10,13 @@ struct PictureShape {
 };
 constexpr PictureShape kTelevision{4, 3};   // the game's 512 columns and 224 lines are shown at this shape
 constexpr PictureShape kWidescreen{16, 9};  // the same columns and lines, with a wider view drawn into them
+constexpr PictureShape kWidest{64, 27};  // a display wider than this has black at its sides
+// the shape of a widescreen picture in a display of this size: the display's own, from the television's to the widest
+constexpr PictureShape display_shape(int width, int height) {
+    if (width * kTelevision.down <= height * kTelevision.across) return kTelevision;
+    if (width * kWidest.down >= height * kWidest.across) return kWidest;
+    return {width, height};
+}
 // how much wider than the television's a picture of `shape` is: the camera's view is widened by this
 constexpr float picture_wider(const PictureShape& shape) {
     return static_cast<float>(shape.across * kTelevision.down) / static_cast<float>(shape.down * kTelevision.across);

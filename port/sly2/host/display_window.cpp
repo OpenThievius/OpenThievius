@@ -24,6 +24,7 @@
 #include "gs_thread.h"
 #include "movie_picture.h"
 #include "scene_skip.h"
+#include "widescreen.h"
 
 namespace sly2::host {
 
@@ -37,7 +38,14 @@ struct DisplayWindow::Impl {
     std::vector<std::uint8_t> last;
     bool repeat = false;
     bool follows_window = false;  // the scale is the window's
-    PictureShape shape = kTelevision;  // what the picture is shown at
+    bool widescreen = false;
+
+    // Where the picture goes in a frame of this size; the camera follows its shape.
+    PicturePlace place_in(int width, int height) const {
+        const PictureShape shape = widescreen ? display_shape(width, height) : kTelevision;
+        set_picture_wider(picture_wider(shape));
+        return place_picture(width, height, shape);
+    }
     std::unique_ptr<GpuGs> gpu;  // draws for `software`, whose thread uses it: it goes after it
     std::unique_ptr<GsThread> software;
     std::uint64_t primitives_shown = 0;
@@ -242,7 +250,7 @@ std::unique_ptr<DisplayWindow> DisplayWindow::open(const DisplayWindowConfig& co
     impl.textures->prepare(std::span<const openrac::renderer::TextureHandle>(&placeholder, 1));
     int width = 0, height = 0;
     impl.repeat = config.repeat_last_frame;
-    impl.shape = config.widescreen ? kWidescreen : kTelevision;
+    impl.widescreen = config.widescreen;
     impl.window->drawable_size(width, height);
     openrac::renderer::RenderState state{*impl.textures, {0, width, height}};
     // The game draws its frames in turn into two buffers, at GS block 0 and at this one (its FRAME registers): both are the picture.
@@ -254,7 +262,7 @@ std::unique_ptr<DisplayWindow> DisplayWindow::open(const DisplayWindowConfig& co
     if (config.software) impl.software = std::make_unique<GsThread>();
     if (config.software && config.scale != 0) {
         impl.follows_window = config.scale == kScaleOfWindow;
-        const PictureScale scale = impl.follows_window ? covering_scale(place_picture(width, height, impl.shape)) : PictureScale{config.scale, config.scale};
+        const PictureScale scale = impl.follows_window ? covering_scale(impl.place_in(width, height)) : PictureScale{config.scale, config.scale};
         impl.gpu = std::make_unique<GpuGs>();
         std::string reason;
         if (impl.gpu->open(openrac::platform::Window::gl_loader(), scale, reason)) {
@@ -370,7 +378,7 @@ std::size_t DisplayWindow::present(const std::function<void()>& after_draw) {
     glClearDepth(0.0);  // the chip's depth is reversed: bigger is nearer, and the frame starts at 0
     glDepthMask(1);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-    if (m_impl->software) m_impl->show_software_picture(place_picture(width, height, m_impl->shape));
+    if (m_impl->software) m_impl->show_software_picture(m_impl->place_in(width, height));
     if (!packets.empty()) {
         openrac::renderer::RenderState state{*m_impl->textures, {m_impl->frame, width, height}};
         openrac::renderer::FrameInput input;
@@ -384,7 +392,7 @@ std::size_t DisplayWindow::present(const std::function<void()>& after_draw) {
         m_impl->direct->set_frame_input(nullptr);
     }
 
-    m_impl->draw_scene_sign(place_picture(width, height, m_impl->shape));
+    m_impl->draw_scene_sign(m_impl->place_in(width, height));
     if (after_draw) after_draw();
     glBindFramebuffer(GL_READ_FRAMEBUFFER, m_impl->frame);
     glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);

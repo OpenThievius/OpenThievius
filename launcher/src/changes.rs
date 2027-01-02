@@ -33,7 +33,7 @@ const SLY2: &[Entry] = &[
     (
         "widescreen",
         "Widescreen",
-        "A 16:9 picture that shows more at the sides. The HUD and menus are still stretched.",
+        "A picture as wide as the display that shows more at the sides, with the HUD at the screen's edges. Videos are stretched.",
         false,
     ),
 ];

@@ -65,3 +65,19 @@ void RecalcCmFrustrum(CM *pcm)
 =======
     pcm->sRadiusNearClip = yScreenRange * Sqrt(rAspect * rAspect + 1.0f) * pcm->sNearClip + 1.0f;
 >>>>>>> new
+<<<<<<< old
+void UpdateCmMat4(CM *pcm)
+{
+    float dt = g_2dded0.t - pcm->tJolt;
+=======
+extern "C" int sly2_host_take_picture_change(void);
+
+void UpdateCmMat4(CM *pcm)
+{
+    // the window's shape changed: the view is worked out again (which comes back here once)
+    if (sly2_host_take_picture_change()) {
+        RecalcCmFrustrum(pcm);
+        return;
+    }
+    float dt = g_2dded0.t - pcm->tJolt;
+>>>>>>> new

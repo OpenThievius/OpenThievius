@@ -3,7 +3,6 @@
 
 #include "mods.h"
 #include "openthievius/mod.h"
-#include "picture_place.h"
 #include "settings.h"
 
 extern "C" {
@@ -67,10 +66,6 @@ const char *sly2_host_option_text(int kind) {
     const bool on = (kind - HOSTOPTION_First) % 2 != 0;
     if (row < kPortRows) return on ? "Invert Camera Left/Right: On" : "Invert Camera Left/Right: Off";
     return sly2::host::mod_option_text(row - kPortRows, on);
-}
-
-float sly2_host_picture_wider(void) {
-    return sly2::host::settings().widescreen ? sly2::host::picture_wider(sly2::host::kWidescreen) : 1.0f;
 }
 
 float sly2_host_camera_pan_sign(void) { return (sly2::host::settings().camera_reversed ? -1.0f : 1.0f) * sly2::host::mod_camera_pan_sign(); }

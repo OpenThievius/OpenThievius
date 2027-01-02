@@ -1,6 +1,8 @@
 SPDX-License-Identifier: GPL-3.0-or-later
 Host edits of screen-font/DrawBlotMovie.cpp (sly2-decomp, GPL-3.0-or-later).
 
+Widescreen is the port's: the characters of a blot are drawn narrowed, about an anchor the blot has as a whole (host/widescreen.h).
+
 <<<<<<< old
     vifs->pbCur = (u8 *)((uptr)vifs->pbCur | UNCACHED_ACCELERATED);
     vifs->pbMax = (u8 *)((uptr)vifs->pbMax | UNCACHED_ACCELERATED);
@@ -12,4 +14,23 @@ Host edits of screen-font/DrawBlotMovie.cpp (sly2-decomp, GPL-3.0-or-later).
     vifs->pbMax = (u8 *)EE_PHYSICAL((uptr)vifs->pbMax);
 =======
     /* host: nothing to undo (see BeginUncached) */
+>>>>>>> new
+<<<<<<< old
+extern "C" void DrawBlotMovie(BLOT *blot)
+=======
+extern "C" void sly2_host_hud_movie(int oid);
+extern "C" void sly2_host_hud_piece(float at);
+extern "C" const float *sly2_host_hud_transform(const float *transform);
+#define DrawMovieCharacter(character, transform, param, fFade) \
+    DrawMovieCharacter(character, (AFFINE2D *)sly2_host_hud_transform((const float *)(transform)), param, fFade)
+
+extern "C" void DrawBlotMovie(BLOT *blot)
+>>>>>>> new
+<<<<<<< old
+    AddBlotSetupPacket(blot);
+=======
+    AddBlotSetupPacket(blot);
+    sly2_host_hud_movie(blot->oid);
+    for (SLOT *placed = (SLOT *)blot->sl.pvFirst; placed; placed = (SLOT *)placed->pslNext)
+        if (placed->pchar) sly2_host_hud_piece(placed->xf.e);
 >>>>>>> new

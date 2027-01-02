@@ -11,7 +11,7 @@ Not in the port yet.
 
 | Game | Addition | What is known |
 | --- | --- | --- |
-| Sly 2 | Widescreen HUD and movies | the widescreen switch widens the 3D view; the 2D picture is still stretched with it |
+| Sly 2 | Widescreen videos and markers | with the widescreen switch, full-screen videos and text drawn in the world are still stretched |
 
 ## To decide
 
