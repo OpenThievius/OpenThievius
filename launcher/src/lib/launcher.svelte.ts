@@ -10,7 +10,6 @@ import type {
   BuildFinished,
   BuildProgress,
   Change,
-  DisplayMode,
   FoundVersion,
   GameId,
   LaunchFinished,
