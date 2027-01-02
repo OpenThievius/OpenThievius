@@ -1,0 +1,10 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of step-rwm/UseGuardJumpAnimationImmediate.cpp (sly2-decomp, GPL-3.0-or-later).
+
+The set of guard states is 64 bits (GrfsgsFromRef): an int loses the states from 32 on.
+
+<<<<<<< old
+s32 GrfsgsFromRef(void *refList);
+=======
+u64 GrfsgsFromRef(void *refList);
+>>>>>>> new

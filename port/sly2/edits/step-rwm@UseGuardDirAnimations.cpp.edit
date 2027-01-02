@@ -1,0 +1,12 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of step-rwm/UseGuardDirAnimations.cpp (sly2-decomp, GPL-3.0-or-later).
+
+The set of guard states is 64 bits (GrfsgsFromRef): an int loses the states from 32 on.
+
+<<<<<<< old
+extern "C" s32 GrfsgsFromRef(void *refList);
+extern "C" ANIMREF *PguardanimEnsure(STEPGUARD *, int);
+=======
+extern "C" u64 GrfsgsFromRef(void *refList);
+extern "C" ANIMREF *PguardanimEnsure(STEPGUARD *, u64);
+>>>>>>> new

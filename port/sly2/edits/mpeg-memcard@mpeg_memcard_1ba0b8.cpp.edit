@@ -1,0 +1,21 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of mpeg-memcard/mpeg_memcard_1ba0b8.cpp (sly2-decomp, GPL-3.0-or-later).
+
+UpdateZoneGuard looks for a guard nearby in the world's list, which it finds at retail's 0x3FB4. On a host the list is elsewhere in the world.
+
+<<<<<<< old
+#include "gmath.h"
+=======
+#include "gmath.h"
+#include "sw.h"
+>>>>>>> new
+<<<<<<< old
+#define g_sw_dlStepguard (*(DL *)(&g_sw + 0x3FB4))
+=======
+#define g_sw_dlStepguard (g_sw.dlStepguard)
+>>>>>>> new
+<<<<<<< old
+extern "C" char g_sw;
+=======
+extern "C" SW g_sw;
+>>>>>>> new

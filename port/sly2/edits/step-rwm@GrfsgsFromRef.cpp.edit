@@ -1,0 +1,20 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of step-rwm/GrfsgsFromRef.cpp (sly2-decomp, GPL-3.0-or-later).
+
+The set of guard states is 64 bits (GrfsgsFromAsgs): an int loses the states from 32 on.
+
+<<<<<<< old
+s32 GrfsgsFromAsgs(s32, s32 *);
+=======
+u64 GrfsgsFromAsgs(s32, s32 *);
+>>>>>>> new
+<<<<<<< old
+s32 GrfsgsFromRef(void *refList) {
+=======
+u64 GrfsgsFromRef(void *refList) {
+>>>>>>> new
+<<<<<<< old
+    s32 grfsgs = GrfsgsFromAsgs(casgs, asgs);
+=======
+    u64 grfsgs = GrfsgsFromAsgs(casgs, asgs);
+>>>>>>> new
