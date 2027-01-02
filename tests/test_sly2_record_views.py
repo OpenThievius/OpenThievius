@@ -85,6 +85,36 @@ class RecordViews(unittest.TestCase):
             int main() { printf("%d %d", width(CallSohitSlot82), width(&SOHIT::Slot82)); }
         """), ["1", "1"])
 
+    def test_a_menu_movie_takes_the_place_of_those_let_go(self):
+        self.assertEqual(self.run_unit("po-screen/PrepareBlotMovie.cpp", """
+            #define memset game_memset
+            #define strlen game_strlen
+            #include "%s"
+            SW g_sw;
+            char g_vtableGlobalArena[0x100];
+            extern "C" {
+            int g_2be538;
+            ARENAVIEW g_arenaBlotStream;
+            void sly2_host_set_vptr(void *, void *const *) {}
+            void *CStackFrame_Construct(void *frame) { return frame; }
+            void CStackFrame_Destructor(void *, int) {}
+            void *AllocateBackMemory(ALLOCREQ *) { return nullptr; }
+            void *BufferedStream_ConstructFromBuffer(STREAM *, int, void *, int) { return nullptr; }
+            int BufferedFileStream_FOpenLocation(STREAM *, CFileLocation *) { return 0; }
+            void BufferedFileStream_Destructor(STREAM *, int) {}
+            }
+            void CFileLocation::Clear() {}
+            void BufferedFileStream::Refill() {}
+            void BufferedFileStream::Close() {}
+            alignas(16) char memory[0x100], room[sizeof(BLOT)];
+            int main() {
+                Arena *arena = (Arena *)&g_arenaBlotStream;
+                InitArena(arena, sizeof memory, memory);
+                PvAllocGlobalImpl__Fi(arena, sizeof memory);
+                PrepareBlotMovie((BLOT *)room);
+                printf("%%d", PvAllocGlobalImpl__Fi(arena, 0x10) == memory);
+            }""" % (self.staged / "src" / "slotheap" / "PvAllocSlotheapClearImpl_file.cpp")), ["1"])
+
     def test_the_camera_policy_finds_whether_the_scene_asks_for_a_reset(self):
         self.check(["sly2.h", "cplcy.h", "seqnode.h"],
                    "__builtin_offsetof(SEQNODE, field_0x90) - __builtin_offsetof(SEQNODE, apvCamPose) == __builtin_offsetof(CPSOURCE, field_0xC)")

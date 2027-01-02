@@ -1,6 +1,14 @@
 SPDX-License-Identifier: GPL-3.0-or-later
 Host edits of po-screen/PrepareBlotMovie.cpp (sly2-decomp, GPL-3.0-or-later).
 
+The view of the arena has its mark where a host's Arena has it (slotheap/PvAllocSlotheapClearImpl_file.cpp), behind two pointers. At retail's 0xC it
+was padding: the arena was never taken back, and the menus' movies filled it until an allocation failed.
+
+<<<<<<< old
+struct ARENAVIEW { u8 unknown_0x0[0xC]; int mark; };
+=======
+struct ARENAVIEW { void *vt; int cb; void *base; int mark; };
+>>>>>>> new
 <<<<<<< old
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 =======
