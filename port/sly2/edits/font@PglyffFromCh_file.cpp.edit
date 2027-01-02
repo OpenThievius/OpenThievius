@@ -1,0 +1,24 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of font/PglyffFromCh_file.cpp (sly2-decomp, GPL-3.0-or-later).
+
+Widescreen is the port's: a text laid out in a box keeps its shape, about the side of the box it is aligned to.
+
+<<<<<<< old
+extern "C" void DrawAlignedText(CRichText *richText, CTextBox *textBox, CTextBox *clipBox, GIFS *gifs)
+{
+=======
+extern "C" void sly2_host_text_begin(float at);
+extern "C" void sly2_host_text_end(void);
+
+extern "C" void DrawAlignedText(CRichText *richText, CTextBox *textBox, CTextBox *clipBox, GIFS *gifs)
+{
+    sly2_host_text_begin(textBox->x + textBox->dx * (textBox->justH == JUSTIFY_START ? 0.0f : textBox->justH == JUSTIFY_END ? 1.0f : 0.5f));
+>>>>>>> new
+<<<<<<< old
+    ResetFontClipRect(richText->font, clipBox, gifs);
+}
+=======
+    ResetFontClipRect(richText->font, clipBox, gifs);
+    sly2_host_text_end();
+}
+>>>>>>> new

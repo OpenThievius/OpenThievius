@@ -20,9 +20,9 @@ extern "C" void DrawBlotMovie(BLOT *blot)
 =======
 extern "C" void sly2_host_hud_movie(int oid);
 extern "C" void sly2_host_hud_piece(float at);
-extern "C" const float *sly2_host_hud_transform(const float *transform);
+extern "C" const float *sly2_host_hud_transform(const float *transform, int type);
 #define DrawMovieCharacter(character, transform, param, fFade) \
-    DrawMovieCharacter(character, (AFFINE2D *)sly2_host_hud_transform((const float *)(transform)), param, fFade)
+    DrawMovieCharacter(character, (AFFINE2D *)sly2_host_hud_transform((const float *)(transform), (character)->type), param, fFade)
 
 extern "C" void DrawBlotMovie(BLOT *blot)
 >>>>>>> new

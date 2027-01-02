@@ -34,6 +34,7 @@
 #include "movie_picture.h"
 #include "openthievius/mod.h"
 #include "sound_mixer.h"
+#include "widescreen.h"
 #include "stackframe.h"
 
 void UpdateSave(SAVE* save);
@@ -216,6 +217,7 @@ void Execute__5CMpeg(CMpeg* mpeg, MOVIE* movie) {
     mpeg->audio.Init();
     g_2dedbc = kDisplayOff;
 
+    sly2::host::set_video_playing(true);
     const Outcome outcome = play(*mpeg, *movie, file);
     std::fprintf(stderr, "movie: %s after %d pictures, %d left out\n", outcome.skipped ? "skipped" : "ended", outcome.shown, outcome.left_out);
 
@@ -230,6 +232,7 @@ void Execute__5CMpeg(CMpeg* mpeg, MOVIE* movie) {
     mpeg->audio.Reset();
     mpeg->audio.Close();
     while (mpeg->pending != kDisplayIdle) wait_a_moment();
+    sly2::host::set_video_playing(false);
     g_2dedbc = kDisplayFlipsInVblank;
     mpeg->pbBuffer = nullptr;
     CStackFrame_Destructor(&frame, 2);

@@ -6,8 +6,11 @@ extern "C" void CGc_Update(DL *dl)
 {
     JOY *joy;
 =======
+#include "pausemenu.h"
 #include "sw.h"
 extern "C" int sly2_host_scene_skip_update(int, unsigned);
+extern "C" void sly2_host_pause_menu(int);
+extern "C" PAUSEITEM g_apauseitemPause[];
 extern SW g_sw;
 
 extern "C" void CGc_Update(DL *dl)
@@ -17,6 +20,9 @@ extern "C" void CGc_Update(DL *dl)
 <<<<<<< old
     if (FJoyButtonPressed(joy, JOYBTN_Start)) {
 =======
+    /* host: in widescreen, the sides are black while the pause menu is up */
+    PAUSEMENU *pmenuPause = (PAUSEMENU *)g_pausemenu;
+    sly2_host_pause_menu(pmenuPause->state != PAUSESTATE_Hidden && pmenuPause->apage[0].aitem == g_apauseitemPause);
     /* host: Start held skips a scripted binocucom scene */
     int fScene = sly2_host_scene_skip_update(g_sw.cbinoc, (unsigned)g_joy.grfbtnLatest);
     if (!fScene && FJoyButtonPressed(joy, JOYBTN_Start)) {

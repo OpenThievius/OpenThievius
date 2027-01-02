@@ -80,8 +80,8 @@ velocity (`scratch/tmp/dbg/watch_velocity.py`) names who wrote it, and `script_v
 - *Widescreen* is an experimental switch in the launcher, off by default (`settings.txt`): `RecalcCmFrustrum` widens `xScreenRange` by 4/3 (a host edit), so the
   projection and culling see more at the sides, and the same 512 columns are shown at the display's shape (4:3 to 64:27; a change of the window
   works the view out again). The 2D movies (`DrawBlotMovie`) keep their shape, one anchor for each movie (`host/widescreen.h`): the HUD's corners
-  stay at the screen's edges, menus and dialogues stay together in the middle; the binocucom's frame stretches. Still stretched: text drawn
-  outside a movie (the markers' names in the world), full-screen videos.
+  stay at the screen's edges, menus and dialogues stay together in the middle; the binocucom's frame and the bars of a scene stretch. A video is shown at 4:3, and beside the pause menu the picture is black.
+  Text outside a movie (`CMovieText_Draw`, `DrawAlignedText`) is narrowed about the side it is aligned to.
 - *Saving without a memory card*: with `--show` the card is the folder `saves` beside `settings.txt` (`data_folder.h`), made without a question. A save is
   written beside the card and renamed into place, the one before is kept in `saves.previous`. Two faults had made every first save fail:
   `sceMcGetEntSpace` was the game's own and asked a server that is not there, and the slot items were read at retail offsets (`SLOTITEM`). Seen: slot 1

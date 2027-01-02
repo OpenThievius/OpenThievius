@@ -1,0 +1,24 @@
+SPDX-License-Identifier: GPL-3.0-or-later
+Host edits of font/DrawFontGlyph.cpp (sly2-decomp, GPL-3.0-or-later).
+
+Widescreen is the port's: a glyph of a laid-out text is narrowed about the text's place (host/widescreen.h).
+
+<<<<<<< old
+float DrawFontGlyph(CFONT *font, int character, unsigned int color, GIFS *gifs, float x, float y)
+{
+=======
+float sly2_host_text_across(float x);
+
+float DrawFontGlyph(CFONT *font, int character, unsigned int color, GIFS *gifs, float x, float y)
+{
+>>>>>>> new
+<<<<<<< old
+            ListXYZF__4GIFSiiii(gifs, GS_X(x), GS_Y(y), font->depth, 0);
+=======
+            ListXYZF__4GIFSiiii(gifs, GS_X(sly2_host_text_across(x)), GS_Y(y), font->depth, 0);
+>>>>>>> new
+<<<<<<< old
+            ListXYZF__4GIFSiiii(gifs, GS_X(right), GS_Y(bottom), font->depth, 0);
+=======
+            ListXYZF__4GIFSiiii(gifs, GS_X(sly2_host_text_across(right)), GS_Y(bottom), font->depth, 0);
+>>>>>>> new

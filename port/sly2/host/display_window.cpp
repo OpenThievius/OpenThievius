@@ -43,8 +43,8 @@ struct DisplayWindow::Impl {
     // Where the picture goes in a frame of this size; the camera follows its shape.
     PicturePlace place_in(int width, int height) const {
         const PictureShape shape = widescreen ? display_shape(width, height) : kTelevision;
-        set_picture_wider(picture_wider(shape));
-        return place_picture(width, height, shape);
+        set_picture_wider(picture_wider(shape));  // the camera's, which a video does not change
+        return place_picture(width, height, video_playing() ? kTelevision : shape);
     }
     std::unique_ptr<GpuGs> gpu;  // draws for `software`, whose thread uses it: it goes after it
     std::unique_ptr<GsThread> software;
@@ -145,6 +145,20 @@ struct DisplayWindow::Impl {
         glBindFramebuffer(GL_DRAW_FRAMEBUFFER, frame);
         // the picture's first row is the top
         glBlitFramebuffer(0, lines, columns, 0, place.left, place.bottom, place.right, place.top, GL_COLOR_BUFFER_BIT, GL_LINEAR);
+    }
+
+    // Black beside the television's shape in the middle of a wider picture.
+    void black_beside_menu(int width, int height) {
+        using namespace openrac::gl;
+        const PicturePlace whole = place_in(width, height), middle = place_picture(width, height, kTelevision);
+        if (whole.right - whole.left <= middle.right - middle.left) return;
+        glEnable(GL_SCISSOR_TEST);
+        glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+        glScissor(0, 0, middle.left, height);
+        glClear(GL_COLOR_BUFFER_BIT);
+        glScissor(middle.right, 0, width - middle.right, height);
+        glClear(GL_COLOR_BUFFER_BIT);
+        glDisable(GL_SCISSOR_TEST);
     }
 
     // The sign for skipping a scene, over the bottom right of the picture. It is composed on the processor, as the one of the movies is
@@ -392,6 +406,7 @@ std::size_t DisplayWindow::present(const std::function<void()>& after_draw) {
         m_impl->direct->set_frame_input(nullptr);
     }
 
+    if (pause_menu_up()) m_impl->black_beside_menu(width, height);
     m_impl->draw_scene_sign(m_impl->place_in(width, height));
     if (after_draw) after_draw();
     glBindFramebuffer(GL_READ_FRAMEBUFFER, m_impl->frame);
